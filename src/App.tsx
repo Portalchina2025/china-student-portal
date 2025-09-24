@@ -11,6 +11,11 @@ import CurrencyExchange from "./pages/CurrencyExchange";
 import Notifications from "./pages/Notifications";
 import UsefulFiles from "./pages/UsefulFiles";
 import NotFound from "./pages/NotFound";
+import Login from "./pages/Login";
+import AdminLogin from "./pages/AdminLogin";
+import AdminDashboard from "./pages/admin/Dashboard";
+import AdminStudents from "./pages/admin/Students";
+import AdminApplications from "./pages/admin/AdminApplications";
 
 const queryClient = new QueryClient();
 
@@ -21,6 +26,7 @@ const App = () => (
       <Sonner />
       <BrowserRouter>
         <Routes>
+          {/* Student Portal */}
           <Route path="/" element={<Index />} />
           <Route path="/applications" element={<Applications />} />
           <Route path="/notifications" element={<Notifications />} />
@@ -28,6 +34,16 @@ const App = () => (
           <Route path="/files" element={<UsefulFiles />} />
           <Route path="/exchange" element={<CurrencyExchange />} />
           <Route path="/partner" element={<PartnershipApplication />} />
+          
+          {/* Authentication */}
+          <Route path="/login" element={<Login />} />
+          <Route path="/admin/login" element={<AdminLogin />} />
+          
+          {/* Admin Panel */}
+          <Route path="/admin" element={<AdminDashboard />} />
+          <Route path="/admin/students" element={<AdminStudents />} />
+          <Route path="/admin/applications" element={<AdminApplications />} />
+          
           {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
           <Route path="*" element={<NotFound />} />
         </Routes>
