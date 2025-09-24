@@ -1,0 +1,115 @@
+import { useState } from "react";
+import { Link, useLocation } from "react-router-dom";
+import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { 
+  User, 
+  FileText, 
+  Bell, 
+  Home, 
+  Shield, 
+  Car, 
+  FolderOpen, 
+  CreditCard,
+  Users,
+  Menu,
+  X
+} from "lucide-react";
+
+interface LayoutProps {
+  children: React.ReactNode;
+  currentPage?: string;
+}
+
+const navigationItems = [
+  { id: 'profile', label: 'Профиль', icon: User, href: '/' },
+  { id: 'applications', label: 'Заявки', icon: FileText, href: '/applications' },
+  { id: 'notifications', label: 'Уведомления', icon: Bell, href: '/notifications' },
+  { id: 'dormitory', label: 'Общежитие', icon: Home, href: '/dormitory' },
+  { id: 'visa', label: 'Виза', icon: Shield, href: '/visa' },
+  { id: 'transfer', label: 'Трансфер', icon: Car, href: '/transfer' },
+  { id: 'files', label: 'Полезные файлы', icon: FolderOpen, href: '/files' },
+  { id: 'exchange', label: 'Обмен валют', icon: CreditCard, href: '/exchange' },
+  { id: 'partner', label: 'Стать партнером', icon: Users, href: '/partner' },
+];
+
+export default function Layout({ children, currentPage = 'profile' }: LayoutProps) {
+  const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+  const location = useLocation();
+
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-background to-secondary">
+      {/* Header */}
+      <header className="bg-card border-b border-border shadow-md">
+        <div className="flex items-center justify-between px-4 py-3">
+          <div className="flex items-center space-x-4">
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => setIsSidebarOpen(!isSidebarOpen)}
+              className="md:hidden"
+            >
+              {isSidebarOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+            </Button>
+            <h1 className="text-xl font-bold bg-gradient-to-r from-primary to-accent bg-clip-text text-transparent">
+              China Student Portal
+            </h1>
+          </div>
+          <div className="flex items-center space-x-2">
+            <Button variant="outline" size="sm">
+              <User className="h-4 w-4 mr-2" />
+              Иван Петров
+            </Button>
+          </div>
+        </div>
+      </header>
+
+      <div className="flex">
+        {/* Sidebar */}
+        <aside className={cn(
+          "fixed inset-y-0 left-0 z-50 w-64 bg-card border-r border-border shadow-lg transform transition-transform duration-200 ease-in-out md:relative md:translate-x-0",
+          isSidebarOpen ? "translate-x-0" : "-translate-x-full"
+        )}>
+          <div className="p-4 pt-16 md:pt-4">
+            <nav className="space-y-2">
+              {navigationItems.map((item) => {
+                const Icon = item.icon;
+                const isActive = location.pathname === item.href;
+                return (
+                  <Link
+                    key={item.id}
+                    to={item.href}
+                    className={cn(
+                      "flex items-center space-x-3 px-3 py-2 rounded-lg transition-all duration-200 hover:bg-secondary/50",
+                      isActive 
+                        ? "bg-accent text-accent-foreground shadow-sm" 
+                        : "text-muted-foreground hover:text-foreground"
+                    )}
+                    onClick={() => setIsSidebarOpen(false)}
+                  >
+                    <Icon className="h-5 w-5" />
+                    <span className="font-medium">{item.label}</span>
+                  </Link>
+                );
+              })}
+            </nav>
+          </div>
+        </aside>
+
+        {/* Overlay for mobile */}
+        {isSidebarOpen && (
+          <div 
+            className="fixed inset-0 z-40 bg-black/20 md:hidden" 
+            onClick={() => setIsSidebarOpen(false)}
+          />
+        )}
+
+        {/* Main content */}
+        <main className="flex-1 min-h-screen p-4 md:p-6">
+          {children}
+        </main>
+      </div>
+    </div>
+  );
+}
