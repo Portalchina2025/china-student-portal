@@ -5,7 +5,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { User, Mail, Phone, MapPin, Calendar, FileText, CheckCircle } from "lucide-react";
+import { User, Mail, Phone, MapPin, Calendar, FileText, CheckCircle, File, Download } from "lucide-react";
 
 export default function Profile() {
   const studentData = {
@@ -18,6 +18,13 @@ export default function Profile() {
     status: "Документы на проверке",
     progress: 65
   };
+
+  const studentDocuments = [
+    { id: 1, name: "Паспорт", type: "passport", uploadDate: "10.12.2024", size: "2.3 MB" },
+    { id: 2, name: "Аттестат", type: "certificate", uploadDate: "10.12.2024", size: "1.8 MB" },
+    { id: 3, name: "Фотография 3x4", type: "photo", uploadDate: "10.12.2024", size: "0.5 MB" },
+    { id: 4, name: "Медицинская справка", type: "medical", uploadDate: "12.12.2024", size: "1.2 MB" },
+  ];
 
   return (
     <Layout currentPage="profile">
@@ -146,6 +153,41 @@ export default function Profile() {
             </CardContent>
           </Card>
         </div>
+
+        {/* Documents */}
+        <Card className="shadow-sm">
+          <CardHeader className="pb-3">
+            <CardTitle className="flex items-center space-x-2">
+              <File className="h-5 w-5 text-accent" />
+              <span>Документы</span>
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="space-y-3">
+              {studentDocuments.map((doc) => (
+                <div 
+                  key={doc.id}
+                  className="flex items-center justify-between p-3 bg-muted/30 rounded-lg hover:bg-muted/50 transition-colors"
+                >
+                  <div className="flex items-center space-x-3">
+                    <div className="w-10 h-10 bg-accent/10 rounded-lg flex items-center justify-center">
+                      <FileText className="h-5 w-5 text-accent" />
+                    </div>
+                    <div>
+                      <p className="font-medium text-foreground">{doc.name}</p>
+                      <p className="text-xs text-muted-foreground">
+                        Загружен {doc.uploadDate} • {doc.size}
+                      </p>
+                    </div>
+                  </div>
+                  <Button variant="ghost" size="sm" className="hover:bg-accent/10">
+                    <Download className="h-4 w-4" />
+                  </Button>
+                </div>
+              ))}
+            </div>
+          </CardContent>
+        </Card>
 
         {/* Actions */}
         <Card className="bg-gradient-to-r from-accent/10 to-primary/10 border-accent/20">
