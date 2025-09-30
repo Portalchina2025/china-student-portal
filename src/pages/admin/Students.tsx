@@ -56,7 +56,10 @@ export default function AdminStudents() {
   const [editMode, setEditMode] = useState(false);
   const [loading, setLoading] = useState(true);
   const [sortBy, setSortBy] = useState<"name" | "date" | "city">("date");
-  const [filterStatus, setFilterStatus] = useState<string>("all");
+  const [sortOrder, setSortOrder] = useState<"asc" | "desc">("desc");
+  const [filterStatus, setFilterStatus] = useState<string[]>([]);
+  const [filterCities, setFilterCities] = useState<string[]>([]);
+  const [filterCountries, setFilterCountries] = useState<string[]>([]);
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
   const [createLoading, setCreateLoading] = useState(false);
   const [isUploadDialogOpen, setIsUploadDialogOpen] = useState(false);
@@ -152,26 +155,57 @@ export default function AdminStudents() {
     return variants[status as keyof typeof variants] || variants.pending;
   };
 
+  // Get unique values for filters
+  const uniqueCities = Array.from(new Set(students.map(s => s.city).filter(Boolean))).sort();
+  const uniqueCountries = Array.from(new Set(students.map(s => s.country).filter(Boolean))).sort();
+  const uniqueStatuses = [
+    { value: "active", label: "Активный" },
+    { value: "pending", label: "Ожидание" },
+    { value: "completed", label: "Завершено" }
+  ];
+
   const filteredStudents = students
     .filter(student => {
       const matchesSearch = 
         student.full_name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
         student.email?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        student.city?.toLowerCase().includes(searchTerm.toLowerCase());
+        student.city?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        student.country?.toLowerCase().includes(searchTerm.toLowerCase());
       
-      const matchesStatus = filterStatus === "all" || student.status === filterStatus;
+      const matchesStatus = filterStatus.length === 0 || filterStatus.includes(student.status);
+      const matchesCity = filterCities.length === 0 || filterCities.includes(student.city);
+      const matchesCountry = filterCountries.length === 0 || filterCountries.includes(student.country);
       
-      return matchesSearch && matchesStatus;
+      return matchesSearch && matchesStatus && matchesCity && matchesCountry;
     })
     .sort((a, b) => {
+      let comparison = 0;
       if (sortBy === "name") {
-        return (a.full_name || "").localeCompare(b.full_name || "");
+        comparison = (a.full_name || "").localeCompare(b.full_name || "");
       } else if (sortBy === "city") {
-        return (a.city || "").localeCompare(b.city || "");
+        comparison = (a.city || "").localeCompare(b.city || "");
       } else {
-        return new Date(b.created_at).getTime() - new Date(a.created_at).getTime();
+        comparison = new Date(b.created_at).getTime() - new Date(a.created_at).getTime();
       }
+      return sortOrder === "asc" ? comparison : -comparison;
     });
+
+  const activeFiltersCount = filterStatus.length + filterCities.length + filterCountries.length;
+
+  const clearAllFilters = () => {
+    setFilterStatus([]);
+    setFilterCities([]);
+    setFilterCountries([]);
+    setSearchTerm("");
+  };
+
+  const toggleFilter = (value: string, currentFilters: string[], setFilters: (filters: string[]) => void) => {
+    if (currentFilters.includes(value)) {
+      setFilters(currentFilters.filter(f => f !== value));
+    } else {
+      setFilters([...currentFilters, value]);
+    }
+  };
 
   const handleCreateStudent = async () => {
     setCreateLoading(true);
@@ -250,82 +284,228 @@ export default function AdminStudents() {
           </Dialog>
         </div>
 
+        {/* Filters and Search Bar */}
         <Card>
-          <CardHeader>
-            <div className="flex items-center justify-between gap-4">
-              <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
-                <DialogTrigger asChild>
-                  <Button>
-                    <Plus className="h-4 w-4 mr-2" />
-                    Создать студента
-                  </Button>
-                </DialogTrigger>
-                <DialogContent>
-                  <DialogHeader>
-                    <DialogTitle>Новый студент</DialogTitle>
-                  </DialogHeader>
-                  <div className="space-y-4">
-                    <div>
-                      <Label>Email *</Label>
-                      <Input
-                        type="email"
-                        value={newStudent.email}
-                        onChange={(e) => setNewStudent({ ...newStudent, email: e.target.value })}
-                        required
-                      />
-                    </div>
-                    <div>
-                      <Label>ФИО *</Label>
-                      <Input
-                        value={newStudent.full_name}
-                        onChange={(e) => setNewStudent({ ...newStudent, full_name: e.target.value })}
-                        required
-                      />
-                    </div>
-                    <Button 
-                      onClick={handleCreateStudent} 
-                      className="w-full"
-                      disabled={createLoading || !newStudent.email || !newStudent.full_name}
-                    >
-                      {createLoading ? "Создание..." : "Создать и отправить email"}
-                    </Button>
-                  </div>
-                </DialogContent>
-              </Dialog>
-              
-              <div className="flex gap-2">
-                <div className="relative">
+          <CardContent className="pt-6">
+            <div className="flex flex-col gap-4">
+              {/* Search and Create Button Row */}
+              <div className="flex items-center gap-3">
+                <div className="relative flex-1">
                   <Search className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
                   <Input
-                    placeholder="Поиск по имени, email, городу..."
+                    placeholder="Поиск по имени, email, городу, стране..."
                     value={searchTerm}
                     onChange={(e) => setSearchTerm(e.target.value)}
-                    className="pl-10 w-80"
+                    className="pl-10"
                   />
                 </div>
-                <Select value={filterStatus} onValueChange={setFilterStatus}>
-                  <SelectTrigger className="w-[180px]">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="all">Все статусы</SelectItem>
-                    <SelectItem value="active">Активные</SelectItem>
-                    <SelectItem value="pending">Ожидание</SelectItem>
-                    <SelectItem value="completed">Завершено</SelectItem>
-                  </SelectContent>
-                </Select>
-                <Select value={sortBy} onValueChange={(v) => setSortBy(v as any)}>
-                  <SelectTrigger className="w-[180px]">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="date">Сортировка: По дате</SelectItem>
-                    <SelectItem value="name">Сортировка: По имени</SelectItem>
-                    <SelectItem value="city">Сортировка: По городу</SelectItem>
-                  </SelectContent>
-                </Select>
+                <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
+                  <DialogTrigger asChild>
+                    <Button>
+                      <Plus className="h-4 w-4 mr-2" />
+                      Создать студента
+                    </Button>
+                  </DialogTrigger>
+                  <DialogContent>
+                    <DialogHeader>
+                      <DialogTitle>Новый студент</DialogTitle>
+                    </DialogHeader>
+                    <div className="space-y-4">
+                      <div>
+                        <Label>Email *</Label>
+                        <Input
+                          type="email"
+                          value={newStudent.email}
+                          onChange={(e) => setNewStudent({ ...newStudent, email: e.target.value })}
+                          required
+                        />
+                      </div>
+                      <div>
+                        <Label>ФИО *</Label>
+                        <Input
+                          value={newStudent.full_name}
+                          onChange={(e) => setNewStudent({ ...newStudent, full_name: e.target.value })}
+                          required
+                        />
+                      </div>
+                      <Button 
+                        onClick={handleCreateStudent} 
+                        className="w-full"
+                        disabled={createLoading || !newStudent.email || !newStudent.full_name}
+                      >
+                        {createLoading ? "Создание..." : "Создать и отправить email"}
+                      </Button>
+                    </div>
+                  </DialogContent>
+                </Dialog>
+              </div>
+
+              {/* Filters Row */}
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-sm font-medium text-muted-foreground">Фильтры:</span>
+                
+                {/* Status Filter */}
+                <div className="relative">
+                  <Select>
+                    <SelectTrigger className="w-[160px]">
+                      <SelectValue placeholder={filterStatus.length > 0 ? `Статус (${filterStatus.length})` : "Статус"} />
+                    </SelectTrigger>
+                    <SelectContent className="bg-background">
+                      {uniqueStatuses.map(status => (
+                        <div
+                          key={status.value}
+                          className="flex items-center px-2 py-2 cursor-pointer hover:bg-accent"
+                          onClick={() => toggleFilter(status.value, filterStatus, setFilterStatus)}
+                        >
+                          <div className={`w-4 h-4 mr-2 border rounded ${filterStatus.includes(status.value) ? 'bg-primary border-primary' : 'border-input'}`}>
+                            {filterStatus.includes(status.value) && (
+                              <svg className="w-4 h-4 text-primary-foreground" viewBox="0 0 16 16" fill="currentColor">
+                                <path d="M13.5 2.5L6 10l-3.5-3.5L1 8l5 5 9-9z"/>
+                              </svg>
+                            )}
+                          </div>
+                          <span className="text-sm">{status.label}</span>
+                        </div>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                {/* City Filter */}
+                {uniqueCities.length > 0 && (
+                  <Select>
+                    <SelectTrigger className="w-[160px]">
+                      <SelectValue placeholder={filterCities.length > 0 ? `Город (${filterCities.length})` : "Город"} />
+                    </SelectTrigger>
+                    <SelectContent className="bg-background max-h-[300px]">
+                      {uniqueCities.map(city => (
+                        <div
+                          key={city}
+                          className="flex items-center px-2 py-2 cursor-pointer hover:bg-accent"
+                          onClick={() => toggleFilter(city, filterCities, setFilterCities)}
+                        >
+                          <div className={`w-4 h-4 mr-2 border rounded ${filterCities.includes(city) ? 'bg-primary border-primary' : 'border-input'}`}>
+                            {filterCities.includes(city) && (
+                              <svg className="w-4 h-4 text-primary-foreground" viewBox="0 0 16 16" fill="currentColor">
+                                <path d="M13.5 2.5L6 10l-3.5-3.5L1 8l5 5 9-9z"/>
+                              </svg>
+                            )}
+                          </div>
+                          <span className="text-sm">{city}</span>
+                        </div>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                )}
+
+                {/* Country Filter */}
+                {uniqueCountries.length > 0 && (
+                  <Select>
+                    <SelectTrigger className="w-[160px]">
+                      <SelectValue placeholder={filterCountries.length > 0 ? `Страна (${filterCountries.length})` : "Страна"} />
+                    </SelectTrigger>
+                    <SelectContent className="bg-background max-h-[300px]">
+                      {uniqueCountries.map(country => (
+                        <div
+                          key={country}
+                          className="flex items-center px-2 py-2 cursor-pointer hover:bg-accent"
+                          onClick={() => toggleFilter(country, filterCountries, setFilterCountries)}
+                        >
+                          <div className={`w-4 h-4 mr-2 border rounded ${filterCountries.includes(country) ? 'bg-primary border-primary' : 'border-input'}`}>
+                            {filterCountries.includes(country) && (
+                              <svg className="w-4 h-4 text-primary-foreground" viewBox="0 0 16 16" fill="currentColor">
+                                <path d="M13.5 2.5L6 10l-3.5-3.5L1 8l5 5 9-9z"/>
+                              </svg>
+                            )}
+                          </div>
+                          <span className="text-sm">{country}</span>
+                        </div>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                )}
+
+                {/* Sort */}
+                <div className="flex items-center gap-2 ml-auto">
+                  <span className="text-sm font-medium text-muted-foreground">Сортировка:</span>
+                  <Select value={sortBy} onValueChange={(v) => setSortBy(v as any)}>
+                    <SelectTrigger className="w-[140px]">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent className="bg-background">
+                      <SelectItem value="date">По дате</SelectItem>
+                      <SelectItem value="name">По имени</SelectItem>
+                      <SelectItem value="city">По городу</SelectItem>
+                    </SelectContent>
+                  </Select>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => setSortOrder(sortOrder === "asc" ? "desc" : "asc")}
+                  >
+                    {sortOrder === "asc" ? "↑" : "↓"}
+                  </Button>
+                </div>
+
+                {/* Clear Filters */}
+                {activeFiltersCount > 0 && (
+                  <Button variant="ghost" size="sm" onClick={clearAllFilters}>
+                    Сбросить ({activeFiltersCount})
+                  </Button>
+                )}
+              </div>
+
+              {/* Active Filters Badges */}
+              {activeFiltersCount > 0 && (
+                <div className="flex flex-wrap gap-2">
+                  {filterStatus.map(status => (
+                    <Badge key={status} variant="secondary" className="gap-1">
+                      {uniqueStatuses.find(s => s.value === status)?.label}
+                      <button
+                        onClick={() => setFilterStatus(filterStatus.filter(f => f !== status))}
+                        className="ml-1 hover:text-destructive"
+                      >
+                        ×
+                      </button>
+                    </Badge>
+                  ))}
+                  {filterCities.map(city => (
+                    <Badge key={city} variant="secondary" className="gap-1">
+                      {city}
+                      <button
+                        onClick={() => setFilterCities(filterCities.filter(f => f !== city))}
+                        className="ml-1 hover:text-destructive"
+                      >
+                        ×
+                      </button>
+                    </Badge>
+                  ))}
+                  {filterCountries.map(country => (
+                    <Badge key={country} variant="secondary" className="gap-1">
+                      {country}
+                      <button
+                        onClick={() => setFilterCountries(filterCountries.filter(f => f !== country))}
+                        className="ml-1 hover:text-destructive"
+                      >
+                        ×
+                      </button>
+                    </Badge>
+                  ))}
+                </div>
+              )}
+
+              {/* Results Count */}
+              <div className="text-sm text-muted-foreground">
+                Показано {filteredStudents.length} из {students.length} студентов
               </div>
             </div>
+          </CardContent>
+        </Card>
+
+        {/* Students Table */}
+        <Card>
+          <CardHeader className="pb-3">
+            <CardTitle className="text-lg">Список студентов</CardTitle>
           </CardHeader>
           <CardContent>
             <Table>
