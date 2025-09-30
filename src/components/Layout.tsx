@@ -4,8 +4,7 @@ import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { useAuth } from "@/hooks/useAuth";
-import Footer from "./Footer";
-import { 
+import {
   User, 
   FileText, 
   Bell, 
@@ -164,8 +163,6 @@ export default function Layout({ children, currentPage = 'profile', adminViewMod
           {children}
         </main>
       </div>
-
-      <Footer />
     </div>
   );
 }
