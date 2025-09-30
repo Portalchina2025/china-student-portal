@@ -41,6 +41,7 @@ export default function AdminLayout({ children, currentPage }: AdminLayoutProps)
   const navigation = [
     { name: "Панель управления", href: "/admin", icon: LayoutDashboard, key: "dashboard" },
     { name: "Студенты", href: "/admin/students", icon: Users, key: "students" },
+    { name: "Администраторы", href: "/admin/admins", icon: Shield, key: "admins" },
     { name: "Университеты", href: "/admin/universities", icon: Settings, key: "universities" },
     { name: "Заявки", href: "/admin/applications", icon: FileText, key: "applications" },
     { name: "Виза", href: "/admin/visa", icon: FileText, key: "visa" },

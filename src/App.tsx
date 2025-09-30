@@ -16,6 +16,7 @@ import Login from "./pages/Login";
 import AdminLogin from "./pages/AdminLogin";
 import AdminDashboard from "./pages/admin/Dashboard";
 import AdminStudents from "./pages/admin/Students";
+import Admins from "./pages/admin/Admins";
 import Universities from "./pages/admin/Universities";
 import AdminApplications from "./pages/admin/AdminApplications";
 import VisaManagement from "./pages/admin/VisaManagement";
@@ -53,6 +54,7 @@ const App = () => (
           {/* Admin Panel - Protected */}
           <Route path="/admin" element={<AuthGuard requiredRole="admin"><AdminDashboard /></AuthGuard>} />
           <Route path="/admin/students" element={<AuthGuard requiredRole="admin"><AdminStudents /></AuthGuard>} />
+          <Route path="/admin/admins" element={<AuthGuard requiredRole="admin"><Admins /></AuthGuard>} />
           <Route path="/admin/universities" element={<AuthGuard requiredRole="admin"><Universities /></AuthGuard>} />
           <Route path="/admin/applications" element={<AuthGuard requiredRole="admin"><AdminApplications /></AuthGuard>} />
           <Route path="/admin/visa" element={<AuthGuard requiredRole="admin"><VisaManagement /></AuthGuard>} />
