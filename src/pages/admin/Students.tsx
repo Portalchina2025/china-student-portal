@@ -28,6 +28,9 @@ import {
   Phone,
   MapPin,
   Plus,
+  Upload,
+  Download,
+  Trash2,
 } from "lucide-react";
 import AdminLayout from "@/components/AdminLayout";
 import { supabase } from "@/integrations/supabase/client";
@@ -39,6 +42,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { useDocuments } from "@/hooks/useDocuments";
+import { DocumentUploadDialog } from "@/components/DocumentUploadDialog";
 
 export default function AdminStudents() {
   const { toast } = useToast();
@@ -51,6 +56,17 @@ export default function AdminStudents() {
   const [filterStatus, setFilterStatus] = useState<string>("all");
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
   const [createLoading, setCreateLoading] = useState(false);
+  const [isUploadDialogOpen, setIsUploadDialogOpen] = useState(false);
+
+  const { 
+    documents: studentDocuments, 
+    loading: documentsLoading, 
+    fetchDocuments, 
+    uploadDocument, 
+    downloadDocument,
+    deleteDocument,
+    uploading 
+  } = useDocuments(selectedStudent?.id);
 
   // Create student form
   const [newStudent, setNewStudent] = useState({
@@ -366,7 +382,16 @@ export default function AdminStudents() {
                       <TableCell>
                         <Dialog>
                           <DialogTrigger asChild>
-                            <Button size="sm" variant="ghost" onClick={() => setSelectedStudent(student)}>
+                            <Button 
+                              size="sm" 
+                              variant="ghost" 
+                              onClick={() => {
+                                setSelectedStudent(student);
+                                if (student.id) {
+                                  fetchDocuments();
+                                }
+                              }}
+                            >
                               <Eye className="h-4 w-4" />
                             </Button>
                           </DialogTrigger>
@@ -443,6 +468,60 @@ export default function AdminStudents() {
                                   </CardContent>
                                 </Card>
 
+                                <Card>
+                                  <CardHeader>
+                                    <CardTitle className="text-base flex items-center justify-between">
+                                      <span>Документы студента</span>
+                                      <Button 
+                                        size="sm"
+                                        onClick={() => setIsUploadDialogOpen(true)}
+                                      >
+                                        <Upload className="h-4 w-4 mr-2" />
+                                        Загрузить
+                                      </Button>
+                                    </CardTitle>
+                                  </CardHeader>
+                                  <CardContent>
+                                    {documentsLoading ? (
+                                      <p className="text-sm text-muted-foreground">Загрузка...</p>
+                                    ) : studentDocuments.length === 0 ? (
+                                      <p className="text-sm text-muted-foreground">Нет документов</p>
+                                    ) : (
+                                      <div className="space-y-2">
+                                        {studentDocuments.map((doc) => (
+                                          <div 
+                                            key={doc.id}
+                                            className="flex items-center justify-between p-2 border rounded"
+                                          >
+                                            <div className="flex-1">
+                                              <p className="text-sm font-medium">{doc.name}</p>
+                                              <p className="text-xs text-muted-foreground">
+                                                {new Date(doc.uploaded_at).toLocaleDateString('ru-RU')}
+                                              </p>
+                                            </div>
+                                            <div className="flex gap-2">
+                                              <Button 
+                                                size="sm" 
+                                                variant="ghost"
+                                                onClick={() => downloadDocument(doc)}
+                                              >
+                                                <Download className="h-4 w-4" />
+                                              </Button>
+                                              <Button 
+                                                size="sm" 
+                                                variant="ghost"
+                                                onClick={() => deleteDocument(doc.id, doc.s3_key)}
+                                              >
+                                                <Trash2 className="h-4 w-4 text-destructive" />
+                                              </Button>
+                                            </div>
+                                          </div>
+                                        ))}
+                                      </div>
+                                    )}
+                                  </CardContent>
+                                </Card>
+
                                 <div className="flex space-x-2">
                                   {editMode ? (
                                     <>
@@ -466,6 +545,17 @@ export default function AdminStudents() {
           </CardContent>
         </Card>
       </div>
+      
+      {selectedStudent && (
+        <DocumentUploadDialog
+          open={isUploadDialogOpen}
+          onOpenChange={setIsUploadDialogOpen}
+          onUpload={async (file, type, name) => {
+            await uploadDocument(file, type, name);
+          }}
+          uploading={uploading}
+        />
+      )}
     </AdminLayout>
   );
 }

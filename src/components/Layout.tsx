@@ -4,6 +4,7 @@ import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { useAuth } from "@/hooks/useAuth";
+import Footer from "./Footer";
 import { 
   User, 
   FileText, 
@@ -47,7 +48,7 @@ export default function Layout({ children, currentPage = 'profile' }: LayoutProp
   }, [user, loading, navigate]);
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-background to-secondary">
+    <div className="min-h-screen bg-gradient-to-br from-background to-secondary flex flex-col">
       {/* Header */}
       <header className="bg-card border-b border-border shadow-md">
         <div className="flex items-center justify-between px-4 py-3">
@@ -76,7 +77,7 @@ export default function Layout({ children, currentPage = 'profile' }: LayoutProp
         </div>
       </header>
 
-      <div className="flex">
+      <div className="flex flex-1">
         {/* Sidebar */}
         <aside className={cn(
           "fixed inset-y-0 left-0 z-50 w-64 bg-card border-r border-border shadow-lg transform transition-transform duration-200 ease-in-out md:relative md:translate-x-0",
@@ -117,10 +118,12 @@ export default function Layout({ children, currentPage = 'profile' }: LayoutProp
         )}
 
         {/* Main content */}
-        <main className="flex-1 min-h-screen p-4 md:p-6">
+        <main className="flex-1 p-4 md:p-6">
           {children}
         </main>
       </div>
+
+      <Footer />
     </div>
   );
 }

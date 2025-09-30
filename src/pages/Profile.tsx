@@ -8,10 +8,19 @@ import { Badge } from "@/components/ui/badge";
 import { User, Mail, Phone, MapPin, Calendar, FileText, CheckCircle, File, Download } from "lucide-react";
 import { useProfile } from "@/hooks/useProfile";
 import { useDocuments } from "@/hooks/useDocuments";
+import { useAuth } from "@/hooks/useAuth";
+import { useEffect } from "react";
 
 export default function Profile() {
+  const { user } = useAuth();
   const { profile, loading: profileLoading } = useProfile();
-  const { documents, loading: documentsLoading } = useDocuments();
+  const { documents, loading: documentsLoading, fetchDocuments, downloadDocument } = useDocuments(user?.id);
+
+  useEffect(() => {
+    if (user?.id) {
+      fetchDocuments();
+    }
+  }, [user?.id]);
 
   if (profileLoading) {
     return (
@@ -209,7 +218,12 @@ export default function Profile() {
                         </p>
                       </div>
                     </div>
-                    <Button variant="ghost" size="sm" className="hover:bg-accent/10">
+                    <Button 
+                      variant="ghost" 
+                      size="sm" 
+                      className="hover:bg-accent/10"
+                      onClick={() => downloadDocument(doc)}
+                    >
                       <Download className="h-4 w-4" />
                     </Button>
                   </div>

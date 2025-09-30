@@ -1,230 +1,224 @@
+import { useState, useEffect } from "react";
 import Layout from "@/components/Layout";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
+import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { 
-  Bell, 
-  CheckCircle, 
-  Clock, 
-  AlertCircle, 
-  FileText,
-  University,
-  Shield,
-  Home
-} from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { Bell, Check, CheckCheck } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/hooks/useAuth";
+import { useToast } from "@/hooks/use-toast";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 
-const notifications = [
-  {
-    id: 1,
-    type: 'success',
-    title: 'Документы приняты',
-    message: 'Ваши документы для поступления в Пекинский университет успешно приняты и переданы на рассмотрение.',
-    time: '2 часа назад',
-    category: 'applications',
-    read: false
-  },
-  {
-    id: 2,
-    type: 'warning',
-    title: 'Требуется дополнительный документ',
-    message: 'Для университета Цинхуа необходимо предоставить справку о владении английским языком.',
-    time: '5 часов назад',
-    category: 'documents',
-    read: false
-  },
-  {
-    id: 3,
-    type: 'info',
-    title: 'Обновление статуса визы',
-    message: 'Ваша заявка на получение студенческой визы X1 находится на рассмотрении в консульстве.',
-    time: '1 день назад',
-    category: 'visa',
-    read: true
-  },
-  {
-    id: 4,
-    type: 'info',
-    title: 'Бронирование общежития',
-    message: 'Доступны места в общежитии Шанхайского университета. Рекомендуем забронировать как можно скорее.',
-    time: '2 дня назад',
-    category: 'dormitory',
-    read: true
-  },
-  {
-    id: 5,
-    type: 'success',
-    title: 'Платеж получен',
-    message: 'Платеж за консультационные услуги успешно обработан. Спасибо за доверие!',
-    time: '3 дня назад',
-    category: 'payment',
-    read: true
-  }
-];
-
-const getNotificationIcon = (type: string, category: string) => {
-  if (type === 'success') return <CheckCircle className="h-5 w-5 text-green-500" />;
-  if (type === 'warning') return <AlertCircle className="h-5 w-5 text-amber-500" />;
-  
-  switch (category) {
-    case 'applications': return <University className="h-5 w-5 text-blue-500" />;
-    case 'documents': return <FileText className="h-5 w-5 text-purple-500" />;
-    case 'visa': return <Shield className="h-5 w-5 text-indigo-500" />;
-    case 'dormitory': return <Home className="h-5 w-5 text-orange-500" />;
-    default: return <Bell className="h-5 w-5 text-muted-foreground" />;
-  }
-};
-
-const getCategoryName = (category: string) => {
-  const categories: { [key: string]: string } = {
-    applications: 'Заявки',
-    documents: 'Документы',
-    visa: 'Виза',
-    dormitory: 'Общежитие',
-    payment: 'Платежи'
-  };
-  return categories[category] || 'Общее';
-};
+interface Notification {
+  id: string;
+  title: string;
+  message: string;
+  type: string;
+  is_read: boolean;
+  created_at: string;
+}
 
 export default function Notifications() {
-  const unreadCount = notifications.filter(n => !n.read).length;
-  
+  const [notifications, setNotifications] = useState<Notification[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [filter, setFilter] = useState<"all" | "unread" | "read">("all");
+  const { user } = useAuth();
+  const { toast } = useToast();
+
+  useEffect(() => {
+    if (user?.id) {
+      fetchNotifications();
+    }
+  }, [user?.id]);
+
+  const fetchNotifications = async () => {
+    if (!user?.id) return;
+
+    setLoading(true);
+    try {
+      const { data, error } = await supabase
+        .from("notifications")
+        .select("*")
+        .eq("user_id", user.id)
+        .order("created_at", { ascending: false });
+
+      if (error) throw error;
+      setNotifications(data || []);
+    } catch (error: any) {
+      toast({
+        title: "Ошибка",
+        description: error.message,
+        variant: "destructive",
+      });
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const markAsRead = async (notificationId: string) => {
+    try {
+      const { error } = await supabase
+        .from("notifications")
+        .update({ is_read: true })
+        .eq("id", notificationId);
+
+      if (error) throw error;
+
+      setNotifications((prev) =>
+        prev.map((n) => (n.id === notificationId ? { ...n, is_read: true } : n))
+      );
+    } catch (error: any) {
+      toast({
+        title: "Ошибка",
+        description: error.message,
+        variant: "destructive",
+      });
+    }
+  };
+
+  const markAllAsRead = async () => {
+    if (!user?.id) return;
+
+    try {
+      const { error } = await supabase
+        .from("notifications")
+        .update({ is_read: true })
+        .eq("user_id", user.id)
+        .eq("is_read", false);
+
+      if (error) throw error;
+
+      await fetchNotifications();
+      toast({ title: "Все уведомления прочитаны" });
+    } catch (error: any) {
+      toast({
+        title: "Ошибка",
+        description: error.message,
+        variant: "destructive",
+      });
+    }
+  };
+
+  const getNotificationTypeBadge = (type: string) => {
+    const types = {
+      info: { variant: "secondary" as const, label: "Инфо" },
+      warning: { variant: "default" as const, label: "Внимание" },
+      success: { variant: "outline" as const, label: "Успешно" },
+      error: { variant: "destructive" as const, label: "Ошибка" },
+    };
+    return types[type as keyof typeof types] || types.info;
+  };
+
+  const filteredNotifications = notifications.filter((n) => {
+    if (filter === "unread") return !n.is_read;
+    if (filter === "read") return n.is_read;
+    return true;
+  });
+
+  const unreadCount = notifications.filter((n) => !n.is_read).length;
+
   return (
     <Layout currentPage="notifications">
       <div className="max-w-4xl mx-auto space-y-6">
-        {/* Header */}
         <div className="flex items-center justify-between">
           <div>
-            <h1 className="text-3xl font-bold text-foreground">Уведомления</h1>
-            <p className="text-muted-foreground mt-1">
-              Следите за важными обновлениями по вашим заявкам
-            </p>
-          </div>
-          <div className="flex items-center space-x-3">
-            <Badge variant="secondary" className="px-3 py-1">
-              Непрочитанных: {unreadCount}
-            </Badge>
-            <Button variant="outline" size="sm">
-              Отметить все как прочитанные
-            </Button>
-          </div>
-        </div>
-
-        {/* Notifications List */}
-        <div className="space-y-3">
-          {notifications.map((notification) => (
-            <Card 
-              key={notification.id} 
-              className={cn(
-                "transition-all duration-200 hover:shadow-md cursor-pointer",
-                !notification.read && "border-l-4 border-l-accent bg-accent/5"
+            <h1 className="text-3xl font-bold text-foreground flex items-center gap-2">
+              <Bell className="h-8 w-8" />
+              Уведомления
+              {unreadCount > 0 && (
+                <Badge variant="destructive">{unreadCount}</Badge>
               )}
-            >
-              <CardContent className="p-4">
-                <div className="flex items-start space-x-4">
-                  <div className="flex-shrink-0 mt-1">
-                    {getNotificationIcon(notification.type, notification.category)}
-                  </div>
-                  
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-start justify-between mb-1">
-                      <h3 className={cn(
-                        "font-semibold text-foreground",
-                        !notification.read && "font-bold"
-                      )}>
-                        {notification.title}
-                      </h3>
-                      <div className="flex items-center space-x-2 ml-4">
-                        <Badge variant="outline" className="text-xs">
-                          {getCategoryName(notification.category)}
-                        </Badge>
-                        {!notification.read && (
-                          <div className="w-2 h-2 bg-accent rounded-full" />
-                        )}
-                      </div>
-                    </div>
-                    
-                    <p className="text-sm text-muted-foreground mb-2">
-                      {notification.message}
-                    </p>
-                    
-                    <div className="flex items-center justify-between">
-                      <span className="text-xs text-muted-foreground">
-                        {notification.time}
-                      </span>
-                      <div className="flex items-center space-x-2">
-                        <Button variant="ghost" size="sm" className="text-xs">
-                          Подробнее
-                        </Button>
-                        {!notification.read && (
-                          <Button variant="ghost" size="sm" className="text-xs">
-                            Отметить прочитанным
-                          </Button>
-                        )}
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-          ))}
+            </h1>
+            <p className="text-muted-foreground mt-1">Важные обновления</p>
+          </div>
+          <div className="flex gap-2">
+            <Select value={filter} onValueChange={(v) => setFilter(v as any)}>
+              <SelectTrigger className="w-[150px]">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">Все</SelectItem>
+                <SelectItem value="unread">Непрочитанные</SelectItem>
+                <SelectItem value="read">Прочитанные</SelectItem>
+              </SelectContent>
+            </Select>
+            {unreadCount > 0 && (
+              <Button onClick={markAllAsRead} variant="outline">
+                <CheckCheck className="h-4 w-4 mr-2" />
+                Все прочитаны
+              </Button>
+            )}
+          </div>
         </div>
 
-        {/* Empty State (when no notifications) */}
-        {notifications.length === 0 && (
-          <Card className="text-center py-12">
-            <CardContent>
-              <Bell className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
-              <h3 className="text-lg font-semibold text-muted-foreground mb-2">
-                Уведомлений пока нет
-              </h3>
-              <p className="text-sm text-muted-foreground">
-                Здесь будут появляться важные обновления по вашим заявкам
-              </p>
+        {loading ? (
+          <div className="text-center py-12">
+            <p className="text-muted-foreground">Загрузка...</p>
+          </div>
+        ) : filteredNotifications.length === 0 ? (
+          <Card>
+            <CardContent className="py-12 text-center">
+              <Bell className="h-12 w-12 mx-auto mb-4 text-muted-foreground" />
+              <p className="text-muted-foreground">Уведомлений нет</p>
             </CardContent>
           </Card>
+        ) : (
+          <div className="space-y-3">
+            {filteredNotifications.map((notification) => (
+              <Card
+                key={notification.id}
+                className={`transition-colors ${
+                  !notification.is_read ? "border-l-4 border-l-accent bg-accent/5" : ""
+                }`}
+              >
+                <CardContent className="p-4">
+                  <div className="flex items-start justify-between gap-4">
+                    <div className="flex items-start gap-3 flex-1">
+                      <div
+                        className={`w-10 h-10 rounded-lg flex items-center justify-center ${
+                          !notification.is_read ? "bg-accent/10" : "bg-muted"
+                        }`}
+                      >
+                        <Bell className="h-5 w-5 text-accent" />
+                      </div>
+                      <div className="flex-1">
+                        <div className="flex items-center gap-2 mb-1">
+                          <h3 className="font-semibold">{notification.title}</h3>
+                          <Badge {...getNotificationTypeBadge(notification.type)}>
+                            {getNotificationTypeBadge(notification.type).label}
+                          </Badge>
+                          {!notification.is_read && (
+                            <Badge variant="destructive" className="text-xs">Новое</Badge>
+                          )}
+                        </div>
+                        <p className="text-sm text-muted-foreground">{notification.message}</p>
+                        <p className="text-xs text-muted-foreground mt-2">
+                          {new Date(notification.created_at).toLocaleString("ru-RU")}
+                        </p>
+                      </div>
+                    </div>
+                    {!notification.is_read && (
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => markAsRead(notification.id)}
+                      >
+                        <Check className="h-4 w-4" />
+                      </Button>
+                    )}
+                  </div>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
         )}
-
-        {/* Notification Settings */}
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center space-x-2">
-              <Bell className="h-5 w-5 text-accent" />
-              <span>Настройки уведомлений</span>
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="space-y-4">
-              <div className="flex items-center justify-between p-3 bg-secondary/30 rounded-lg">
-                <div>
-                  <h4 className="font-medium">Email уведомления</h4>
-                  <p className="text-sm text-muted-foreground">
-                    Получать важные обновления на почту
-                  </p>
-                </div>
-                <Button variant="outline" size="sm">
-                  Включено
-                </Button>
-              </div>
-              
-              <div className="flex items-center justify-between p-3 bg-secondary/30 rounded-lg">
-                <div>
-                  <h4 className="font-medium">SMS уведомления</h4>
-                  <p className="text-sm text-muted-foreground">
-                    Получать критически важные уведомления по SMS
-                  </p>
-                </div>
-                <Button variant="ghost" size="sm">
-                  Отключено
-                </Button>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
       </div>
     </Layout>
   );
-}
-
-function cn(...classes: string[]) {
-  return classes.filter(Boolean).join(' ');
 }

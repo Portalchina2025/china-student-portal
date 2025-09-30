@@ -30,11 +30,15 @@ import {
   Clock,
   XCircle,
   University,
-  Plus
+  Plus,
+  FileText,
+  Download,
+  Upload,
 } from "lucide-react";
 import AdminLayout from "@/components/AdminLayout";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
+import { useDocuments } from "@/hooks/useDocuments";
 
 export default function AdminApplications() {
   const { toast } = useToast();
