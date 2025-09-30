@@ -32,11 +32,8 @@ export default function AdminLayout({ children, currentPage }: AdminLayoutProps)
   const navigate = useNavigate();
   const { user, isAdmin, loading, signOut } = useAuth();
 
-  useEffect(() => {
-    if (!loading && (!user || !isAdmin)) {
-      navigate('/admin/login');
-    }
-  }, [user, isAdmin, loading, navigate]);
+  // Роуты админки уже защищены AuthGuard. Избегаем двойных редиректов здесь, чтобы не создавать циклы.
+
 
   const navigation = [
     { name: "Панель управления", href: "/admin", icon: LayoutDashboard, key: "dashboard" },
