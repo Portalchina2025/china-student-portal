@@ -36,6 +36,7 @@ import {
   ExternalLink,
   ChevronDown,
   Filter,
+  University,
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import AdminLayout from "@/components/AdminLayout";
@@ -67,6 +68,13 @@ export default function AdminStudents() {
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
   const [createLoading, setCreateLoading] = useState(false);
   const [isUploadDialogOpen, setIsUploadDialogOpen] = useState(false);
+  const [isApplicationDialogOpen, setIsApplicationDialogOpen] = useState(false);
+  const [universities, setUniversities] = useState<any[]>([]);
+  const [newApplication, setNewApplication] = useState({
+    university_id: "",
+    program: "",
+    priority: "medium"
+  });
 
   const { 
     documents: studentDocuments, 
@@ -86,7 +94,19 @@ export default function AdminStudents() {
 
   useEffect(() => {
     fetchStudents();
+    fetchUniversities();
   }, []);
+
+  const fetchUniversities = async () => {
+    const { data, error } = await supabase
+      .from('universities')
+      .select('id, name, programs')
+      .order('name');
+    
+    if (!error && data) {
+      setUniversities(data);
+    }
+  };
 
   const fetchStudents = async () => {
     setLoading(true);
@@ -242,11 +262,38 @@ export default function AdminStudents() {
     }
   };
 
+  const handleCreateApplication = async () => {
+    if (!selectedStudent || !newApplication.university_id || !newApplication.program) {
+      toast({ title: "Ошибка", description: "Заполните все поля", variant: "destructive" });
+      return;
+    }
+
+    const { error } = await supabase.from('applications').insert({
+      student_id: selectedStudent.id,
+      university_id: newApplication.university_id,
+      program: newApplication.program,
+      priority: newApplication.priority,
+      status: 'pending',
+      progress: 0
+    });
+
+    if (error) {
+      toast({ title: "Ошибка", description: error.message, variant: "destructive" });
+    } else {
+      toast({ title: "Успешно", description: "Заявка создана" });
+      setIsApplicationDialogOpen(false);
+      setNewApplication({ university_id: "", program: "", priority: "medium" });
+    }
+  };
+
   return (
     <AdminLayout currentPage="students">
       <div className="space-y-6">
         <div className="flex items-center justify-between">
-          <h1 className="text-3xl font-bold text-foreground">Студенты</h1>
+          <div>
+            <h1 className="text-3xl font-bold text-foreground">Студенты</h1>
+            <p className="text-muted-foreground mt-1">Управление профилями и заявками студентов</p>
+          </div>
           <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
             <DialogTrigger asChild>
               <Button>
@@ -292,56 +339,15 @@ export default function AdminStudents() {
         <Card>
           <CardContent className="pt-6">
             <div className="flex flex-col gap-4">
-              {/* Search and Create Button Row */}
-              <div className="flex items-center gap-3">
-                <div className="relative flex-1">
-                  <Search className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
-                  <Input
-                    placeholder="Поиск по имени, email, городу, стране..."
-                    value={searchTerm}
-                    onChange={(e) => setSearchTerm(e.target.value)}
-                    className="pl-10"
-                  />
-                </div>
-                <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
-                  <DialogTrigger asChild>
-                    <Button>
-                      <Plus className="h-4 w-4 mr-2" />
-                      Создать студента
-                    </Button>
-                  </DialogTrigger>
-                  <DialogContent>
-                    <DialogHeader>
-                      <DialogTitle>Новый студент</DialogTitle>
-                    </DialogHeader>
-                    <div className="space-y-4">
-                      <div>
-                        <Label>Email *</Label>
-                        <Input
-                          type="email"
-                          value={newStudent.email}
-                          onChange={(e) => setNewStudent({ ...newStudent, email: e.target.value })}
-                          required
-                        />
-                      </div>
-                      <div>
-                        <Label>ФИО *</Label>
-                        <Input
-                          value={newStudent.full_name}
-                          onChange={(e) => setNewStudent({ ...newStudent, full_name: e.target.value })}
-                          required
-                        />
-                      </div>
-                      <Button 
-                        onClick={handleCreateStudent} 
-                        className="w-full"
-                        disabled={createLoading || !newStudent.email || !newStudent.full_name}
-                      >
-                        {createLoading ? "Создание..." : "Создать и отправить email"}
-                      </Button>
-                    </div>
-                  </DialogContent>
-                </Dialog>
+              {/* Search Bar */}
+              <div className="relative">
+                <Search className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
+                <Input
+                  placeholder="Поиск по имени, email, городу, стране..."
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                  className="pl-10"
+                />
               </div>
 
               {/* Filters Row */}
@@ -821,14 +827,30 @@ export default function AdminStudents() {
                                   </CardContent>
                                 </Card>
 
-                                <div className="flex space-x-2">
+                                <div className="flex gap-2">
                                   {editMode ? (
                                     <>
                                       <Button onClick={handleSave}>Сохранить</Button>
                                       <Button variant="ghost" onClick={() => setEditMode(false)}>Отмена</Button>
                                     </>
                                   ) : (
-                                    <Button onClick={() => setEditMode(true)}>Редактировать</Button>
+                                    <>
+                                      <Button onClick={() => setEditMode(true)}>Редактировать</Button>
+                                      <Button 
+                                        variant="outline"
+                                        onClick={() => setIsApplicationDialogOpen(true)}
+                                      >
+                                        <University className="h-4 w-4 mr-2" />
+                                        Создать заявку
+                                      </Button>
+                                      <Button 
+                                        variant="ghost"
+                                        onClick={() => navigate(`/admin/students/${selectedStudent.id}`)}
+                                      >
+                                        <ExternalLink className="h-4 w-4 mr-2" />
+                                        Открыть ЛК
+                                      </Button>
+                                    </>
                                   )}
                                 </div>
                               </div>
@@ -846,6 +868,7 @@ export default function AdminStudents() {
         </Card>
       </div>
       
+      {/* Document Upload Dialog */}
       {selectedStudent && (
         <DocumentUploadDialog
           open={isUploadDialogOpen}
@@ -855,6 +878,83 @@ export default function AdminStudents() {
           }}
           uploading={uploading}
         />
+      )}
+
+      {/* Create Application Dialog */}
+      {selectedStudent && (
+        <Dialog open={isApplicationDialogOpen} onOpenChange={setIsApplicationDialogOpen}>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>Создать заявку для {selectedStudent.full_name}</DialogTitle>
+            </DialogHeader>
+            <div className="space-y-4">
+              <div className="space-y-2">
+                <Label>Университет *</Label>
+                <Select 
+                  value={newApplication.university_id} 
+                  onValueChange={(v) => setNewApplication({...newApplication, university_id: v, program: ""})}
+                >
+                  <SelectTrigger>
+                    <SelectValue placeholder="Выберите университет" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {universities.map(u => (
+                      <SelectItem key={u.id} value={u.id}>{u.name}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              
+              {newApplication.university_id && (
+                <div className="space-y-2">
+                  <Label>Программа *</Label>
+                  <Select 
+                    value={newApplication.program} 
+                    onValueChange={(v) => setNewApplication({...newApplication, program: v})}
+                  >
+                    <SelectTrigger>
+                      <SelectValue placeholder="Выберите программу" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {universities
+                        .find(u => u.id === newApplication.university_id)
+                        ?.programs?.map((program: any) => (
+                          <SelectItem key={program.name} value={program.name}>
+                            {program.name}
+                          </SelectItem>
+                        )) || []}
+                    </SelectContent>
+                  </Select>
+                </div>
+              )}
+              
+              <div className="space-y-2">
+                <Label>Приоритет</Label>
+                <Select 
+                  value={newApplication.priority} 
+                  onValueChange={(v) => setNewApplication({...newApplication, priority: v})}
+                >
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="high">Высокий</SelectItem>
+                    <SelectItem value="medium">Средний</SelectItem>
+                    <SelectItem value="low">Низкий</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              
+              <Button 
+                className="w-full" 
+                onClick={handleCreateApplication}
+                disabled={!newApplication.university_id || !newApplication.program}
+              >
+                Создать заявку
+              </Button>
+            </div>
+          </DialogContent>
+        </Dialog>
       )}
     </AdminLayout>
   );
