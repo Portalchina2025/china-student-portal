@@ -13,79 +13,57 @@ export function useAuth() {
   useEffect(() => {
     let mounted = true;
 
-    // Check for existing session first
-    supabase.auth.getSession().then(async ({ data: { session } }) => {
+    const fetchRole = async (userId: string) => {
+      try {
+        const { data: profile, error } = await supabase
+          .from('profiles')
+          .select('role')
+          .eq('id', userId)
+          .maybeSingle();
+        if (mounted) {
+          setIsAdmin(!error && profile?.role === 'admin');
+        }
+      } catch (e) {
+        console.error('Error fetching profile:', e);
+        if (mounted) setIsAdmin(false);
+      }
+    };
+
+    // 1) Subscribe FIRST
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
       if (!mounted) return;
-      
       setSession(session);
       setUser(session?.user ?? null);
-      
       if (session?.user) {
-        try {
-          const { data: profile, error } = await supabase
-            .from('profiles')
-            .select('role')
-            .eq('id', session.user.id)
-            .maybeSingle();
-          
-          if (mounted && !error) {
-            setIsAdmin(profile?.role === 'admin');
-          }
-        } catch (error) {
-          console.error('Error fetching profile:', error);
-        }
+        // Defer DB calls to avoid deadlocks inside the callback
+        setTimeout(() => {
+          if (mounted) fetchRole(session.user.id);
+        }, 0);
       } else {
-        if (mounted) {
-          setIsAdmin(false);
-        }
+        setIsAdmin(false);
       }
-      
-      if (mounted) {
-        setLoading(false);
-      }
-    }).catch((error) => {
-      console.error('Error getting session:', error);
-      if (mounted) {
-        setLoading(false);
-      }
+      setLoading(false);
     });
 
-    // Set up auth state listener
-    const { data: { subscription } } = supabase.auth.onAuthStateChange(
-      async (event, session) => {
+    // 2) Then initialize current session
+    supabase.auth.getSession()
+      .then(({ data: { session } }) => {
         if (!mounted) return;
-        
         setSession(session);
         setUser(session?.user ?? null);
-        
         if (session?.user) {
-          try {
-            const { data: profile, error } = await supabase
-              .from('profiles')
-              .select('role')
-              .eq('id', session.user.id)
-              .maybeSingle();
-            
-            if (mounted && !error) {
-              setIsAdmin(profile?.role === 'admin');
-            }
-          } catch (error) {
-            console.error('Error fetching profile:', error);
-            if (mounted) {
-              setIsAdmin(false);
-            }
-          }
+          setTimeout(() => {
+            if (mounted) fetchRole(session.user.id);
+          }, 0);
         } else {
-          if (mounted) {
-            setIsAdmin(false);
-          }
+          setIsAdmin(false);
         }
-        
-        if (mounted) {
-          setLoading(false);
-        }
-      }
-    );
+        setLoading(false);
+      })
+      .catch((error) => {
+        console.error('Error getting session:', error);
+        if (mounted) setLoading(false);
+      });
 
     return () => {
       mounted = false;
