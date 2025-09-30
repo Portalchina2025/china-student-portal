@@ -92,7 +92,12 @@ const handler = async (req: Request): Promise<Response> => {
         role: "student",
       });
 
-    if (profileError) throw profileError;
+    if (profileError) {
+      // Rollback: delete user from auth if profile creation failed
+      console.error("Profile creation failed, rolling back user creation:", profileError);
+      await supabaseAdmin.auth.admin.deleteUser(authData.user.id);
+      throw new Error("Не удалось создать профиль студента");
+    }
 
     // Send email with credentials
     const { error: emailError } = await resend.emails.send({
@@ -114,6 +119,10 @@ const handler = async (req: Request): Promise<Response> => {
 
     if (emailError) {
       console.error("Email sending failed:", emailError);
+      // Rollback: delete user and profile if email failed
+      await supabaseAdmin.from("profiles").delete().eq("id", authData.user.id);
+      await supabaseAdmin.auth.admin.deleteUser(authData.user.id);
+      throw new Error("Не удалось отправить email с учетными данными");
     }
 
     return new Response(
