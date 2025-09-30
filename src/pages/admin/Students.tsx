@@ -399,23 +399,25 @@ export default function AdminStudents() {
                 </Popover>
 
                 {/* City Filter */}
-                {uniqueCities.length > 0 && (
-                  <Popover>
-                    <PopoverTrigger asChild>
-                      <Button variant="outline" size="sm" className="gap-2">
-                        Город
-                        {filterCities.length > 0 && (
-                          <Badge variant="secondary" className="px-1 py-0 text-xs">
-                            {filterCities.length}
-                          </Badge>
-                        )}
-                        <ChevronDown className="h-3 w-3" />
-                      </Button>
-                    </PopoverTrigger>
-                    <PopoverContent className="w-48 p-3 max-h-64 overflow-y-auto" align="start">
-                      <div className="space-y-2">
-                        <h4 className="font-medium text-sm">Город</h4>
-                        {uniqueCities.map(city => (
+                <Popover>
+                  <PopoverTrigger asChild>
+                    <Button variant="outline" size="sm" className="gap-2">
+                      Город
+                      {filterCities.length > 0 && (
+                        <Badge variant="secondary" className="px-1 py-0 text-xs">
+                          {filterCities.length}
+                        </Badge>
+                      )}
+                      <ChevronDown className="h-3 w-3" />
+                    </Button>
+                  </PopoverTrigger>
+                  <PopoverContent className="w-48 p-3 max-h-64 overflow-y-auto" align="start">
+                    <div className="space-y-2">
+                      <h4 className="font-medium text-sm">Город</h4>
+                      {uniqueCities.length === 0 ? (
+                        <p className="text-sm text-muted-foreground">Нет данных</p>
+                      ) : (
+                        uniqueCities.map(city => (
                           <div key={city} className="flex items-center space-x-2">
                             <Checkbox
                               id={`city-${city}`}
@@ -435,30 +437,32 @@ export default function AdminStudents() {
                               {city}
                             </label>
                           </div>
-                        ))}
-                      </div>
-                    </PopoverContent>
-                  </Popover>
-                )}
+                        ))
+                      )}
+                    </div>
+                  </PopoverContent>
+                </Popover>
 
                 {/* Country Filter */}
-                {uniqueCountries.length > 0 && (
-                  <Popover>
-                    <PopoverTrigger asChild>
-                      <Button variant="outline" size="sm" className="gap-2">
-                        Страна
-                        {filterCountries.length > 0 && (
-                          <Badge variant="secondary" className="px-1 py-0 text-xs">
-                            {filterCountries.length}
-                          </Badge>
-                        )}
-                        <ChevronDown className="h-3 w-3" />
-                      </Button>
-                    </PopoverTrigger>
-                    <PopoverContent className="w-48 p-3 max-h-64 overflow-y-auto" align="start">
-                      <div className="space-y-2">
-                        <h4 className="font-medium text-sm">Страна</h4>
-                        {uniqueCountries.map(country => (
+                <Popover>
+                  <PopoverTrigger asChild>
+                    <Button variant="outline" size="sm" className="gap-2">
+                      Страна
+                      {filterCountries.length > 0 && (
+                        <Badge variant="secondary" className="px-1 py-0 text-xs">
+                          {filterCountries.length}
+                        </Badge>
+                      )}
+                      <ChevronDown className="h-3 w-3" />
+                    </Button>
+                  </PopoverTrigger>
+                  <PopoverContent className="w-48 p-3 max-h-64 overflow-y-auto" align="start">
+                    <div className="space-y-2">
+                      <h4 className="font-medium text-sm">Страна</h4>
+                      {uniqueCountries.length === 0 ? (
+                        <p className="text-sm text-muted-foreground">Нет данных</p>
+                      ) : (
+                        uniqueCountries.map(country => (
                           <div key={country} className="flex items-center space-x-2">
                             <Checkbox
                               id={`country-${country}`}
@@ -478,11 +482,11 @@ export default function AdminStudents() {
                               {country}
                             </label>
                           </div>
-                        ))}
-                      </div>
-                    </PopoverContent>
-                  </Popover>
-                )}
+                        ))
+                      )}
+                    </div>
+                  </PopoverContent>
+                </Popover>
 
                 {/* Sort */}
                 <div className="flex items-center gap-2 ml-auto">
