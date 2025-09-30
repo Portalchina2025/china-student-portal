@@ -288,166 +288,278 @@ export default function AdminStudents() {
           </Dialog>
         </div>
 
-        {/* Main Layout - Filters + Content */}
-        <div className="flex gap-6">
-          {/* Left Sidebar - Filters */}
-          <Card className="w-64 shrink-0 h-fit sticky top-6">
-            <CardHeader className="pb-3">
-              <div className="flex items-center justify-between">
-                <CardTitle className="text-lg">Фильтры</CardTitle>
-                {activeFiltersCount > 0 && (
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={clearAllFilters}
-                    className="text-primary h-auto p-0 hover:bg-transparent"
-                  >
-                    Сбросить
-                  </Button>
-                )}
-              </div>
-            </CardHeader>
-            <CardContent className="space-y-6">
-              {/* Status Filter */}
-              <div className="space-y-3">
-                <h4 className="text-sm font-medium">Статус</h4>
-                <div className="space-y-2">
-                  {uniqueStatuses.map(status => (
-                    <div key={status.value} className="flex items-center space-x-2">
-                      <Checkbox
-                        id={`status-${status.value}`}
-                        checked={filterStatus.includes(status.value)}
-                        onCheckedChange={(checked) => {
-                          if (checked) {
-                            setFilterStatus([...filterStatus, status.value]);
-                          } else {
-                            setFilterStatus(filterStatus.filter(f => f !== status.value));
-                          }
-                        }}
-                      />
-                      <label
-                        htmlFor={`status-${status.value}`}
-                        className="text-sm cursor-pointer"
+        {/* Filters and Search Bar */}
+        <Card>
+          <CardContent className="pt-6">
+            <div className="flex flex-col gap-4">
+              {/* Search and Create Button Row */}
+              <div className="flex items-center gap-3">
+                <div className="relative flex-1">
+                  <Search className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
+                  <Input
+                    placeholder="Поиск по имени, email, городу, стране..."
+                    value={searchTerm}
+                    onChange={(e) => setSearchTerm(e.target.value)}
+                    className="pl-10"
+                  />
+                </div>
+                <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
+                  <DialogTrigger asChild>
+                    <Button>
+                      <Plus className="h-4 w-4 mr-2" />
+                      Создать студента
+                    </Button>
+                  </DialogTrigger>
+                  <DialogContent>
+                    <DialogHeader>
+                      <DialogTitle>Новый студент</DialogTitle>
+                    </DialogHeader>
+                    <div className="space-y-4">
+                      <div>
+                        <Label>Email *</Label>
+                        <Input
+                          type="email"
+                          value={newStudent.email}
+                          onChange={(e) => setNewStudent({ ...newStudent, email: e.target.value })}
+                          required
+                        />
+                      </div>
+                      <div>
+                        <Label>ФИО *</Label>
+                        <Input
+                          value={newStudent.full_name}
+                          onChange={(e) => setNewStudent({ ...newStudent, full_name: e.target.value })}
+                          required
+                        />
+                      </div>
+                      <Button 
+                        onClick={handleCreateStudent} 
+                        className="w-full"
+                        disabled={createLoading || !newStudent.email || !newStudent.full_name}
                       >
-                        {status.label}
-                      </label>
+                        {createLoading ? "Создание..." : "Создать и отправить email"}
+                      </Button>
                     </div>
-                  ))}
-                </div>
+                  </DialogContent>
+                </Dialog>
               </div>
 
-              {/* City Filter */}
-              {uniqueCities.length > 0 && (
-                <div className="space-y-3">
-                  <h4 className="text-sm font-medium">Город</h4>
-                  <div className="space-y-2 max-h-48 overflow-y-auto">
-                    {uniqueCities.map(city => (
-                      <div key={city} className="flex items-center space-x-2">
-                        <Checkbox
-                          id={`city-${city}`}
-                          checked={filterCities.includes(city)}
-                          onCheckedChange={(checked) => {
-                            if (checked) {
-                              setFilterCities([...filterCities, city]);
-                            } else {
-                              setFilterCities(filterCities.filter(f => f !== city));
-                            }
-                          }}
-                        />
-                        <label
-                          htmlFor={`city-${city}`}
-                          className="text-sm cursor-pointer"
-                        >
-                          {city}
-                        </label>
+              {/* Filters Row */}
+              <div className="flex flex-wrap items-center gap-2">
+                <Filter className="h-4 w-4 text-muted-foreground" />
+                <span className="text-sm font-medium text-muted-foreground">Фильтры:</span>
+                
+                {/* Status Filter */}
+                <Popover>
+                  <PopoverTrigger asChild>
+                    <Button variant="outline" size="sm" className="gap-2">
+                      Статус
+                      {filterStatus.length > 0 && (
+                        <Badge variant="secondary" className="px-1 py-0 text-xs">
+                          {filterStatus.length}
+                        </Badge>
+                      )}
+                      <ChevronDown className="h-3 w-3" />
+                    </Button>
+                  </PopoverTrigger>
+                  <PopoverContent className="w-48 p-3" align="start">
+                    <div className="space-y-2">
+                      <h4 className="font-medium text-sm">Статус</h4>
+                      {uniqueStatuses.map(status => (
+                        <div key={status.value} className="flex items-center space-x-2">
+                          <Checkbox
+                            id={`status-${status.value}`}
+                            checked={filterStatus.includes(status.value)}
+                            onCheckedChange={(checked) => {
+                              if (checked) {
+                                setFilterStatus([...filterStatus, status.value]);
+                              } else {
+                                setFilterStatus(filterStatus.filter(f => f !== status.value));
+                              }
+                            }}
+                          />
+                          <label
+                            htmlFor={`status-${status.value}`}
+                            className="text-sm font-normal cursor-pointer"
+                          >
+                            {status.label}
+                          </label>
+                        </div>
+                      ))}
+                    </div>
+                  </PopoverContent>
+                </Popover>
+
+                {/* City Filter */}
+                {uniqueCities.length > 0 && (
+                  <Popover>
+                    <PopoverTrigger asChild>
+                      <Button variant="outline" size="sm" className="gap-2">
+                        Город
+                        {filterCities.length > 0 && (
+                          <Badge variant="secondary" className="px-1 py-0 text-xs">
+                            {filterCities.length}
+                          </Badge>
+                        )}
+                        <ChevronDown className="h-3 w-3" />
+                      </Button>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-48 p-3 max-h-64 overflow-y-auto" align="start">
+                      <div className="space-y-2">
+                        <h4 className="font-medium text-sm">Город</h4>
+                        {uniqueCities.map(city => (
+                          <div key={city} className="flex items-center space-x-2">
+                            <Checkbox
+                              id={`city-${city}`}
+                              checked={filterCities.includes(city)}
+                              onCheckedChange={(checked) => {
+                                if (checked) {
+                                  setFilterCities([...filterCities, city]);
+                                } else {
+                                  setFilterCities(filterCities.filter(f => f !== city));
+                                }
+                              }}
+                            />
+                            <label
+                              htmlFor={`city-${city}`}
+                              className="text-sm font-normal cursor-pointer"
+                            >
+                              {city}
+                            </label>
+                          </div>
+                        ))}
                       </div>
-                    ))}
-                  </div>
-                </div>
-              )}
+                    </PopoverContent>
+                  </Popover>
+                )}
 
-              {/* Country Filter */}
-              {uniqueCountries.length > 0 && (
-                <div className="space-y-3">
-                  <h4 className="text-sm font-medium">Страна</h4>
-                  <div className="space-y-2 max-h-48 overflow-y-auto">
-                    {uniqueCountries.map(country => (
-                      <div key={country} className="flex items-center space-x-2">
-                        <Checkbox
-                          id={`country-${country}`}
-                          checked={filterCountries.includes(country)}
-                          onCheckedChange={(checked) => {
-                            if (checked) {
-                              setFilterCountries([...filterCountries, country]);
-                            } else {
-                              setFilterCountries(filterCountries.filter(f => f !== country));
-                            }
-                          }}
-                        />
-                        <label
-                          htmlFor={`country-${country}`}
-                          className="text-sm cursor-pointer"
-                        >
-                          {country}
-                        </label>
+                {/* Country Filter */}
+                {uniqueCountries.length > 0 && (
+                  <Popover>
+                    <PopoverTrigger asChild>
+                      <Button variant="outline" size="sm" className="gap-2">
+                        Страна
+                        {filterCountries.length > 0 && (
+                          <Badge variant="secondary" className="px-1 py-0 text-xs">
+                            {filterCountries.length}
+                          </Badge>
+                        )}
+                        <ChevronDown className="h-3 w-3" />
+                      </Button>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-48 p-3 max-h-64 overflow-y-auto" align="start">
+                      <div className="space-y-2">
+                        <h4 className="font-medium text-sm">Страна</h4>
+                        {uniqueCountries.map(country => (
+                          <div key={country} className="flex items-center space-x-2">
+                            <Checkbox
+                              id={`country-${country}`}
+                              checked={filterCountries.includes(country)}
+                              onCheckedChange={(checked) => {
+                                if (checked) {
+                                  setFilterCountries([...filterCountries, country]);
+                                } else {
+                                  setFilterCountries(filterCountries.filter(f => f !== country));
+                                }
+                              }}
+                            />
+                            <label
+                              htmlFor={`country-${country}`}
+                              className="text-sm font-normal cursor-pointer"
+                            >
+                              {country}
+                            </label>
+                          </div>
+                        ))}
                       </div>
-                    ))}
-                  </div>
-                </div>
-              )}
-            </CardContent>
-          </Card>
+                    </PopoverContent>
+                  </Popover>
+                )}
 
-          {/* Right Content - Search, Sort and Table */}
-          <div className="flex-1 space-y-4">
-            {/* Search and Sort Bar */}
-            <Card>
-              <CardContent className="pt-6">
-                <div className="flex items-center gap-4">
-                  {/* Search */}
-                  <div className="relative flex-1">
-                    <Search className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
-                    <Input
-                      placeholder="Поиск по имени, email, городу, стране..."
-                      value={searchTerm}
-                      onChange={(e) => setSearchTerm(e.target.value)}
-                      className="pl-10"
-                    />
-                  </div>
-
-                  {/* Results Count */}
-                  <div className="text-sm text-muted-foreground whitespace-nowrap">
-                    Найдено: {filteredStudents.length} студентов
-                  </div>
-
-                  {/* Sort */}
+                {/* Sort */}
+                <div className="flex items-center gap-2 ml-auto">
+                  <span className="text-sm font-medium text-muted-foreground">Сортировка:</span>
                   <Select value={sortBy} onValueChange={(v) => setSortBy(v as any)}>
-                    <SelectTrigger className="w-[180px]">
+                    <SelectTrigger className="w-[140px]">
                       <SelectValue />
                     </SelectTrigger>
-                    <SelectContent>
+                    <SelectContent className="bg-background">
                       <SelectItem value="date">По дате</SelectItem>
                       <SelectItem value="name">По имени</SelectItem>
                       <SelectItem value="city">По городу</SelectItem>
                     </SelectContent>
                   </Select>
-                  
                   <Button
-                    variant="outline"
-                    size="icon"
+                    variant="ghost"
+                    size="sm"
                     onClick={() => setSortOrder(sortOrder === "asc" ? "desc" : "asc")}
-                    title={sortOrder === "asc" ? "По возрастанию" : "По убыванию"}
                   >
                     {sortOrder === "asc" ? "↑" : "↓"}
                   </Button>
                 </div>
-              </CardContent>
-            </Card>
 
-            {/* Students Table */}
-            <Card>
-              <CardContent className="p-0">
-                <Table>
+                {/* Clear Filters */}
+                {activeFiltersCount > 0 && (
+                  <Button variant="ghost" size="sm" onClick={clearAllFilters}>
+                    Сбросить ({activeFiltersCount})
+                  </Button>
+                )}
+              </div>
+
+              {/* Active Filters Badges */}
+              {activeFiltersCount > 0 && (
+                <div className="flex flex-wrap gap-2">
+                  {filterStatus.map(status => (
+                    <Badge key={status} variant="secondary" className="gap-1">
+                      {uniqueStatuses.find(s => s.value === status)?.label}
+                      <button
+                        onClick={() => setFilterStatus(filterStatus.filter(f => f !== status))}
+                        className="ml-1 hover:text-destructive"
+                      >
+                        ×
+                      </button>
+                    </Badge>
+                  ))}
+                  {filterCities.map(city => (
+                    <Badge key={city} variant="secondary" className="gap-1">
+                      {city}
+                      <button
+                        onClick={() => setFilterCities(filterCities.filter(f => f !== city))}
+                        className="ml-1 hover:text-destructive"
+                      >
+                        ×
+                      </button>
+                    </Badge>
+                  ))}
+                  {filterCountries.map(country => (
+                    <Badge key={country} variant="secondary" className="gap-1">
+                      {country}
+                      <button
+                        onClick={() => setFilterCountries(filterCountries.filter(f => f !== country))}
+                        className="ml-1 hover:text-destructive"
+                      >
+                        ×
+                      </button>
+                    </Badge>
+                  ))}
+                </div>
+              )}
+
+              {/* Results Count */}
+              <div className="text-sm text-muted-foreground">
+                Показано {filteredStudents.length} из {students.length} студентов
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Students Table */}
+        <Card>
+          <CardHeader className="pb-3">
+            <CardTitle className="text-lg">Список студентов</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <Table>
               <TableHeader>
                 <TableRow>
                   <TableHead>Студент</TableHead>
@@ -732,8 +844,6 @@ export default function AdminStudents() {
             </Table>
           </CardContent>
         </Card>
-          </div>
-        </div>
       </div>
       
       {selectedStudent && (
