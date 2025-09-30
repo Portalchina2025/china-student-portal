@@ -29,6 +29,30 @@ const handler = async (req: Request): Promise<Response> => {
 
     const resend = new Resend(Deno.env.get("RESEND_API_KEY") as string);
 
+    // Get the current user to verify they're an admin
+    const authHeader = req.headers.get("Authorization");
+    if (!authHeader) {
+      throw new Error("Необходима авторизация");
+    }
+
+    const token = authHeader.replace("Bearer ", "");
+    const { data: { user }, error: authError } = await supabaseAdmin.auth.getUser(token);
+
+    if (authError || !user) {
+      throw new Error("Неверный токен авторизации");
+    }
+
+    // Check if requesting user is admin
+    const { data: profile } = await supabaseAdmin
+      .from("profiles")
+      .select("role")
+      .eq("id", user.id)
+      .single();
+
+    if (profile?.role !== "admin") {
+      throw new Error("Недостаточно прав");
+    }
+
     const { email, full_name, phone, city, birth_date }: CreateStudentRequest =
       await req.json();
 
@@ -38,7 +62,7 @@ const handler = async (req: Request): Promise<Response> => {
                      "!@#";
 
     // Create user in Supabase Auth
-    const { data: authData, error: authError } = await supabaseAdmin.auth.admin.createUser({
+    const { data: authData, error: createError } = await supabaseAdmin.auth.admin.createUser({
       email,
       password,
       email_confirm: true,
@@ -47,7 +71,7 @@ const handler = async (req: Request): Promise<Response> => {
       },
     });
 
-    if (authError) throw authError;
+    if (createError) throw createError;
 
     // Create profile
     const { error: profileError } = await supabaseAdmin
