@@ -68,7 +68,19 @@ const handler = async (req: Request): Promise<Response> => {
       },
     });
 
-    if (createError) throw createError;
+    if (createError) {
+      // Handle specific auth errors
+      if (createError.message?.includes("already been registered") || (createError as any).code === "email_exists") {
+        return new Response(
+          JSON.stringify({ error: "Пользователь с таким email уже существует" }),
+          {
+            status: 400,
+            headers: { "Content-Type": "application/json", ...corsHeaders },
+          }
+        );
+      }
+      throw createError;
+    }
 
     // Create profile
     const { error: profileError } = await supabaseAdmin
@@ -117,10 +129,22 @@ const handler = async (req: Request): Promise<Response> => {
     );
   } catch (error: any) {
     console.error("Error in create-student function:", error);
+    
+    // Return user-friendly error messages
+    let errorMessage = "Произошла ошибка при создании студента";
+    
+    if (error.message?.includes("already been registered") || error.code === "email_exists") {
+      errorMessage = "Пользователь с таким email уже существует";
+    } else if (error.message?.includes("Invalid email")) {
+      errorMessage = "Неверный формат email";
+    } else if (error.message) {
+      errorMessage = error.message;
+    }
+    
     return new Response(
-      JSON.stringify({ error: error.message }),
+      JSON.stringify({ error: errorMessage }),
       {
-        status: 500,
+        status: error.status || 500,
         headers: { "Content-Type": "application/json", ...corsHeaders },
       }
     );
