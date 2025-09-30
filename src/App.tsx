@@ -14,6 +14,7 @@ import UsefulFiles from "./pages/UsefulFiles";
 import NotFound from "./pages/NotFound";
 import Login from "./pages/Login";
 import AdminLogin from "./pages/AdminLogin";
+import CreateFirstAdmin from "./pages/CreateFirstAdmin";
 import AdminDashboard from "./pages/admin/Dashboard";
 import AdminStudents from "./pages/admin/Students";
 import Admins from "./pages/admin/Admins";
@@ -38,6 +39,7 @@ const App = () => (
           {/* Authentication */}
           <Route path="/login" element={<Login />} />
           <Route path="/admin/login" element={<AdminLogin />} />
+          <Route path="/create-first-admin" element={<CreateFirstAdmin />} />
 
           {/* Student Portal - Protected */}
           <Route path="/" element={<AuthGuard><Index /></AuthGuard>} />
