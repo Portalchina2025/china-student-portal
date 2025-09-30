@@ -14,16 +14,600 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      application_documents: {
+        Row: {
+          application_id: string
+          created_at: string | null
+          document_id: string
+          id: string
+          is_required: boolean | null
+        }
+        Insert: {
+          application_id: string
+          created_at?: string | null
+          document_id: string
+          id?: string
+          is_required?: boolean | null
+        }
+        Update: {
+          application_id?: string
+          created_at?: string | null
+          document_id?: string
+          id?: string
+          is_required?: boolean | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "application_documents_application_id_fkey"
+            columns: ["application_id"]
+            isOneToOne: false
+            referencedRelation: "applications"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "application_documents_document_id_fkey"
+            columns: ["document_id"]
+            isOneToOne: false
+            referencedRelation: "documents"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      applications: {
+        Row: {
+          created_at: string | null
+          deadline: string | null
+          id: string
+          manager_comment: string | null
+          priority: string | null
+          program: string
+          progress: number | null
+          status: Database["public"]["Enums"]["application_status"] | null
+          student_id: string
+          submitted_at: string | null
+          university_id: string
+          updated_at: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          deadline?: string | null
+          id?: string
+          manager_comment?: string | null
+          priority?: string | null
+          program: string
+          progress?: number | null
+          status?: Database["public"]["Enums"]["application_status"] | null
+          student_id: string
+          submitted_at?: string | null
+          university_id: string
+          updated_at?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          deadline?: string | null
+          id?: string
+          manager_comment?: string | null
+          priority?: string | null
+          program?: string
+          progress?: number | null
+          status?: Database["public"]["Enums"]["application_status"] | null
+          student_id?: string
+          submitted_at?: string | null
+          university_id?: string
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "applications_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "applications_university_id_fkey"
+            columns: ["university_id"]
+            isOneToOne: false
+            referencedRelation: "universities"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      currency_exchange_info: {
+        Row: {
+          content: string
+          guide_s3_bucket: string | null
+          guide_s3_key: string | null
+          id: string
+          telegram_contact: string | null
+          updated_at: string | null
+        }
+        Insert: {
+          content: string
+          guide_s3_bucket?: string | null
+          guide_s3_key?: string | null
+          id?: string
+          telegram_contact?: string | null
+          updated_at?: string | null
+        }
+        Update: {
+          content?: string
+          guide_s3_bucket?: string | null
+          guide_s3_key?: string | null
+          id?: string
+          telegram_contact?: string | null
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
+      documents: {
+        Row: {
+          document_type: Database["public"]["Enums"]["document_type"]
+          file_size: number | null
+          id: string
+          mime_type: string | null
+          name: string
+          s3_bucket: string
+          s3_key: string
+          uploaded_at: string | null
+          uploaded_by: string | null
+          user_id: string | null
+        }
+        Insert: {
+          document_type: Database["public"]["Enums"]["document_type"]
+          file_size?: number | null
+          id?: string
+          mime_type?: string | null
+          name: string
+          s3_bucket: string
+          s3_key: string
+          uploaded_at?: string | null
+          uploaded_by?: string | null
+          user_id?: string | null
+        }
+        Update: {
+          document_type?: Database["public"]["Enums"]["document_type"]
+          file_size?: number | null
+          id?: string
+          mime_type?: string | null
+          name?: string
+          s3_bucket?: string
+          s3_key?: string
+          uploaded_at?: string | null
+          uploaded_by?: string | null
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "documents_uploaded_by_fkey"
+            columns: ["uploaded_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "documents_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      dormitory_requests: {
+        Row: {
+          comment: string | null
+          created_at: string | null
+          enabled_for_student: boolean | null
+          id: string
+          room_type: string | null
+          status: string | null
+          student_id: string
+          university_id: string | null
+          updated_at: string | null
+        }
+        Insert: {
+          comment?: string | null
+          created_at?: string | null
+          enabled_for_student?: boolean | null
+          id?: string
+          room_type?: string | null
+          status?: string | null
+          student_id: string
+          university_id?: string | null
+          updated_at?: string | null
+        }
+        Update: {
+          comment?: string | null
+          created_at?: string | null
+          enabled_for_student?: boolean | null
+          id?: string
+          room_type?: string | null
+          status?: string | null
+          student_id?: string
+          university_id?: string | null
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "dormitory_requests_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "dormitory_requests_university_id_fkey"
+            columns: ["university_id"]
+            isOneToOne: false
+            referencedRelation: "universities"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      notifications: {
+        Row: {
+          created_at: string | null
+          id: string
+          is_read: boolean | null
+          message: string
+          title: string
+          type: Database["public"]["Enums"]["notification_type"]
+          user_id: string
+        }
+        Insert: {
+          created_at?: string | null
+          id?: string
+          is_read?: boolean | null
+          message: string
+          title: string
+          type: Database["public"]["Enums"]["notification_type"]
+          user_id: string
+        }
+        Update: {
+          created_at?: string | null
+          id?: string
+          is_read?: boolean | null
+          message?: string
+          title?: string
+          type?: Database["public"]["Enums"]["notification_type"]
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "notifications_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      partnership_requests: {
+        Row: {
+          city: string | null
+          comment: string | null
+          created_at: string | null
+          email: string
+          full_name: string
+          id: string
+          instagram: string | null
+          other_social: string | null
+          phone: string
+          status: string | null
+          telegram: string | null
+          tiktok: string | null
+          updated_at: string | null
+        }
+        Insert: {
+          city?: string | null
+          comment?: string | null
+          created_at?: string | null
+          email: string
+          full_name: string
+          id?: string
+          instagram?: string | null
+          other_social?: string | null
+          phone: string
+          status?: string | null
+          telegram?: string | null
+          tiktok?: string | null
+          updated_at?: string | null
+        }
+        Update: {
+          city?: string | null
+          comment?: string | null
+          created_at?: string | null
+          email?: string
+          full_name?: string
+          id?: string
+          instagram?: string | null
+          other_social?: string | null
+          phone?: string
+          status?: string | null
+          telegram?: string | null
+          tiktok?: string | null
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
+      profiles: {
+        Row: {
+          birth_date: string | null
+          city: string | null
+          comment: string | null
+          created_at: string | null
+          email: string
+          full_name: string
+          id: string
+          phone: string | null
+          progress: number | null
+          role: Database["public"]["Enums"]["user_role"] | null
+          status: string | null
+          updated_at: string | null
+        }
+        Insert: {
+          birth_date?: string | null
+          city?: string | null
+          comment?: string | null
+          created_at?: string | null
+          email: string
+          full_name: string
+          id: string
+          phone?: string | null
+          progress?: number | null
+          role?: Database["public"]["Enums"]["user_role"] | null
+          status?: string | null
+          updated_at?: string | null
+        }
+        Update: {
+          birth_date?: string | null
+          city?: string | null
+          comment?: string | null
+          created_at?: string | null
+          email?: string
+          full_name?: string
+          id?: string
+          phone?: string | null
+          progress?: number | null
+          role?: Database["public"]["Enums"]["user_role"] | null
+          status?: string | null
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
+      transfer_requests: {
+        Row: {
+          comment: string | null
+          created_at: string | null
+          enabled_for_student: boolean | null
+          from_location: string | null
+          id: string
+          passengers: number | null
+          preferred_date: string | null
+          status: string | null
+          student_id: string
+          to_location: string | null
+          updated_at: string | null
+        }
+        Insert: {
+          comment?: string | null
+          created_at?: string | null
+          enabled_for_student?: boolean | null
+          from_location?: string | null
+          id?: string
+          passengers?: number | null
+          preferred_date?: string | null
+          status?: string | null
+          student_id: string
+          to_location?: string | null
+          updated_at?: string | null
+        }
+        Update: {
+          comment?: string | null
+          created_at?: string | null
+          enabled_for_student?: boolean | null
+          from_location?: string | null
+          id?: string
+          passengers?: number | null
+          preferred_date?: string | null
+          status?: string | null
+          student_id?: string
+          to_location?: string | null
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "transfer_requests_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      universities: {
+        Row: {
+          city: string | null
+          created_at: string | null
+          description: string | null
+          dormitory_types: Json | null
+          id: string
+          name: string
+          name_cn: string | null
+          name_en: string | null
+          programs: Json | null
+          updated_at: string | null
+        }
+        Insert: {
+          city?: string | null
+          created_at?: string | null
+          description?: string | null
+          dormitory_types?: Json | null
+          id?: string
+          name: string
+          name_cn?: string | null
+          name_en?: string | null
+          programs?: Json | null
+          updated_at?: string | null
+        }
+        Update: {
+          city?: string | null
+          created_at?: string | null
+          description?: string | null
+          dormitory_types?: Json | null
+          id?: string
+          name?: string
+          name_cn?: string | null
+          name_en?: string | null
+          programs?: Json | null
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
+      useful_files: {
+        Row: {
+          category: string | null
+          created_at: string | null
+          description: string | null
+          downloads: number | null
+          file_size: number | null
+          file_type: string | null
+          id: string
+          is_important: boolean | null
+          name: string
+          s3_bucket: string
+          s3_key: string
+          updated_at: string | null
+        }
+        Insert: {
+          category?: string | null
+          created_at?: string | null
+          description?: string | null
+          downloads?: number | null
+          file_size?: number | null
+          file_type?: string | null
+          id?: string
+          is_important?: boolean | null
+          name: string
+          s3_bucket: string
+          s3_key: string
+          updated_at?: string | null
+        }
+        Update: {
+          category?: string | null
+          created_at?: string | null
+          description?: string | null
+          downloads?: number | null
+          file_size?: number | null
+          file_type?: string | null
+          id?: string
+          is_important?: boolean | null
+          name?: string
+          s3_bucket?: string
+          s3_key?: string
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
+      visa_info: {
+        Row: {
+          checklist_s3_bucket: string | null
+          checklist_s3_key: string | null
+          content: string
+          id: string
+          updated_at: string | null
+        }
+        Insert: {
+          checklist_s3_bucket?: string | null
+          checklist_s3_key?: string | null
+          content: string
+          id?: string
+          updated_at?: string | null
+        }
+        Update: {
+          checklist_s3_bucket?: string | null
+          checklist_s3_key?: string | null
+          content?: string
+          id?: string
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
+      visa_requests: {
+        Row: {
+          city: string | null
+          created_at: string | null
+          id: string
+          preferred_date: string | null
+          status: string | null
+          student_id: string
+          updated_at: string | null
+          visa_type: string | null
+        }
+        Insert: {
+          city?: string | null
+          created_at?: string | null
+          id?: string
+          preferred_date?: string | null
+          status?: string | null
+          student_id: string
+          updated_at?: string | null
+          visa_type?: string | null
+        }
+        Update: {
+          city?: string | null
+          created_at?: string | null
+          id?: string
+          preferred_date?: string | null
+          status?: string | null
+          student_id?: string
+          updated_at?: string | null
+          visa_type?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "visa_requests_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      is_admin: {
+        Args: { user_id: string }
+        Returns: boolean
+      }
     }
     Enums: {
-      [_ in never]: never
+      application_status:
+        | "pending"
+        | "review"
+        | "approved"
+        | "rejected"
+        | "documents_received"
+        | "documents_accepted"
+      document_type:
+        | "passport"
+        | "certificate"
+        | "photo"
+        | "medical"
+        | "motivation_letter"
+        | "recommendation"
+        | "language_cert"
+        | "other"
+      notification_type:
+        | "application_update"
+        | "document_request"
+        | "visa_update"
+        | "general"
+      user_role: "student" | "admin"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -150,6 +734,32 @@ export type CompositeTypes<
 
 export const Constants = {
   public: {
-    Enums: {},
+    Enums: {
+      application_status: [
+        "pending",
+        "review",
+        "approved",
+        "rejected",
+        "documents_received",
+        "documents_accepted",
+      ],
+      document_type: [
+        "passport",
+        "certificate",
+        "photo",
+        "medical",
+        "motivation_letter",
+        "recommendation",
+        "language_cert",
+        "other",
+      ],
+      notification_type: [
+        "application_update",
+        "document_request",
+        "visa_update",
+        "general",
+      ],
+      user_role: ["student", "admin"],
+    },
   },
 } as const
