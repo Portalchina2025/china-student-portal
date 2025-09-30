@@ -21,21 +21,32 @@ export function useAuth() {
       setUser(session?.user ?? null);
       
       if (session?.user) {
-        const { data: profile } = await supabase
-          .from('profiles')
-          .select('role')
-          .eq('id', session.user.id)
-          .single();
-        
-        if (mounted) {
-          setIsAdmin(profile?.role === 'admin');
-          setLoading(false);
+        try {
+          const { data: profile, error } = await supabase
+            .from('profiles')
+            .select('role')
+            .eq('id', session.user.id)
+            .maybeSingle();
+          
+          if (mounted && !error) {
+            setIsAdmin(profile?.role === 'admin');
+          }
+        } catch (error) {
+          console.error('Error fetching profile:', error);
         }
       } else {
         if (mounted) {
           setIsAdmin(false);
-          setLoading(false);
         }
+      }
+      
+      if (mounted) {
+        setLoading(false);
+      }
+    }).catch((error) => {
+      console.error('Error getting session:', error);
+      if (mounted) {
+        setLoading(false);
       }
     });
 
@@ -48,14 +59,21 @@ export function useAuth() {
         setUser(session?.user ?? null);
         
         if (session?.user) {
-          const { data: profile } = await supabase
-            .from('profiles')
-            .select('role')
-            .eq('id', session.user.id)
-            .single();
-          
-          if (mounted) {
-            setIsAdmin(profile?.role === 'admin');
+          try {
+            const { data: profile, error } = await supabase
+              .from('profiles')
+              .select('role')
+              .eq('id', session.user.id)
+              .maybeSingle();
+            
+            if (mounted && !error) {
+              setIsAdmin(profile?.role === 'admin');
+            }
+          } catch (error) {
+            console.error('Error fetching profile:', error);
+            if (mounted) {
+              setIsAdmin(false);
+            }
           }
         } else {
           if (mounted) {
