@@ -39,7 +39,7 @@ const App = () => (
           {/* Authentication */}
           <Route path="/login" element={<Login />} />
           <Route path="/admin/login" element={<AdminLogin />} />
-          <Route path="/create-first-admin" element={<CreateFirstAdmin />} />
+          {/* <Route path="/create-first-admin" element={<CreateFirstAdmin />} /> */}
 
           {/* Student Portal - Protected */}
           <Route path="/" element={<AuthGuard><Index /></AuthGuard>} />

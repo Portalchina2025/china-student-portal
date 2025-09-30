@@ -1,7 +1,7 @@
 project_id = "tiucfvdzbtbfpismolfd"
 
 [functions.create-first-admin]
-verify_jwt = false
+verify_jwt = true
 
 [functions.create-student]
 verify_jwt = true
