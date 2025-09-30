@@ -3,11 +3,10 @@ CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
 
 -- Create custom types
 CREATE TYPE user_role AS ENUM ('student', 'admin');
-CREATE TYPE application_status AS ENUM ('pending', 'review', 'approved', 'rejected');
-CREATE TYPE application_priority AS ENUM ('low', 'medium', 'high');
+CREATE TYPE application_status AS ENUM ('under_review', 'documents_accepted', 'rejected', 'enrolled');
 CREATE TYPE notification_type AS ENUM ('info', 'success', 'warning', 'error');
 
--- Users table (extends Supabase auth.users)
+-- Profiles table (extends Supabase auth.users)
 CREATE TABLE profiles (
   id UUID REFERENCES auth.users(id) ON DELETE CASCADE PRIMARY KEY,
   full_name TEXT,
@@ -17,18 +16,9 @@ CREATE TABLE profiles (
   birth_date DATE,
   role user_role DEFAULT 'student',
   avatar_url TEXT,
-  created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
-  updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
-);
-
--- Students table (additional student-specific data)
-CREATE TABLE students (
-  id UUID REFERENCES profiles(id) ON DELETE CASCADE PRIMARY KEY,
-  student_id TEXT UNIQUE, -- Custom student ID
-  progress INTEGER DEFAULT 0 CHECK (progress >= 0 AND progress <= 100),
-  status TEXT DEFAULT 'active',
-  manager_comment TEXT,
-  manager_id UUID REFERENCES profiles(id),
+  comment TEXT,
+  has_dormitory BOOLEAN DEFAULT FALSE,
+  has_transfer BOOLEAN DEFAULT FALSE,
   created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
   updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
 );
@@ -36,77 +26,80 @@ CREATE TABLE students (
 -- Universities table
 CREATE TABLE universities (
   id UUID DEFAULT uuid_generate_v4() PRIMARY KEY,
-  name TEXT NOT NULL,
+  name TEXT NOT NULL UNIQUE,
   name_en TEXT,
   city TEXT,
   country TEXT DEFAULT 'China',
   description TEXT,
   website TEXT,
   logo_url TEXT,
+  has_dormitory BOOLEAN DEFAULT TRUE,
+  dormitory_types TEXT[], -- ['2-bed', '3-bed', '4-bed']
   is_active BOOLEAN DEFAULT TRUE,
-  created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
-);
-
--- Programs table
-CREATE TABLE programs (
-  id UUID DEFAULT uuid_generate_v4() PRIMARY KEY,
-  university_id UUID REFERENCES universities(id) ON DELETE CASCADE,
-  name TEXT NOT NULL,
-  name_en TEXT,
-  description TEXT,
-  duration_years INTEGER,
-  language TEXT DEFAULT 'Chinese',
-  tuition_fee DECIMAL,
-  requirements TEXT,
-  is_active BOOLEAN DEFAULT TRUE,
-  created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+  created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+  updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
 );
 
 -- Applications table
 CREATE TABLE applications (
   id UUID DEFAULT uuid_generate_v4() PRIMARY KEY,
-  student_id UUID REFERENCES students(id) ON DELETE CASCADE,
-  university_id UUID REFERENCES universities(id),
-  program_id UUID REFERENCES programs(id),
-  status application_status DEFAULT 'pending',
-  priority application_priority DEFAULT 'medium',
-  progress INTEGER DEFAULT 0 CHECK (progress >= 0 AND progress <= 100),
-  submitted_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+  student_id UUID REFERENCES profiles(id) ON DELETE CASCADE NOT NULL,
+  university_id UUID REFERENCES universities(id) ON DELETE CASCADE NOT NULL,
+  status application_status DEFAULT 'under_review',
+  timeline JSONB DEFAULT '[]'::JSONB, -- Array of timeline events [{date, title, status}]
   deadline DATE,
   manager_comment TEXT,
-  student_comment TEXT,
-  documents JSONB DEFAULT '[]',
   created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
   updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
 );
 
--- Documents table
+-- Documents table (base documents for students)
 CREATE TABLE documents (
   id UUID DEFAULT uuid_generate_v4() PRIMARY KEY,
-  student_id UUID REFERENCES students(id) ON DELETE CASCADE,
-  application_id UUID REFERENCES applications(id) ON DELETE CASCADE,
-  name TEXT NOT NULL,
-  type TEXT, -- passport, certificate, etc.
-  file_url TEXT,
+  student_id UUID REFERENCES profiles(id) ON DELETE CASCADE NOT NULL,
+  document_type TEXT NOT NULL, -- 'passport', 'certificate', etc.
+  file_url TEXT NOT NULL,
+  file_name TEXT NOT NULL,
   file_size INTEGER,
   mime_type TEXT,
   is_verified BOOLEAN DEFAULT FALSE,
-  verified_by UUID REFERENCES profiles(id),
-  verified_at TIMESTAMP WITH TIME ZONE,
-  created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+  uploaded_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
 );
 
--- Notifications table
-CREATE TABLE notifications (
+-- Application documents table (documents specific to an application)
+CREATE TABLE application_documents (
   id UUID DEFAULT uuid_generate_v4() PRIMARY KEY,
-  user_id UUID REFERENCES profiles(id) ON DELETE CASCADE,
-  title TEXT NOT NULL,
-  message TEXT,
-  type notification_type DEFAULT 'info',
-  is_read BOOLEAN DEFAULT FALSE,
-  action_url TEXT,
+  application_id UUID REFERENCES applications(id) ON DELETE CASCADE NOT NULL,
+  document_type TEXT NOT NULL,
+  file_url TEXT NOT NULL,
+  file_name TEXT NOT NULL,
+  file_size INTEGER,
+  mime_type TEXT,
+  uploaded_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+
+-- Visa requests table
+CREATE TABLE visa_requests (
+  id UUID DEFAULT uuid_generate_v4() PRIMARY KEY,
+  student_id UUID REFERENCES profiles(id) ON DELETE CASCADE NOT NULL,
+  request_type TEXT DEFAULT 'visa_center', -- 'self_service' or 'visa_center'
+  status TEXT DEFAULT 'pending',
+  comment TEXT,
   created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
-  read_at TIMESTAMP WITH TIME ZONE
+  updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+
+-- Partnership requests table
+CREATE TABLE partnership_requests (
+  id UUID DEFAULT uuid_generate_v4() PRIMARY KEY,
+  student_id UUID REFERENCES profiles(id) ON DELETE CASCADE,
+  telegram TEXT,
+  instagram TEXT,
+  tiktok TEXT,
+  comment TEXT,
+  status TEXT DEFAULT 'pending',
+  created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+  updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
 );
 
 -- Useful files table
@@ -115,66 +108,97 @@ CREATE TABLE useful_files (
   title TEXT NOT NULL,
   description TEXT,
   file_url TEXT NOT NULL,
+  file_name TEXT NOT NULL,
   file_size INTEGER,
   mime_type TEXT,
   category TEXT,
   is_public BOOLEAN DEFAULT TRUE,
   uploaded_by UUID REFERENCES profiles(id),
-  created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+  created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+  updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
 );
 
--- Partnership applications table
-CREATE TABLE partnership_applications (
+-- Visa info table (single row for visa instructions)
+CREATE TABLE visa_info (
   id UUID DEFAULT uuid_generate_v4() PRIMARY KEY,
-  user_id UUID REFERENCES profiles(id),
-  telegram_handle TEXT,
-  instagram_handle TEXT,
-  tiktok_handle TEXT,
+  description TEXT,
+  instruction_file_url TEXT,
+  instruction_file_name TEXT,
+  updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+
+-- Currency exchange info table (single row)
+CREATE TABLE currency_exchange_info (
+  id UUID DEFAULT uuid_generate_v4() PRIMARY KEY,
+  description TEXT,
+  instruction_file_url TEXT,
+  instruction_file_name TEXT,
+  telegram_contact TEXT,
+  updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+
+-- Dormitory requests table
+CREATE TABLE dormitory_requests (
+  id UUID DEFAULT uuid_generate_v4() PRIMARY KEY,
+  student_id UUID REFERENCES profiles(id) ON DELETE CASCADE NOT NULL,
+  university_id UUID REFERENCES universities(id) ON DELETE CASCADE,
+  room_type TEXT, -- '2-bed', '3-bed', '4-bed'
   comment TEXT,
   status TEXT DEFAULT 'pending',
   created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
   updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
 );
 
--- Visa information table
-CREATE TABLE visa_applications (
+-- Transfer requests table
+CREATE TABLE transfer_requests (
   id UUID DEFAULT uuid_generate_v4() PRIMARY KEY,
-  student_id UUID REFERENCES students(id) ON DELETE CASCADE,
-  application_type TEXT, -- self_service, visa_center
+  student_id UUID REFERENCES profiles(id) ON DELETE CASCADE NOT NULL,
+  comment TEXT,
   status TEXT DEFAULT 'pending',
-  documents JSONB DEFAULT '[]',
-  notes TEXT,
   created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
   updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+
+-- Notifications table
+CREATE TABLE notifications (
+  id UUID DEFAULT uuid_generate_v4() PRIMARY KEY,
+  student_id UUID REFERENCES profiles(id) ON DELETE CASCADE NOT NULL,
+  title TEXT NOT NULL,
+  message TEXT NOT NULL,
+  type notification_type DEFAULT 'info',
+  is_read BOOLEAN DEFAULT FALSE,
+  action_url TEXT,
+  created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+  read_at TIMESTAMP WITH TIME ZONE
 );
 
 -- Create indexes for better performance
 CREATE INDEX idx_profiles_email ON profiles(email);
 CREATE INDEX idx_profiles_role ON profiles(role);
-CREATE INDEX idx_students_status ON students(status);
 CREATE INDEX idx_applications_student_id ON applications(student_id);
 CREATE INDEX idx_applications_status ON applications(status);
 CREATE INDEX idx_applications_deadline ON applications(deadline);
-CREATE INDEX idx_notifications_user_id ON notifications(user_id);
+CREATE INDEX idx_notifications_student_id ON notifications(student_id);
 CREATE INDEX idx_notifications_is_read ON notifications(is_read);
 CREATE INDEX idx_documents_student_id ON documents(student_id);
 CREATE INDEX idx_useful_files_category ON useful_files(category);
 
--- Row Level Security (RLS) Policies
-
 -- Enable RLS on all tables
 ALTER TABLE profiles ENABLE ROW LEVEL SECURITY;
-ALTER TABLE students ENABLE ROW LEVEL SECURITY;
 ALTER TABLE universities ENABLE ROW LEVEL SECURITY;
-ALTER TABLE programs ENABLE ROW LEVEL SECURITY;
 ALTER TABLE applications ENABLE ROW LEVEL SECURITY;
 ALTER TABLE documents ENABLE ROW LEVEL SECURITY;
-ALTER TABLE notifications ENABLE ROW LEVEL SECURITY;
+ALTER TABLE application_documents ENABLE ROW LEVEL SECURITY;
+ALTER TABLE visa_requests ENABLE ROW LEVEL SECURITY;
+ALTER TABLE partnership_requests ENABLE ROW LEVEL SECURITY;
 ALTER TABLE useful_files ENABLE ROW LEVEL SECURITY;
-ALTER TABLE partnership_applications ENABLE ROW LEVEL SECURITY;
-ALTER TABLE visa_applications ENABLE ROW LEVEL SECURITY;
+ALTER TABLE visa_info ENABLE ROW LEVEL SECURITY;
+ALTER TABLE currency_exchange_info ENABLE ROW LEVEL SECURITY;
+ALTER TABLE dormitory_requests ENABLE ROW LEVEL SECURITY;
+ALTER TABLE transfer_requests ENABLE ROW LEVEL SECURITY;
+ALTER TABLE notifications ENABLE ROW LEVEL SECURITY;
 
--- Profiles policies
+-- RLS Policies for profiles
 CREATE POLICY "Users can view own profile" ON profiles
   FOR SELECT USING (auth.uid() = id);
 
@@ -186,9 +210,6 @@ CREATE POLICY "Admins can view all profiles" ON profiles
     )
   );
 
-CREATE POLICY "Users can update own profile" ON profiles
-  FOR UPDATE USING (auth.uid() = id);
-
 CREATE POLICY "Admins can update all profiles" ON profiles
   FOR UPDATE USING (
     EXISTS (
@@ -197,19 +218,19 @@ CREATE POLICY "Admins can update all profiles" ON profiles
     )
   );
 
--- Students policies
-CREATE POLICY "Students can view own data" ON students
-  FOR SELECT USING (auth.uid() = id);
-
-CREATE POLICY "Admins can view all students" ON students
-  FOR SELECT USING (
+CREATE POLICY "Admins can insert profiles" ON profiles
+  FOR INSERT WITH CHECK (
     EXISTS (
       SELECT 1 FROM profiles 
       WHERE id = auth.uid() AND role = 'admin'
     )
   );
 
-CREATE POLICY "Admins can manage students" ON students
+-- RLS Policies for universities
+CREATE POLICY "Anyone authenticated can view universities" ON universities
+  FOR SELECT USING (auth.role() = 'authenticated');
+
+CREATE POLICY "Admins can manage universities" ON universities
   FOR ALL USING (
     EXISTS (
       SELECT 1 FROM profiles 
@@ -217,11 +238,9 @@ CREATE POLICY "Admins can manage students" ON students
     )
   );
 
--- Applications policies
+-- RLS Policies for applications
 CREATE POLICY "Students can view own applications" ON applications
-  FOR SELECT USING (
-    student_id = auth.uid()
-  );
+  FOR SELECT USING (auth.uid() = student_id);
 
 CREATE POLICY "Admins can view all applications" ON applications
   FOR SELECT USING (
@@ -239,9 +258,9 @@ CREATE POLICY "Admins can manage applications" ON applications
     )
   );
 
--- Documents policies
+-- RLS Policies for documents
 CREATE POLICY "Students can view own documents" ON documents
-  FOR SELECT USING (student_id = auth.uid());
+  FOR SELECT USING (auth.uid() = student_id);
 
 CREATE POLICY "Admins can view all documents" ON documents
   FOR SELECT USING (
@@ -259,14 +278,25 @@ CREATE POLICY "Admins can manage documents" ON documents
     )
   );
 
--- Notifications policies
-CREATE POLICY "Users can view own notifications" ON notifications
-  FOR SELECT USING (user_id = auth.uid());
+-- RLS Policies for application_documents
+CREATE POLICY "Students can view own application documents" ON application_documents
+  FOR SELECT USING (
+    EXISTS (
+      SELECT 1 FROM applications
+      WHERE applications.id = application_documents.application_id
+      AND applications.student_id = auth.uid()
+    )
+  );
 
-CREATE POLICY "Users can update own notifications" ON notifications
-  FOR UPDATE USING (user_id = auth.uid());
+CREATE POLICY "Admins can view all application documents" ON application_documents
+  FOR SELECT USING (
+    EXISTS (
+      SELECT 1 FROM profiles 
+      WHERE id = auth.uid() AND role = 'admin'
+    )
+  );
 
-CREATE POLICY "Admins can manage all notifications" ON notifications
+CREATE POLICY "Admins can manage application documents" ON application_documents
   FOR ALL USING (
     EXISTS (
       SELECT 1 FROM profiles 
@@ -274,9 +304,55 @@ CREATE POLICY "Admins can manage all notifications" ON notifications
     )
   );
 
--- Useful files policies (public read access)
-CREATE POLICY "Anyone can view public files" ON useful_files
-  FOR SELECT USING (is_public = true);
+-- RLS Policies for visa_requests
+CREATE POLICY "Students can view own visa requests" ON visa_requests
+  FOR SELECT USING (auth.uid() = student_id);
+
+CREATE POLICY "Students can insert own visa requests" ON visa_requests
+  FOR INSERT WITH CHECK (auth.uid() = student_id);
+
+CREATE POLICY "Admins can view all visa requests" ON visa_requests
+  FOR SELECT USING (
+    EXISTS (
+      SELECT 1 FROM profiles 
+      WHERE id = auth.uid() AND role = 'admin'
+    )
+  );
+
+CREATE POLICY "Admins can manage visa requests" ON visa_requests
+  FOR ALL USING (
+    EXISTS (
+      SELECT 1 FROM profiles 
+      WHERE id = auth.uid() AND role = 'admin'
+    )
+  );
+
+-- RLS Policies for partnership_requests
+CREATE POLICY "Students can view own partnership requests" ON partnership_requests
+  FOR SELECT USING (auth.uid() = student_id);
+
+CREATE POLICY "Students can insert partnership requests" ON partnership_requests
+  FOR INSERT WITH CHECK (auth.uid() = student_id);
+
+CREATE POLICY "Admins can view all partnership requests" ON partnership_requests
+  FOR SELECT USING (
+    EXISTS (
+      SELECT 1 FROM profiles 
+      WHERE id = auth.uid() AND role = 'admin'
+    )
+  );
+
+CREATE POLICY "Admins can manage partnership requests" ON partnership_requests
+  FOR ALL USING (
+    EXISTS (
+      SELECT 1 FROM profiles 
+      WHERE id = auth.uid() AND role = 'admin'
+    )
+  );
+
+-- RLS Policies for useful_files
+CREATE POLICY "Anyone authenticated can view files" ON useful_files
+  FOR SELECT USING (auth.role() = 'authenticated');
 
 CREATE POLICY "Admins can manage files" ON useful_files
   FOR ALL USING (
@@ -286,14 +362,11 @@ CREATE POLICY "Admins can manage files" ON useful_files
     )
   );
 
--- Universities and programs are public
-CREATE POLICY "Anyone can view universities" ON universities
-  FOR SELECT USING (is_active = true);
+-- RLS Policies for visa_info
+CREATE POLICY "Anyone authenticated can view visa info" ON visa_info
+  FOR SELECT USING (auth.role() = 'authenticated');
 
-CREATE POLICY "Anyone can view programs" ON programs
-  FOR SELECT USING (is_active = true);
-
-CREATE POLICY "Admins can manage universities" ON universities
+CREATE POLICY "Admins can manage visa info" ON visa_info
   FOR ALL USING (
     EXISTS (
       SELECT 1 FROM profiles 
@@ -301,7 +374,11 @@ CREATE POLICY "Admins can manage universities" ON universities
     )
   );
 
-CREATE POLICY "Admins can manage programs" ON programs
+-- RLS Policies for currency_exchange_info
+CREATE POLICY "Anyone authenticated can view currency info" ON currency_exchange_info
+  FOR SELECT USING (auth.role() = 'authenticated');
+
+CREATE POLICY "Admins can manage currency info" ON currency_exchange_info
   FOR ALL USING (
     EXISTS (
       SELECT 1 FROM profiles 
@@ -309,15 +386,61 @@ CREATE POLICY "Admins can manage programs" ON programs
     )
   );
 
--- Partnership applications policies
-CREATE POLICY "Users can view own partnership applications" ON partnership_applications
-  FOR SELECT USING (user_id = auth.uid());
+-- RLS Policies for dormitory_requests
+CREATE POLICY "Students can view own dormitory requests" ON dormitory_requests
+  FOR SELECT USING (auth.uid() = student_id);
 
-CREATE POLICY "Users can create partnership applications" ON partnership_applications
-  FOR INSERT WITH CHECK (user_id = auth.uid());
+CREATE POLICY "Students can insert dormitory requests" ON dormitory_requests
+  FOR INSERT WITH CHECK (auth.uid() = student_id);
 
-CREATE POLICY "Admins can view all partnership applications" ON partnership_applications
+CREATE POLICY "Admins can view all dormitory requests" ON dormitory_requests
   FOR SELECT USING (
+    EXISTS (
+      SELECT 1 FROM profiles 
+      WHERE id = auth.uid() AND role = 'admin'
+    )
+  );
+
+CREATE POLICY "Admins can manage dormitory requests" ON dormitory_requests
+  FOR ALL USING (
+    EXISTS (
+      SELECT 1 FROM profiles 
+      WHERE id = auth.uid() AND role = 'admin'
+    )
+  );
+
+-- RLS Policies for transfer_requests
+CREATE POLICY "Students can view own transfer requests" ON transfer_requests
+  FOR SELECT USING (auth.uid() = student_id);
+
+CREATE POLICY "Students can insert transfer requests" ON transfer_requests
+  FOR INSERT WITH CHECK (auth.uid() = student_id);
+
+CREATE POLICY "Admins can view all transfer requests" ON transfer_requests
+  FOR SELECT USING (
+    EXISTS (
+      SELECT 1 FROM profiles 
+      WHERE id = auth.uid() AND role = 'admin'
+    )
+  );
+
+CREATE POLICY "Admins can manage transfer requests" ON transfer_requests
+  FOR ALL USING (
+    EXISTS (
+      SELECT 1 FROM profiles 
+      WHERE id = auth.uid() AND role = 'admin'
+    )
+  );
+
+-- RLS Policies for notifications
+CREATE POLICY "Students can view own notifications" ON notifications
+  FOR SELECT USING (auth.uid() = student_id);
+
+CREATE POLICY "Students can update own notifications" ON notifications
+  FOR UPDATE USING (auth.uid() = student_id);
+
+CREATE POLICY "Admins can manage notifications" ON notifications
+  FOR ALL USING (
     EXISTS (
       SELECT 1 FROM profiles 
       WHERE id = auth.uid() AND role = 'admin'
@@ -337,64 +460,60 @@ $$ language 'plpgsql';
 CREATE TRIGGER update_profiles_updated_at BEFORE UPDATE ON profiles
   FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
 
-CREATE TRIGGER update_students_updated_at BEFORE UPDATE ON students
+CREATE TRIGGER update_universities_updated_at BEFORE UPDATE ON universities
   FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
 
 CREATE TRIGGER update_applications_updated_at BEFORE UPDATE ON applications
   FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
 
-CREATE TRIGGER update_partnership_applications_updated_at BEFORE UPDATE ON partnership_applications
+CREATE TRIGGER update_useful_files_updated_at BEFORE UPDATE ON useful_files
   FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
 
-CREATE TRIGGER update_visa_applications_updated_at BEFORE UPDATE ON visa_applications
+CREATE TRIGGER update_visa_requests_updated_at BEFORE UPDATE ON visa_requests
+  FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
+
+CREATE TRIGGER update_partnership_requests_updated_at BEFORE UPDATE ON partnership_requests
+  FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
+
+CREATE TRIGGER update_dormitory_requests_updated_at BEFORE UPDATE ON dormitory_requests
+  FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
+
+CREATE TRIGGER update_transfer_requests_updated_at BEFORE UPDATE ON transfer_requests
   FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
 
 -- Function to create student profile when user signs up
 CREATE OR REPLACE FUNCTION handle_new_user()
 RETURNS TRIGGER AS $$
 BEGIN
-  INSERT INTO profiles (id, email, role)
-  VALUES (NEW.id, NEW.email, 'student');
-  
-  INSERT INTO students (id)
-  VALUES (NEW.id);
+  INSERT INTO profiles (id, email, full_name, role)
+  VALUES (
+    NEW.id,
+    NEW.email,
+    COALESCE(NEW.raw_user_meta_data->>'full_name', ''),
+    'student'
+  );
   
   RETURN NEW;
 END;
 $$ LANGUAGE plpgsql SECURITY DEFINER;
 
--- Trigger to automatically create profile and student record
+-- Trigger to automatically create profile on user signup
 CREATE TRIGGER on_auth_user_created
   AFTER INSERT ON auth.users
   FOR EACH ROW EXECUTE FUNCTION handle_new_user();
 
--- Insert sample data for development
-INSERT INTO universities (name, name_en, city, description) VALUES 
-('Пекинский университет', 'Peking University', 'Beijing', 'Один из ведущих университетов Китая'),
-('Шанхайский университет', 'Shanghai University', 'Shanghai', 'Престижный университет в Шанхае'),
-('Университет Цинхуа', 'Tsinghua University', 'Beijing', 'Технический университет мирового уровня'),
-('Фуданьский университет', 'Fudan University', 'Shanghai', 'Комплексный исследовательский университет'),
-('Чжэцзянский университет', 'Zhejiang University', 'Hangzhou', 'Один из лучших университетов Китая');
+-- Insert default visa info
+INSERT INTO visa_info (description) 
+VALUES ('Процесс получения визы в Китай включает несколько этапов. Вы можете подать документы самостоятельно или через наш Визовый центр.');
 
--- Insert sample programs
-INSERT INTO programs (university_id, name, name_en, description, duration_years, language) 
-SELECT 
-  u.id,
-  'Международная экономика',
-  'International Economics',
-  'Программа по международной экономике и торговле',
-  4,
-  'Chinese'
-FROM universities u
-WHERE u.name = 'Пекинский университет';
+-- Insert default currency exchange info
+INSERT INTO currency_exchange_info (description, telegram_contact) 
+VALUES ('Мы предлагаем удобный сервис обмена валюты для студентов.', '@currency_exchange_cn');
 
-INSERT INTO programs (university_id, name, name_en, description, duration_years, language)
-SELECT 
-  u.id,
-  'Компьютерные науки',
-  'Computer Science',
-  'Программа по информатике и программированию',
-  4,
-  'English'
-FROM universities u
-WHERE u.name = 'Шанхайский университет';
+-- Insert sample universities
+INSERT INTO universities (name, name_en, city, description, dormitory_types) VALUES 
+('Пекинский университет', 'Peking University', 'Пекин', 'Один из ведущих университетов Китая с богатой историей', ARRAY['2-bed', '3-bed', '4-bed']),
+('Университет Цинхуа', 'Tsinghua University', 'Пекин', 'Технический университет мирового уровня', ARRAY['2-bed', '4-bed']),
+('Университет Фудань', 'Fudan University', 'Шанхай', 'Комплексный исследовательский университет', ARRAY['2-bed', '3-bed']),
+('Шанхайский университет', 'Shanghai University', 'Шанхай', 'Престижный университет в Шанхае', ARRAY['3-bed', '4-bed']),
+('Чжэцзянский университет', 'Zhejiang University', 'Ханчжоу', 'Один из лучших университетов Китая', ARRAY['2-bed', '3-bed', '4-bed']);

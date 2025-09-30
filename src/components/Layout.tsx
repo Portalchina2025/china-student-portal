@@ -23,12 +23,10 @@ interface LayoutProps {
 }
 
 const navigationItems = [
-  { id: 'profile', label: 'Профиль', icon: User, href: '/' },
+  { id: 'profile', label: 'Профиль', icon: User, href: '/profile' },
   { id: 'applications', label: 'Заявки', icon: FileText, href: '/applications' },
   { id: 'notifications', label: 'Уведомления', icon: Bell, href: '/notifications' },
-  { id: 'dormitory', label: 'Общежитие', icon: Home, href: '/dormitory' },
   { id: 'visa', label: 'Виза', icon: Shield, href: '/visa' },
-  { id: 'transfer', label: 'Трансфер', icon: Car, href: '/transfer' },
   { id: 'files', label: 'Полезные файлы', icon: FolderOpen, href: '/files' },
   { id: 'exchange', label: 'Обмен валют', icon: CreditCard, href: '/exchange' },
   { id: 'partner', label: 'Стать партнером', icon: Users, href: '/partner' },

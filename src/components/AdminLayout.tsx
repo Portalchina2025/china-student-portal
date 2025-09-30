@@ -33,9 +33,11 @@ export default function AdminLayout({ children, currentPage }: AdminLayoutProps)
   const navigation = [
     { name: "Панель управления", href: "/admin", icon: LayoutDashboard, key: "dashboard" },
     { name: "Студенты", href: "/admin/students", icon: Users, key: "students" },
+    { name: "Университеты", href: "/admin/universities", icon: Settings, key: "universities" },
     { name: "Заявки", href: "/admin/applications", icon: FileText, key: "applications" },
-    { name: "Уведомления", href: "/admin/notifications", icon: Bell, key: "notifications" },
-    { name: "Настройки", href: "/admin/settings", icon: Settings, key: "settings" },
+    { name: "Виза", href: "/admin/visa", icon: FileText, key: "visa" },
+    { name: "Полезные файлы", href: "/admin/files", icon: FileText, key: "files" },
+    { name: "Обмен валюты", href: "/admin/currency", icon: Settings, key: "currency" },
   ];
 
   const handleLogout = () => {

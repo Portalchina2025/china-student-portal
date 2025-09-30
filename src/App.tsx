@@ -15,7 +15,14 @@ import Login from "./pages/Login";
 import AdminLogin from "./pages/AdminLogin";
 import AdminDashboard from "./pages/admin/Dashboard";
 import AdminStudents from "./pages/admin/Students";
+import Universities from "./pages/admin/Universities";
 import AdminApplications from "./pages/admin/AdminApplications";
+import VisaManagement from "./pages/admin/VisaManagement";
+import FilesManagement from "./pages/admin/FilesManagement";
+import CurrencyManagement from "./pages/admin/CurrencyManagement";
+import Dormitory from "./pages/Dormitory";
+import Transfer from "./pages/Transfer";
+import Profile from "./pages/Profile";
 
 const queryClient = new QueryClient();
 
@@ -28,6 +35,7 @@ const App = () => (
         <Routes>
           {/* Student Portal */}
           <Route path="/" element={<Index />} />
+          <Route path="/profile" element={<Profile />} />
           <Route path="/applications" element={<Applications />} />
           <Route path="/notifications" element={<Notifications />} />
           <Route path="/visa" element={<Visa />} />
@@ -42,7 +50,15 @@ const App = () => (
           {/* Admin Panel */}
           <Route path="/admin" element={<AdminDashboard />} />
           <Route path="/admin/students" element={<AdminStudents />} />
+          <Route path="/admin/universities" element={<Universities />} />
           <Route path="/admin/applications" element={<AdminApplications />} />
+          <Route path="/admin/visa" element={<VisaManagement />} />
+          <Route path="/admin/files" element={<FilesManagement />} />
+          <Route path="/admin/currency" element={<CurrencyManagement />} />
+          
+          {/* Optional Pages (shown when enabled) */}
+          <Route path="/dormitory" element={<Dormitory />} />
+          <Route path="/transfer" element={<Transfer />} />
           
           {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
           <Route path="*" element={<NotFound />} />
