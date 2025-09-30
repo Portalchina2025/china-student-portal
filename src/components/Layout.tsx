@@ -30,11 +30,17 @@ interface LayoutProps {
 
 const getNavigationItems = (isAdminView: boolean, studentId?: string) => {
   if (isAdminView && studentId) {
-    // Для админского просмотра - только основные разделы
+    // Для админского просмотра - все разделы студента
     return [
       { id: 'profile', label: 'Профиль', icon: User, href: `/admin/students/${studentId}/profile` },
       { id: 'applications', label: 'Заявки', icon: FileText, href: `/admin/students/${studentId}/applications` },
       { id: 'notifications', label: 'Уведомления', icon: Bell, href: `/admin/students/${studentId}/notifications` },
+      { id: 'visa', label: 'Виза', icon: Shield, href: `/admin/students/${studentId}/visa` },
+      { id: 'files', label: 'Полезные файлы', icon: FolderOpen, href: `/admin/students/${studentId}/files` },
+      { id: 'exchange', label: 'Обмен валют', icon: CreditCard, href: `/admin/students/${studentId}/exchange` },
+      { id: 'dormitory', label: 'Общежитие', icon: Home, href: `/admin/students/${studentId}/dormitory` },
+      { id: 'transfer', label: 'Трансфер', icon: Car, href: `/admin/students/${studentId}/transfer` },
+      { id: 'partner', label: 'Стать партнером', icon: Users, href: `/admin/students/${studentId}/partner` },
     ];
   }
   
@@ -46,6 +52,8 @@ const getNavigationItems = (isAdminView: boolean, studentId?: string) => {
     { id: 'visa', label: 'Виза', icon: Shield, href: '/visa' },
     { id: 'files', label: 'Полезные файлы', icon: FolderOpen, href: '/files' },
     { id: 'exchange', label: 'Обмен валют', icon: CreditCard, href: '/exchange' },
+    { id: 'dormitory', label: 'Общежитие', icon: Home, href: '/dormitory' },
+    { id: 'transfer', label: 'Трансфер', icon: Car, href: '/transfer' },
     { id: 'partner', label: 'Стать партнером', icon: Users, href: '/partner' },
   ];
 };
