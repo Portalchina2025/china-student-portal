@@ -4,10 +4,42 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
+import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/hooks/useAuth";
+import { useToast } from "@/hooks/use-toast";
 import { Car } from "lucide-react";
 
 export default function Transfer() {
+  const { user } = useAuth();
+  const { toast } = useToast();
   const [comment, setComment] = useState("");
+  const [loading, setLoading] = useState(false);
+
+  const handleSubmit = async () => {
+    if (!user) {
+      toast({ title: "Ошибка", description: "Необходимо войти в систему", variant: "destructive" });
+      return;
+    }
+    
+    if (!comment) {
+      toast({ title: "Ошибка", description: "Укажите информацию о трансфере", variant: "destructive" });
+      return;
+    }
+
+    setLoading(true);
+    const { error } = await supabase.from('transfer_requests').insert({
+      student_id: user.id,
+      comment
+    });
+
+    setLoading(false);
+    if (error) {
+      toast({ title: "Ошибка", description: error.message, variant: "destructive" });
+    } else {
+      toast({ title: "Успешно", description: "Заявка на трансфер отправлена" });
+      setComment("");
+    }
+  };
 
   return (
     <Layout>
@@ -44,7 +76,9 @@ export default function Transfer() {
               />
             </div>
 
-            <Button className="w-full">Отправить заявку</Button>
+            <Button className="w-full" onClick={handleSubmit} disabled={loading}>
+              {loading ? "Отправка..." : "Отправить заявку"}
+            </Button>
           </CardContent>
         </Card>
       </div>

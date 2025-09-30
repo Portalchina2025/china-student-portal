@@ -1,12 +1,57 @@
+import { useState } from "react";
 import Layout from "@/components/Layout";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
+import { supabase } from "@/integrations/supabase/client";
+import { useToast } from "@/hooks/use-toast";
 import { Users, ExternalLink, MessageSquare } from "lucide-react";
 
 export default function PartnershipApplication() {
+  const { toast } = useToast();
+  const [loading, setLoading] = useState(false);
+  const [formData, setFormData] = useState({
+    telegram: "",
+    instagram: "",
+    tiktok: "",
+    other_social: "",
+    comment: "",
+    full_name: "",
+    phone: "",
+    email: "",
+    city: ""
+  });
+
+  const handleSubmit = async () => {
+    if (!formData.full_name || !formData.phone || !formData.email) {
+      toast({ title: "Ошибка", description: "Заполните обязательные поля", variant: "destructive" });
+      return;
+    }
+
+    setLoading(true);
+    const { error } = await supabase.from('partnership_requests').insert(formData);
+
+    setLoading(false);
+    if (error) {
+      toast({ title: "Ошибка", description: error.message, variant: "destructive" });
+    } else {
+      toast({ title: "Успешно", description: "Заявка на партнерство отправлена" });
+      setFormData({
+        telegram: "",
+        instagram: "",
+        tiktok: "",
+        other_social: "",
+        comment: "",
+        full_name: "",
+        phone: "",
+        email: "",
+        city: ""
+      });
+    }
+  };
+
   return (
     <Layout currentPage="partner">
       <div className="max-w-4xl mx-auto space-y-6">
@@ -67,7 +112,8 @@ export default function PartnershipApplication() {
                   <Input 
                     id="telegram" 
                     placeholder="@username или ссылка на канал"
-                    className="w-full"
+                    value={formData.telegram}
+                    onChange={(e) => setFormData({...formData, telegram: e.target.value})}
                   />
                 </div>
                 
@@ -76,7 +122,8 @@ export default function PartnershipApplication() {
                   <Input 
                     id="instagram" 
                     placeholder="@username или ссылка на профиль"
-                    className="w-full"
+                    value={formData.instagram}
+                    onChange={(e) => setFormData({...formData, instagram: e.target.value})}
                   />
                 </div>
                 
@@ -85,7 +132,8 @@ export default function PartnershipApplication() {
                   <Input 
                     id="tiktok" 
                     placeholder="@username или ссылка на профиль"
-                    className="w-full"
+                    value={formData.tiktok}
+                    onChange={(e) => setFormData({...formData, tiktok: e.target.value})}
                   />
                 </div>
                 
@@ -94,7 +142,8 @@ export default function PartnershipApplication() {
                   <Input 
                     id="other" 
                     placeholder="YouTube, VK и др."
-                    className="w-full"
+                    value={formData.other_social}
+                    onChange={(e) => setFormData({...formData, other_social: e.target.value})}
                   />
                 </div>
               </div>
@@ -109,6 +158,8 @@ export default function PartnershipApplication() {
                 id="comment"
                 placeholder="Опишите свой опыт, аудиторию, планы по привлечению студентов и мотивацию стать партнером..."
                 className="min-h-[120px] resize-none"
+                value={formData.comment}
+                onChange={(e) => setFormData({...formData, comment: e.target.value})}
               />
             </div>
 
@@ -122,7 +173,8 @@ export default function PartnershipApplication() {
                   <Input 
                     id="name" 
                     placeholder="Ваше ФИО"
-                    className="w-full"
+                    value={formData.full_name}
+                    onChange={(e) => setFormData({...formData, full_name: e.target.value})}
                   />
                 </div>
                 
@@ -131,7 +183,8 @@ export default function PartnershipApplication() {
                   <Input 
                     id="phone" 
                     placeholder="+7 (999) 123-45-67"
-                    className="w-full"
+                    value={formData.phone}
+                    onChange={(e) => setFormData({...formData, phone: e.target.value})}
                   />
                 </div>
                 
@@ -141,7 +194,8 @@ export default function PartnershipApplication() {
                     id="email" 
                     type="email"
                     placeholder="your@email.com"
-                    className="w-full"
+                    value={formData.email}
+                    onChange={(e) => setFormData({...formData, email: e.target.value})}
                   />
                 </div>
                 
@@ -150,7 +204,8 @@ export default function PartnershipApplication() {
                   <Input 
                     id="city" 
                     placeholder="Ваш город"
-                    className="w-full"
+                    value={formData.city}
+                    onChange={(e) => setFormData({...formData, city: e.target.value})}
                   />
                 </div>
               </div>
@@ -158,8 +213,12 @@ export default function PartnershipApplication() {
 
             {/* Submit Button */}
             <div className="pt-4">
-              <Button className="w-full bg-accent hover:bg-accent/90 text-accent-foreground">
-                Отправить заявку на партнерство
+              <Button 
+                className="w-full bg-accent hover:bg-accent/90 text-accent-foreground"
+                onClick={handleSubmit}
+                disabled={loading}
+              >
+                {loading ? "Отправка..." : "Отправить заявку на партнерство"}
               </Button>
               <p className="text-xs text-muted-foreground text-center mt-2">
                 После отправки заявки с вами свяжется наш менеджер в течение 24 часов

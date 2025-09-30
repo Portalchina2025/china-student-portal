@@ -1,9 +1,13 @@
+import { useState } from "react";
 import Layout from "@/components/Layout";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
+import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/hooks/useAuth";
+import { useToast } from "@/hooks/use-toast";
 import { 
   Shield, 
   CheckCircle, 
@@ -67,6 +71,41 @@ const getStatusIcon = (status: string) => {
 };
 
 export default function Visa() {
+  const { user } = useAuth();
+  const { toast } = useToast();
+  const [city, setCity] = useState("");
+  const [preferredDate, setPreferredDate] = useState("");
+  const [loading, setLoading] = useState(false);
+
+  const handleSubmit = async () => {
+    if (!user) {
+      toast({ title: "Ошибка", description: "Необходимо войти в систему", variant: "destructive" });
+      return;
+    }
+    
+    if (!city || !preferredDate) {
+      toast({ title: "Ошибка", description: "Заполните все поля", variant: "destructive" });
+      return;
+    }
+
+    setLoading(true);
+    const { error } = await supabase.from('visa_requests').insert({
+      student_id: user.id,
+      city,
+      preferred_date: preferredDate,
+      visa_type: 'X1'
+    });
+
+    setLoading(false);
+    if (error) {
+      toast({ title: "Ошибка", description: error.message, variant: "destructive" });
+    } else {
+      toast({ title: "Успешно", description: "Заявка на визу отправлена" });
+      setCity("");
+      setPreferredDate("");
+    }
+  };
+
   return (
     <Layout currentPage="visa">
       <div className="max-w-6xl mx-auto space-y-6">
@@ -163,7 +202,7 @@ export default function Visa() {
                   Упростите процесс подачи документов - доверьте это нашим специалистам
                 </p>
                 
-                <div className="space-y-3">
+                  <div className="space-y-3">
                   <div className="space-y-2">
                     <Label htmlFor="visaType" className="text-sm font-medium">Тип визы</Label>
                     <Input 
@@ -179,6 +218,8 @@ export default function Visa() {
                     <Input 
                       id="city" 
                       placeholder="Выберите город подачи"
+                      value={city}
+                      onChange={(e) => setCity(e.target.value)}
                     />
                   </div>
                   
@@ -187,12 +228,18 @@ export default function Visa() {
                     <Input 
                       id="preferredDate" 
                       type="date"
+                      value={preferredDate}
+                      onChange={(e) => setPreferredDate(e.target.value)}
                     />
                   </div>
                 </div>
 
-                <Button className="w-full bg-accent hover:bg-accent/90 text-accent-foreground">
-                  Подать заявку
+                <Button 
+                  className="w-full bg-accent hover:bg-accent/90 text-accent-foreground"
+                  onClick={handleSubmit}
+                  disabled={loading}
+                >
+                  {loading ? "Отправка..." : "Подать заявку"}
                 </Button>
                 
                 <div className="text-xs text-muted-foreground space-y-1">

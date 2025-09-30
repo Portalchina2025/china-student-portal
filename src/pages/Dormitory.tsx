@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import Layout from "@/components/Layout";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
@@ -11,12 +11,57 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/hooks/useAuth";
+import { useToast } from "@/hooks/use-toast";
 import { Building2 } from "lucide-react";
 
 export default function Dormitory() {
+  const { user } = useAuth();
+  const { toast } = useToast();
+  const [universities, setUniversities] = useState<any[]>([]);
   const [selectedUniversity, setSelectedUniversity] = useState("");
   const [selectedRoomType, setSelectedRoomType] = useState("");
   const [comment, setComment] = useState("");
+  const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    const fetchUniversities = async () => {
+      const { data } = await supabase.from('universities').select('id, name');
+      if (data) setUniversities(data);
+    };
+    fetchUniversities();
+  }, []);
+
+  const handleSubmit = async () => {
+    if (!user) {
+      toast({ title: "Ошибка", description: "Необходимо войти в систему", variant: "destructive" });
+      return;
+    }
+    
+    if (!selectedUniversity || !selectedRoomType) {
+      toast({ title: "Ошибка", description: "Заполните все поля", variant: "destructive" });
+      return;
+    }
+
+    setLoading(true);
+    const { error } = await supabase.from('dormitory_requests').insert({
+      student_id: user.id,
+      university_id: selectedUniversity,
+      room_type: selectedRoomType,
+      comment
+    });
+
+    setLoading(false);
+    if (error) {
+      toast({ title: "Ошибка", description: error.message, variant: "destructive" });
+    } else {
+      toast({ title: "Успешно", description: "Заявка на общежитие отправлена" });
+      setSelectedUniversity("");
+      setSelectedRoomType("");
+      setComment("");
+    }
+  };
 
   return (
     <Layout>
@@ -43,9 +88,9 @@ export default function Dormitory() {
                   <SelectValue placeholder="Выберите университет" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="peking">Пекинский университет</SelectItem>
-                  <SelectItem value="tsinghua">Университет Цинхуа</SelectItem>
-                  <SelectItem value="fudan">Университет Фудань</SelectItem>
+                  {universities.map(uni => (
+                    <SelectItem key={uni.id} value={uni.id}>{uni.name}</SelectItem>
+                  ))}
                 </SelectContent>
               </Select>
             </div>
@@ -74,7 +119,9 @@ export default function Dormitory() {
               />
             </div>
 
-            <Button className="w-full">Отправить заявку</Button>
+            <Button className="w-full" onClick={handleSubmit} disabled={loading}>
+              {loading ? "Отправка..." : "Отправить заявку"}
+            </Button>
           </CardContent>
         </Card>
       </div>
