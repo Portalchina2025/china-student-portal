@@ -101,7 +101,7 @@ const handler = async (req: Request): Promise<Response> => {
 
     // Send email with credentials
     const { error: emailError } = await resend.emails.send({
-      from: "China Portal <onboarding@resend.dev>",
+      from: "China Portal <no-reply@id4.systems>",
       to: [email],
       subject: "Добро пожаловать в China Student Portal!",
       html: `
