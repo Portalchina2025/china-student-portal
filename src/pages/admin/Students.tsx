@@ -31,7 +31,9 @@ import {
   Upload,
   Download,
   Trash2,
+  ExternalLink,
 } from "lucide-react";
+import { useNavigate } from "react-router-dom";
 import AdminLayout from "@/components/AdminLayout";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
@@ -47,6 +49,7 @@ import { DocumentUploadDialog } from "@/components/DocumentUploadDialog";
 
 export default function AdminStudents() {
   const { toast } = useToast();
+  const navigate = useNavigate();
   const [searchTerm, setSearchTerm] = useState("");
   const [students, setStudents] = useState<any[]>([]);
   const [selectedStudent, setSelectedStudent] = useState<any>(null);
@@ -352,21 +355,31 @@ export default function AdminStudents() {
                         </div>
                       </TableCell>
                       <TableCell>
-                        <Dialog>
-                          <DialogTrigger asChild>
-                            <Button 
-                              size="sm" 
-                              variant="ghost" 
-                              onClick={() => {
-                                setSelectedStudent(student);
-                                if (student.id) {
-                                  fetchDocuments();
-                                }
-                              }}
-                            >
-                              <Eye className="h-4 w-4" />
-                            </Button>
-                          </DialogTrigger>
+                        <div className="flex items-center gap-2">
+                          <Button 
+                            size="sm" 
+                            variant="ghost"
+                            onClick={() => navigate(`/admin/students/${student.id}`)}
+                            title="Посмотреть ЛК студента"
+                          >
+                            <ExternalLink className="h-4 w-4" />
+                          </Button>
+                          <Dialog>
+                            <DialogTrigger asChild>
+                              <Button 
+                                size="sm" 
+                                variant="ghost" 
+                                onClick={() => {
+                                  setSelectedStudent(student);
+                                  if (student.id) {
+                                    fetchDocuments();
+                                  }
+                                }}
+                                title="Быстрый просмотр"
+                              >
+                                <Eye className="h-4 w-4" />
+                              </Button>
+                            </DialogTrigger>
                           <DialogContent className="max-w-2xl">
                             <DialogHeader>
                               <DialogTitle>Профиль: {selectedStudent?.full_name}</DialogTitle>
@@ -508,6 +521,7 @@ export default function AdminStudents() {
                             )}
                           </DialogContent>
                         </Dialog>
+                        </div>
                       </TableCell>
                     </TableRow>
                   ))
