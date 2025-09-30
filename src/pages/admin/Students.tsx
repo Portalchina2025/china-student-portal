@@ -60,7 +60,7 @@ export default function AdminStudents() {
   const [selectedStudent, setSelectedStudent] = useState<any>(null);
   const [editMode, setEditMode] = useState(false);
   const [loading, setLoading] = useState(true);
-  const [sortBy, setSortBy] = useState<"name" | "date" | "city">("date");
+  const [sortBy, setSortBy] = useState<"name" | "status" | "city" | "country">("name");
   const [sortOrder, setSortOrder] = useState<"asc" | "desc">("desc");
   const [filterStatus, setFilterStatus] = useState<string[]>([]);
   const [filterCities, setFilterCities] = useState<string[]>([]);
@@ -208,8 +208,10 @@ export default function AdminStudents() {
         comparison = (a.full_name || "").localeCompare(b.full_name || "");
       } else if (sortBy === "city") {
         comparison = (a.city || "").localeCompare(b.city || "");
-      } else {
-        comparison = new Date(b.created_at).getTime() - new Date(a.created_at).getTime();
+      } else if (sortBy === "country") {
+        comparison = (a.country || "").localeCompare(b.country || "");
+      } else if (sortBy === "status") {
+        comparison = (a.status || "").localeCompare(b.status || "");
       }
       return sortOrder === "asc" ? comparison : -comparison;
     });
@@ -490,8 +492,9 @@ export default function AdminStudents() {
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent className="bg-background">
-                      <SelectItem value="date">По дате</SelectItem>
                       <SelectItem value="name">По имени</SelectItem>
+                      <SelectItem value="status">По статусу</SelectItem>
+                      <SelectItem value="country">По стране</SelectItem>
                       <SelectItem value="city">По городу</SelectItem>
                     </SelectContent>
                   </Select>
@@ -586,18 +589,20 @@ export default function AdminStudents() {
                     <TableCell colSpan={6} className="text-center">Студенты не найдены</TableCell>
                   </TableRow>
                 ) : (
-                  filteredStudents.map((student) => (
+                  filteredStudents.map((student) => {
+                    const handleRowClick = () => {
+                      setSelectedStudent(student);
+                      if (student.id) {
+                        fetchDocuments();
+                      }
+                    };
+                    
+                    return (
                     <TableRow 
                       key={student.id}
                       className="cursor-pointer hover:bg-accent/50"
-                      onClick={() => {
-                        setSelectedStudent(student);
-                        if (student.id) {
-                          fetchDocuments();
-                        }
-                      }}
                     >
-                      <TableCell>
+                      <TableCell onClick={handleRowClick}>
                         <div>
                           <p className="font-medium">{student.full_name}</p>
                           <p className="text-sm text-muted-foreground">
@@ -605,7 +610,7 @@ export default function AdminStudents() {
                           </p>
                         </div>
                       </TableCell>
-                      <TableCell>
+                      <TableCell onClick={handleRowClick}>
                         <div className="space-y-1">
                           <div className="flex items-center text-sm">
                             <Mail className="h-3 w-3 mr-1 text-muted-foreground" />
@@ -617,18 +622,18 @@ export default function AdminStudents() {
                           </div>
                         </div>
                       </TableCell>
-                      <TableCell>
+                      <TableCell onClick={handleRowClick}>
                         <div className="flex items-center text-sm">
                           <MapPin className="h-3 w-3 mr-1 text-muted-foreground" />
                           {student.city}
                         </div>
                       </TableCell>
-                      <TableCell>
+                      <TableCell onClick={handleRowClick}>
                         <Badge {...getStatusBadge(student.status)}>
                           {getStatusBadge(student.status).label}
                         </Badge>
                       </TableCell>
-                      <TableCell>
+                      <TableCell onClick={handleRowClick}>
                         <div className="flex items-center space-x-2">
                           <div className="w-full bg-secondary rounded-full h-2 max-w-[100px]">
                             <div
@@ -657,7 +662,10 @@ export default function AdminStudents() {
                               <Button 
                                 size="sm" 
                                 variant="ghost"
-                                onClick={(e) => e.stopPropagation()}
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  handleRowClick();
+                                }}
                                 title="Быстрый просмотр"
                               >
                                 <Eye className="h-4 w-4" />
@@ -860,7 +868,8 @@ export default function AdminStudents() {
                         </div>
                       </TableCell>
                     </TableRow>
-                  ))
+                  );
+                  })
                 )}
               </TableBody>
             </Table>
