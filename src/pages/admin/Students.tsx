@@ -72,9 +72,6 @@ export default function AdminStudents() {
   const [newStudent, setNewStudent] = useState({
     email: "",
     full_name: "",
-    phone: "",
-    city: "",
-    birth_date: "",
   });
 
   useEffect(() => {
@@ -188,9 +185,6 @@ export default function AdminStudents() {
       setNewStudent({
         email: "",
         full_name: "",
-        phone: "",
-        city: "",
-        birth_date: "",
       });
       fetchStudents();
     } catch (error: any) {
@@ -241,28 +235,6 @@ export default function AdminStudents() {
                     value={newStudent.full_name}
                     onChange={(e) => setNewStudent({ ...newStudent, full_name: e.target.value })}
                     required
-                  />
-                </div>
-                <div>
-                  <Label>Телефон</Label>
-                  <Input
-                    value={newStudent.phone}
-                    onChange={(e) => setNewStudent({ ...newStudent, phone: e.target.value })}
-                  />
-                </div>
-                <div>
-                  <Label>Город</Label>
-                  <Input
-                    value={newStudent.city}
-                    onChange={(e) => setNewStudent({ ...newStudent, city: e.target.value })}
-                  />
-                </div>
-                <div>
-                  <Label>Дата рождения</Label>
-                  <Input
-                    type="date"
-                    value={newStudent.birth_date}
-                    onChange={(e) => setNewStudent({ ...newStudent, birth_date: e.target.value })}
                   />
                 </div>
                 <Button 

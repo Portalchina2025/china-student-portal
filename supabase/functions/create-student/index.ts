@@ -11,9 +11,6 @@ const corsHeaders = {
 interface CreateStudentRequest {
   email: string;
   full_name: string;
-  phone?: string;
-  city?: string;
-  birth_date?: string;
 }
 
 const handler = async (req: Request): Promise<Response> => {
@@ -53,7 +50,7 @@ const handler = async (req: Request): Promise<Response> => {
       throw new Error("Недостаточно прав");
     }
 
-    const { email, full_name, phone, city, birth_date }: CreateStudentRequest =
+    const { email, full_name }: CreateStudentRequest =
       await req.json();
 
     // Generate random password
@@ -80,9 +77,6 @@ const handler = async (req: Request): Promise<Response> => {
         id: authData.user.id,
         email,
         full_name,
-        phone,
-        city,
-        birth_date,
         role: "student",
       });
 
