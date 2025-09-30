@@ -111,6 +111,9 @@ export default function AdminStudents() {
         email: selectedStudent.email,
         phone: selectedStudent.phone,
         city: selectedStudent.city,
+        country: selectedStudent.country,
+        birth_date: selectedStudent.birth_date,
+        status: selectedStudent.status,
         comment: selectedStudent.comment
       })
       .eq('id', selectedStudent.id);
@@ -205,12 +208,7 @@ export default function AdminStudents() {
     <AdminLayout currentPage="students">
       <div className="space-y-6">
         <div className="flex items-center justify-between">
-          <div>
-            <h1 className="text-3xl font-bold text-foreground">Студенты</h1>
-            <p className="text-muted-foreground">
-              Управление профилями абитуриентов ({students.length})
-            </p>
-          </div>
+          <h1 className="text-3xl font-bold text-foreground">Студенты</h1>
           <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
             <DialogTrigger asChild>
               <Button>
@@ -255,36 +253,75 @@ export default function AdminStudents() {
         <Card>
           <CardHeader>
             <div className="flex items-center justify-between gap-4">
-              <CardTitle>Список студентов</CardTitle>
+              <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
+                <DialogTrigger asChild>
+                  <Button>
+                    <Plus className="h-4 w-4 mr-2" />
+                    Создать студента
+                  </Button>
+                </DialogTrigger>
+                <DialogContent>
+                  <DialogHeader>
+                    <DialogTitle>Новый студент</DialogTitle>
+                  </DialogHeader>
+                  <div className="space-y-4">
+                    <div>
+                      <Label>Email *</Label>
+                      <Input
+                        type="email"
+                        value={newStudent.email}
+                        onChange={(e) => setNewStudent({ ...newStudent, email: e.target.value })}
+                        required
+                      />
+                    </div>
+                    <div>
+                      <Label>ФИО *</Label>
+                      <Input
+                        value={newStudent.full_name}
+                        onChange={(e) => setNewStudent({ ...newStudent, full_name: e.target.value })}
+                        required
+                      />
+                    </div>
+                    <Button 
+                      onClick={handleCreateStudent} 
+                      className="w-full"
+                      disabled={createLoading || !newStudent.email || !newStudent.full_name}
+                    >
+                      {createLoading ? "Создание..." : "Создать и отправить email"}
+                    </Button>
+                  </div>
+                </DialogContent>
+              </Dialog>
+              
               <div className="flex gap-2">
                 <div className="relative">
                   <Search className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
                   <Input
-                    placeholder="Поиск студентов..."
+                    placeholder="Поиск по имени, email, городу..."
                     value={searchTerm}
                     onChange={(e) => setSearchTerm(e.target.value)}
                     className="pl-10 w-80"
                   />
                 </div>
                 <Select value={filterStatus} onValueChange={setFilterStatus}>
-                  <SelectTrigger className="w-[150px]">
-                    <SelectValue placeholder="Статус" />
+                  <SelectTrigger className="w-[180px]">
+                    <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="all">Все</SelectItem>
+                    <SelectItem value="all">Все статусы</SelectItem>
                     <SelectItem value="active">Активные</SelectItem>
                     <SelectItem value="pending">Ожидание</SelectItem>
                     <SelectItem value="completed">Завершено</SelectItem>
                   </SelectContent>
                 </Select>
                 <Select value={sortBy} onValueChange={(v) => setSortBy(v as any)}>
-                  <SelectTrigger className="w-[150px]">
-                    <SelectValue placeholder="Сортировка" />
+                  <SelectTrigger className="w-[180px]">
+                    <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="date">По дате</SelectItem>
-                    <SelectItem value="name">По имени</SelectItem>
-                    <SelectItem value="city">По городу</SelectItem>
+                    <SelectItem value="date">Сортировка: По дате</SelectItem>
+                    <SelectItem value="name">Сортировка: По имени</SelectItem>
+                    <SelectItem value="city">Сортировка: По городу</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
@@ -313,11 +350,22 @@ export default function AdminStudents() {
                   </TableRow>
                 ) : (
                   filteredStudents.map((student) => (
-                    <TableRow key={student.id}>
+                    <TableRow 
+                      key={student.id}
+                      className="cursor-pointer hover:bg-accent/50"
+                      onClick={() => {
+                        setSelectedStudent(student);
+                        if (student.id) {
+                          fetchDocuments();
+                        }
+                      }}
+                    >
                       <TableCell>
                         <div>
                           <p className="font-medium">{student.full_name}</p>
-                          <p className="text-sm text-muted-foreground">{student.birth_date}</p>
+                          <p className="text-sm text-muted-foreground">
+                            {student.birth_date ? new Date(student.birth_date).toLocaleDateString('ru-RU') : '-'}
+                          </p>
                         </div>
                       </TableCell>
                       <TableCell>
@@ -359,7 +407,10 @@ export default function AdminStudents() {
                           <Button 
                             size="sm" 
                             variant="ghost"
-                            onClick={() => navigate(`/admin/students/${student.id}`)}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              navigate(`/admin/students/${student.id}`);
+                            }}
                             title="Посмотреть ЛК студента"
                           >
                             <ExternalLink className="h-4 w-4" />
@@ -368,13 +419,8 @@ export default function AdminStudents() {
                             <DialogTrigger asChild>
                               <Button 
                                 size="sm" 
-                                variant="ghost" 
-                                onClick={() => {
-                                  setSelectedStudent(student);
-                                  if (student.id) {
-                                    fetchDocuments();
-                                  }
-                                }}
+                                variant="ghost"
+                                onClick={(e) => e.stopPropagation()}
                                 title="Быстрый просмотр"
                               >
                                 <Eye className="h-4 w-4" />
@@ -390,7 +436,7 @@ export default function AdminStudents() {
                                   <div className="space-y-2">
                                     <Label>ФИО</Label>
                                     <Input 
-                                      value={selectedStudent.full_name} 
+                                      value={selectedStudent.full_name || ''} 
                                       readOnly={!editMode}
                                       onChange={(e) => setSelectedStudent({...selectedStudent, full_name: e.target.value})}
                                     />
@@ -398,7 +444,7 @@ export default function AdminStudents() {
                                   <div className="space-y-2">
                                     <Label>Email</Label>
                                     <Input 
-                                      value={selectedStudent.email} 
+                                      value={selectedStudent.email || ''} 
                                       readOnly={!editMode}
                                       onChange={(e) => setSelectedStudent({...selectedStudent, email: e.target.value})}
                                     />
@@ -406,7 +452,7 @@ export default function AdminStudents() {
                                   <div className="space-y-2">
                                     <Label>Телефон</Label>
                                     <Input 
-                                      value={selectedStudent.phone} 
+                                      value={selectedStudent.phone || ''} 
                                       readOnly={!editMode}
                                       onChange={(e) => setSelectedStudent({...selectedStudent, phone: e.target.value})}
                                     />
@@ -414,10 +460,47 @@ export default function AdminStudents() {
                                   <div className="space-y-2">
                                     <Label>Город</Label>
                                     <Input 
-                                      value={selectedStudent.city} 
+                                      value={selectedStudent.city || ''} 
                                       readOnly={!editMode}
                                       onChange={(e) => setSelectedStudent({...selectedStudent, city: e.target.value})}
                                     />
+                                  </div>
+                                  <div className="space-y-2">
+                                    <Label>Страна</Label>
+                                    <Input 
+                                      value={selectedStudent.country || ''} 
+                                      readOnly={!editMode}
+                                      onChange={(e) => setSelectedStudent({...selectedStudent, country: e.target.value})}
+                                    />
+                                  </div>
+                                  <div className="space-y-2">
+                                    <Label>Дата рождения</Label>
+                                    <Input 
+                                      type="date"
+                                      value={selectedStudent.birth_date || ''} 
+                                      readOnly={!editMode}
+                                      onChange={(e) => setSelectedStudent({...selectedStudent, birth_date: e.target.value})}
+                                    />
+                                  </div>
+                                  <div className="space-y-2">
+                                    <Label>Статус</Label>
+                                    {editMode ? (
+                                      <Select 
+                                        value={selectedStudent.status} 
+                                        onValueChange={(value) => setSelectedStudent({...selectedStudent, status: value})}
+                                      >
+                                        <SelectTrigger>
+                                          <SelectValue />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                          <SelectItem value="active">Активный</SelectItem>
+                                          <SelectItem value="pending">Ожидание</SelectItem>
+                                          <SelectItem value="completed">Завершено</SelectItem>
+                                        </SelectContent>
+                                      </Select>
+                                    ) : (
+                                      <Input value={getStatusBadge(selectedStudent.status).label} readOnly />
+                                    )}
                                   </div>
                                 </div>
                                 

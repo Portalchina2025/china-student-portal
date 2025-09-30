@@ -336,6 +336,7 @@ export type Database = {
           birth_date: string | null
           city: string | null
           comment: string | null
+          country: string | null
           created_at: string | null
           email: string
           full_name: string
@@ -350,6 +351,7 @@ export type Database = {
           birth_date?: string | null
           city?: string | null
           comment?: string | null
+          country?: string | null
           created_at?: string | null
           email: string
           full_name: string
@@ -364,6 +366,7 @@ export type Database = {
           birth_date?: string | null
           city?: string | null
           comment?: string | null
+          country?: string | null
           created_at?: string | null
           email?: string
           full_name?: string
