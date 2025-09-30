@@ -6,25 +6,45 @@ import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { User, Mail, Phone, MapPin, Calendar, FileText, CheckCircle, File, Download } from "lucide-react";
+import { useProfile } from "@/hooks/useProfile";
+import { useDocuments } from "@/hooks/useDocuments";
 
 export default function Profile() {
-  const studentData = {
-    fullName: "Иван Петров",
-    email: "ivan.petrov@example.com", 
-    phone: "+7 (999) 123-45-67",
-    city: "Москва",
-    birthDate: "15.03.2005",
-    comment: "Студент заинтересован в изучении международной экономики. Хорошие оценки по математике и английскому языку. Планирует поступление в университеты Пекина или Шанхая.",
-    status: "Документы на проверке",
-    progress: 65
+  const { profile, loading: profileLoading } = useProfile();
+  const { documents, loading: documentsLoading } = useDocuments();
+
+  if (profileLoading) {
+    return (
+      <Layout currentPage="profile">
+        <div className="flex items-center justify-center min-h-[400px]">
+          <div className="text-center">
+            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto"></div>
+            <p className="mt-4 text-muted-foreground">Загрузка профиля...</p>
+          </div>
+        </div>
+      </Layout>
+    );
+  }
+
+  if (!profile) {
+    return (
+      <Layout currentPage="profile">
+        <div className="text-center py-12">
+          <p className="text-muted-foreground">Профиль не найден</p>
+        </div>
+      </Layout>
+    );
+  }
+
+  const formatFileSize = (bytes?: number) => {
+    if (!bytes) return 'N/A';
+    const mb = bytes / (1024 * 1024);
+    return `${mb.toFixed(1)} MB`;
   };
 
-  const studentDocuments = [
-    { id: 1, name: "Паспорт", type: "passport", uploadDate: "10.12.2024", size: "2.3 MB" },
-    { id: 2, name: "Аттестат", type: "certificate", uploadDate: "10.12.2024", size: "1.8 MB" },
-    { id: 3, name: "Фотография 3x4", type: "photo", uploadDate: "10.12.2024", size: "0.5 MB" },
-    { id: 4, name: "Медицинская справка", type: "medical", uploadDate: "12.12.2024", size: "1.2 MB" },
-  ];
+  const formatDate = (dateString: string) => {
+    return new Date(dateString).toLocaleDateString('ru-RU');
+  };
 
   return (
     <Layout currentPage="profile">
@@ -37,7 +57,7 @@ export default function Profile() {
           </div>
           <Badge variant="secondary" className="px-3 py-1">
             <CheckCircle className="h-4 w-4 mr-1" />
-            {studentData.status}
+            {profile.status === 'active' ? 'Активный' : profile.status}
           </Badge>
         </div>
 
@@ -46,12 +66,12 @@ export default function Profile() {
           <CardContent className="p-6">
             <div className="flex items-center justify-between mb-2">
               <span className="text-sm font-medium">Прогресс оформления</span>
-              <span className="text-sm text-muted-foreground">{studentData.progress}%</span>
+              <span className="text-sm text-muted-foreground">{profile.progress}%</span>
             </div>
             <div className="w-full bg-secondary rounded-full h-2">
               <div 
                 className="bg-accent h-2 rounded-full transition-all duration-300" 
-                style={{ width: `${studentData.progress}%` }}
+                style={{ width: `${profile.progress}%` }}
               />
             </div>
           </CardContent>
@@ -71,7 +91,7 @@ export default function Profile() {
                 <Label htmlFor="fullName" className="text-sm font-medium">ФИО</Label>
                 <Input 
                   id="fullName" 
-                  value={studentData.fullName} 
+                  value={profile.full_name} 
                   readOnly 
                   className="bg-muted/50"
                 />
@@ -83,7 +103,7 @@ export default function Profile() {
                   <Mail className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
                   <Input 
                     id="email" 
-                    value={studentData.email} 
+                    value={profile.email} 
                     readOnly 
                     className="pl-10 bg-muted/50"
                   />
@@ -96,7 +116,7 @@ export default function Profile() {
                   <Phone className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
                   <Input 
                     id="phone" 
-                    value={studentData.phone} 
+                    value={profile.phone || 'Не указан'} 
                     readOnly 
                     className="pl-10 bg-muted/50"
                   />
@@ -110,7 +130,7 @@ export default function Profile() {
                     <MapPin className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
                     <Input 
                       id="city" 
-                      value={studentData.city} 
+                      value={profile.city || 'Не указан'} 
                       readOnly 
                       className="pl-10 bg-muted/50"
                     />
@@ -123,7 +143,7 @@ export default function Profile() {
                     <Calendar className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
                     <Input 
                       id="birthDate" 
-                      value={studentData.birthDate} 
+                      value={profile.birth_date ? formatDate(profile.birth_date) : 'Не указана'} 
                       readOnly 
                       className="pl-10 bg-muted/50"
                     />
@@ -143,12 +163,12 @@ export default function Profile() {
             </CardHeader>
             <CardContent>
               <Textarea 
-                value={studentData.comment}
+                value={profile.comment || 'Комментарий отсутствует'}
                 readOnly
                 className="min-h-[200px] bg-muted/50 resize-none"
               />
               <div className="mt-4 text-xs text-muted-foreground">
-                Последнее обновление: 15 декабря 2024
+                Последнее обновление: {formatDate(profile.updated_at)}
               </div>
             </CardContent>
           </Card>
@@ -163,29 +183,39 @@ export default function Profile() {
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="space-y-3">
-              {studentDocuments.map((doc) => (
-                <div 
-                  key={doc.id}
-                  className="flex items-center justify-between p-3 bg-muted/30 rounded-lg hover:bg-muted/50 transition-colors"
-                >
-                  <div className="flex items-center space-x-3">
-                    <div className="w-10 h-10 bg-accent/10 rounded-lg flex items-center justify-center">
-                      <FileText className="h-5 w-5 text-accent" />
+            {documentsLoading ? (
+              <div className="text-center py-8">
+                <p className="text-muted-foreground">Загрузка документов...</p>
+              </div>
+            ) : documents.length === 0 ? (
+              <div className="text-center py-8">
+                <p className="text-muted-foreground">Документы не загружены</p>
+              </div>
+            ) : (
+              <div className="space-y-3">
+                {documents.map((doc) => (
+                  <div 
+                    key={doc.id}
+                    className="flex items-center justify-between p-3 bg-muted/30 rounded-lg hover:bg-muted/50 transition-colors"
+                  >
+                    <div className="flex items-center space-x-3">
+                      <div className="w-10 h-10 bg-accent/10 rounded-lg flex items-center justify-center">
+                        <FileText className="h-5 w-5 text-accent" />
+                      </div>
+                      <div>
+                        <p className="font-medium text-foreground">{doc.name}</p>
+                        <p className="text-xs text-muted-foreground">
+                          Загружен {formatDate(doc.uploaded_at)} • {formatFileSize(doc.file_size)}
+                        </p>
+                      </div>
                     </div>
-                    <div>
-                      <p className="font-medium text-foreground">{doc.name}</p>
-                      <p className="text-xs text-muted-foreground">
-                        Загружен {doc.uploadDate} • {doc.size}
-                      </p>
-                    </div>
+                    <Button variant="ghost" size="sm" className="hover:bg-accent/10">
+                      <Download className="h-4 w-4" />
+                    </Button>
                   </div>
-                  <Button variant="ghost" size="sm" className="hover:bg-accent/10">
-                    <Download className="h-4 w-4" />
-                  </Button>
-                </div>
-              ))}
-            </div>
+                ))}
+              </div>
+            )}
           </CardContent>
         </Card>
 
