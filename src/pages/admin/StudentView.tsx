@@ -1,4 +1,4 @@
-import { useParams, useNavigate } from "react-router-dom";
+import { useParams, useNavigate, useLocation } from "react-router-dom";
 import { useEffect, useState, createContext, useContext } from "react";
 import Layout from "@/components/Layout";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -34,6 +34,7 @@ interface StudentProfile {
 export default function StudentView() {
   const { studentId } = useParams<{ studentId: string }>();
   const navigate = useNavigate();
+  const location = useLocation();
   const { toast } = useToast();
   const [profile, setProfile] = useState<StudentProfile | null>(null);
   const [loading, setLoading] = useState(true);
@@ -45,6 +46,13 @@ export default function StudentView() {
       fetchDocuments();
     }
   }, [studentId]);
+
+  useEffect(() => {
+    // Redirect to /profile subroute if on base URL
+    if (location.pathname === `/admin/students/${studentId}`) {
+      navigate(`/admin/students/${studentId}/profile`, { replace: true });
+    }
+  }, [location.pathname, studentId, navigate]);
 
   const fetchProfile = async () => {
     setLoading(true);

@@ -18,6 +18,8 @@ import CreateFirstAdmin from "./pages/CreateFirstAdmin";
 import AdminDashboard from "./pages/admin/Dashboard";
 import AdminStudents from "./pages/admin/Students";
 import StudentView from "./pages/admin/StudentView";
+import StudentApplications from "./pages/admin/StudentApplications";
+import StudentNotifications from "./pages/admin/StudentNotifications";
 import Admins from "./pages/admin/Admins";
 import Universities from "./pages/admin/Universities";
 import AdminApplications from "./pages/admin/AdminApplications";
@@ -57,6 +59,9 @@ const App = () => (
           {/* Admin Panel - Protected */}
           <Route path="/admin" element={<AuthGuard requiredRole="admin"><AdminDashboard /></AuthGuard>} />
           <Route path="/admin/students" element={<AuthGuard requiredRole="admin"><AdminStudents /></AuthGuard>} />
+          <Route path="/admin/students/:studentId/profile" element={<AuthGuard requiredRole="admin"><StudentView /></AuthGuard>} />
+          <Route path="/admin/students/:studentId/applications" element={<AuthGuard requiredRole="admin"><StudentApplications /></AuthGuard>} />
+          <Route path="/admin/students/:studentId/notifications" element={<AuthGuard requiredRole="admin"><StudentNotifications /></AuthGuard>} />
           <Route path="/admin/students/:studentId" element={<AuthGuard requiredRole="admin"><StudentView /></AuthGuard>} />
           <Route path="/admin/admins" element={<AuthGuard requiredRole="admin"><Admins /></AuthGuard>} />
           <Route path="/admin/universities" element={<AuthGuard requiredRole="admin"><Universities /></AuthGuard>} />
