@@ -29,12 +29,25 @@ interface LayoutProps {
   };
 }
 
-const getNavigationItems = (studentId?: string) => {
-  const basePrefix = studentId ? `/admin/students/${studentId}` : '';
+const getNavigationItems = (isAdminView: boolean, studentId?: string) => {
+  if (isAdminView && studentId) {
+    // Для админского просмотра - только основные разделы
+    return [
+      { id: 'profile', label: 'Профиль', icon: User, href: `/admin/students/${studentId}/profile` },
+      { id: 'applications', label: 'Заявки', icon: FileText, href: `/admin/students/${studentId}/applications` },
+      { id: 'notifications', label: 'Уведомления', icon: Bell, href: `/admin/students/${studentId}/notifications` },
+    ];
+  }
+  
+  // Для обычного студента - все разделы
   return [
-    { id: 'profile', label: 'Профиль', icon: User, href: `${basePrefix}/profile` },
-    { id: 'applications', label: 'Заявки', icon: FileText, href: `${basePrefix}/applications` },
-    { id: 'notifications', label: 'Уведомления', icon: Bell, href: `${basePrefix}/notifications` },
+    { id: 'profile', label: 'Профиль', icon: User, href: '/profile' },
+    { id: 'applications', label: 'Заявки', icon: FileText, href: '/applications' },
+    { id: 'notifications', label: 'Уведомления', icon: Bell, href: '/notifications' },
+    { id: 'visa', label: 'Виза', icon: Shield, href: '/visa' },
+    { id: 'files', label: 'Полезные файлы', icon: FolderOpen, href: '/files' },
+    { id: 'exchange', label: 'Обмен валют', icon: CreditCard, href: '/exchange' },
+    { id: 'partner', label: 'Стать партнером', icon: Users, href: '/partner' },
   ];
 };
 
@@ -44,9 +57,9 @@ export default function Layout({ children, currentPage = 'profile', adminViewMod
   const { user, loading, signOut } = useAuth();
   const navigate = useNavigate();
   
-  // Извлекаем studentId из adminViewMode если есть
+  // Извлекаем studentId если в режиме админа
   const studentId = adminViewMode ? location.pathname.split('/')[3] : undefined;
-  const navigationItems = getNavigationItems(studentId);
+  const navigationItems = getNavigationItems(!!adminViewMode, studentId);
 
   useEffect(() => {
     if (!loading && !user) {
