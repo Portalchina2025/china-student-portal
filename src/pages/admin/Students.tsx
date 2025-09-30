@@ -19,6 +19,8 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import {
@@ -32,6 +34,8 @@ import {
   Download,
   Trash2,
   ExternalLink,
+  ChevronDown,
+  Filter,
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import AdminLayout from "@/components/AdminLayout";
@@ -342,87 +346,134 @@ export default function AdminStudents() {
 
               {/* Filters Row */}
               <div className="flex flex-wrap items-center gap-2">
+                <Filter className="h-4 w-4 text-muted-foreground" />
                 <span className="text-sm font-medium text-muted-foreground">Фильтры:</span>
                 
                 {/* Status Filter */}
-                <div className="relative">
-                  <Select>
-                    <SelectTrigger className="w-[160px]">
-                      <SelectValue placeholder={filterStatus.length > 0 ? `Статус (${filterStatus.length})` : "Статус"} />
-                    </SelectTrigger>
-                    <SelectContent className="bg-background">
+                <Popover>
+                  <PopoverTrigger asChild>
+                    <Button variant="outline" size="sm" className="gap-2">
+                      Статус
+                      {filterStatus.length > 0 && (
+                        <Badge variant="secondary" className="px-1 py-0 text-xs">
+                          {filterStatus.length}
+                        </Badge>
+                      )}
+                      <ChevronDown className="h-3 w-3" />
+                    </Button>
+                  </PopoverTrigger>
+                  <PopoverContent className="w-48 p-3" align="start">
+                    <div className="space-y-2">
+                      <h4 className="font-medium text-sm">Статус</h4>
                       {uniqueStatuses.map(status => (
-                        <div
-                          key={status.value}
-                          className="flex items-center px-2 py-2 cursor-pointer hover:bg-accent"
-                          onClick={() => toggleFilter(status.value, filterStatus, setFilterStatus)}
-                        >
-                          <div className={`w-4 h-4 mr-2 border rounded ${filterStatus.includes(status.value) ? 'bg-primary border-primary' : 'border-input'}`}>
-                            {filterStatus.includes(status.value) && (
-                              <svg className="w-4 h-4 text-primary-foreground" viewBox="0 0 16 16" fill="currentColor">
-                                <path d="M13.5 2.5L6 10l-3.5-3.5L1 8l5 5 9-9z"/>
-                              </svg>
-                            )}
-                          </div>
-                          <span className="text-sm">{status.label}</span>
+                        <div key={status.value} className="flex items-center space-x-2">
+                          <Checkbox
+                            id={`status-${status.value}`}
+                            checked={filterStatus.includes(status.value)}
+                            onCheckedChange={(checked) => {
+                              if (checked) {
+                                setFilterStatus([...filterStatus, status.value]);
+                              } else {
+                                setFilterStatus(filterStatus.filter(f => f !== status.value));
+                              }
+                            }}
+                          />
+                          <label
+                            htmlFor={`status-${status.value}`}
+                            className="text-sm font-normal cursor-pointer"
+                          >
+                            {status.label}
+                          </label>
                         </div>
                       ))}
-                    </SelectContent>
-                  </Select>
-                </div>
+                    </div>
+                  </PopoverContent>
+                </Popover>
 
                 {/* City Filter */}
                 {uniqueCities.length > 0 && (
-                  <Select>
-                    <SelectTrigger className="w-[160px]">
-                      <SelectValue placeholder={filterCities.length > 0 ? `Город (${filterCities.length})` : "Город"} />
-                    </SelectTrigger>
-                    <SelectContent className="bg-background max-h-[300px]">
-                      {uniqueCities.map(city => (
-                        <div
-                          key={city}
-                          className="flex items-center px-2 py-2 cursor-pointer hover:bg-accent"
-                          onClick={() => toggleFilter(city, filterCities, setFilterCities)}
-                        >
-                          <div className={`w-4 h-4 mr-2 border rounded ${filterCities.includes(city) ? 'bg-primary border-primary' : 'border-input'}`}>
-                            {filterCities.includes(city) && (
-                              <svg className="w-4 h-4 text-primary-foreground" viewBox="0 0 16 16" fill="currentColor">
-                                <path d="M13.5 2.5L6 10l-3.5-3.5L1 8l5 5 9-9z"/>
-                              </svg>
-                            )}
+                  <Popover>
+                    <PopoverTrigger asChild>
+                      <Button variant="outline" size="sm" className="gap-2">
+                        Город
+                        {filterCities.length > 0 && (
+                          <Badge variant="secondary" className="px-1 py-0 text-xs">
+                            {filterCities.length}
+                          </Badge>
+                        )}
+                        <ChevronDown className="h-3 w-3" />
+                      </Button>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-48 p-3 max-h-64 overflow-y-auto" align="start">
+                      <div className="space-y-2">
+                        <h4 className="font-medium text-sm">Город</h4>
+                        {uniqueCities.map(city => (
+                          <div key={city} className="flex items-center space-x-2">
+                            <Checkbox
+                              id={`city-${city}`}
+                              checked={filterCities.includes(city)}
+                              onCheckedChange={(checked) => {
+                                if (checked) {
+                                  setFilterCities([...filterCities, city]);
+                                } else {
+                                  setFilterCities(filterCities.filter(f => f !== city));
+                                }
+                              }}
+                            />
+                            <label
+                              htmlFor={`city-${city}`}
+                              className="text-sm font-normal cursor-pointer"
+                            >
+                              {city}
+                            </label>
                           </div>
-                          <span className="text-sm">{city}</span>
-                        </div>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                        ))}
+                      </div>
+                    </PopoverContent>
+                  </Popover>
                 )}
 
                 {/* Country Filter */}
                 {uniqueCountries.length > 0 && (
-                  <Select>
-                    <SelectTrigger className="w-[160px]">
-                      <SelectValue placeholder={filterCountries.length > 0 ? `Страна (${filterCountries.length})` : "Страна"} />
-                    </SelectTrigger>
-                    <SelectContent className="bg-background max-h-[300px]">
-                      {uniqueCountries.map(country => (
-                        <div
-                          key={country}
-                          className="flex items-center px-2 py-2 cursor-pointer hover:bg-accent"
-                          onClick={() => toggleFilter(country, filterCountries, setFilterCountries)}
-                        >
-                          <div className={`w-4 h-4 mr-2 border rounded ${filterCountries.includes(country) ? 'bg-primary border-primary' : 'border-input'}`}>
-                            {filterCountries.includes(country) && (
-                              <svg className="w-4 h-4 text-primary-foreground" viewBox="0 0 16 16" fill="currentColor">
-                                <path d="M13.5 2.5L6 10l-3.5-3.5L1 8l5 5 9-9z"/>
-                              </svg>
-                            )}
+                  <Popover>
+                    <PopoverTrigger asChild>
+                      <Button variant="outline" size="sm" className="gap-2">
+                        Страна
+                        {filterCountries.length > 0 && (
+                          <Badge variant="secondary" className="px-1 py-0 text-xs">
+                            {filterCountries.length}
+                          </Badge>
+                        )}
+                        <ChevronDown className="h-3 w-3" />
+                      </Button>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-48 p-3 max-h-64 overflow-y-auto" align="start">
+                      <div className="space-y-2">
+                        <h4 className="font-medium text-sm">Страна</h4>
+                        {uniqueCountries.map(country => (
+                          <div key={country} className="flex items-center space-x-2">
+                            <Checkbox
+                              id={`country-${country}`}
+                              checked={filterCountries.includes(country)}
+                              onCheckedChange={(checked) => {
+                                if (checked) {
+                                  setFilterCountries([...filterCountries, country]);
+                                } else {
+                                  setFilterCountries(filterCountries.filter(f => f !== country));
+                                }
+                              }}
+                            />
+                            <label
+                              htmlFor={`country-${country}`}
+                              className="text-sm font-normal cursor-pointer"
+                            >
+                              {country}
+                            </label>
                           </div>
-                          <span className="text-sm">{country}</span>
-                        </div>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                        ))}
+                      </div>
+                    </PopoverContent>
+                  </Popover>
                 )}
 
                 {/* Sort */}
