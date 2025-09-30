@@ -23,6 +23,10 @@ import {
 interface LayoutProps {
   children: React.ReactNode;
   currentPage?: string;
+  adminViewMode?: {
+    studentName: string;
+    onBackToAdmin: () => void;
+  };
 }
 
 const navigationItems = [
@@ -35,7 +39,7 @@ const navigationItems = [
   { id: 'partner', label: 'Стать партнером', icon: Users, href: '/partner' },
 ];
 
-export default function Layout({ children, currentPage = 'profile' }: LayoutProps) {
+export default function Layout({ children, currentPage = 'profile', adminViewMode }: LayoutProps) {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const location = useLocation();
   const { user, loading, signOut } = useAuth();
@@ -49,6 +53,28 @@ export default function Layout({ children, currentPage = 'profile' }: LayoutProp
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-background to-secondary flex flex-col">
+      {/* Admin View Banner */}
+      {adminViewMode && (
+        <div className="bg-accent/20 border-b border-accent/30 py-3 px-4">
+          <div className="max-w-7xl mx-auto flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <Shield className="h-4 w-4 text-accent" />
+              <span className="text-sm font-medium">
+                Вы просматриваете личный кабинет студента: <span className="font-bold">{adminViewMode.studentName}</span>
+              </span>
+            </div>
+            <Button 
+              variant="outline" 
+              size="sm"
+              onClick={adminViewMode.onBackToAdmin}
+              className="border-accent/50 hover:bg-accent/10"
+            >
+              Вернуться в админку
+            </Button>
+          </div>
+        </div>
+      )}
+      
       {/* Header */}
       <header className="bg-card border-b border-border shadow-md">
         <div className="flex items-center justify-between px-4 py-3">
