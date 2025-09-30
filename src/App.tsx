@@ -3,6 +3,7 @@ import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
+import AuthGuard from "./components/AuthGuard";
 import Index from "./pages/Index";
 import Applications from "./pages/Applications";
 import PartnershipApplication from "./pages/PartnershipApplication";
@@ -33,32 +34,30 @@ const App = () => (
       <Sonner />
       <BrowserRouter>
         <Routes>
-          {/* Student Portal */}
-          <Route path="/" element={<Index />} />
-          <Route path="/profile" element={<Profile />} />
-          <Route path="/applications" element={<Applications />} />
-          <Route path="/notifications" element={<Notifications />} />
-          <Route path="/visa" element={<Visa />} />
-          <Route path="/files" element={<UsefulFiles />} />
-          <Route path="/exchange" element={<CurrencyExchange />} />
-          <Route path="/partner" element={<PartnershipApplication />} />
-          
           {/* Authentication */}
           <Route path="/login" element={<Login />} />
           <Route path="/admin/login" element={<AdminLogin />} />
+
+          {/* Student Portal - Protected */}
+          <Route path="/" element={<AuthGuard><Index /></AuthGuard>} />
+          <Route path="/profile" element={<AuthGuard><Profile /></AuthGuard>} />
+          <Route path="/applications" element={<AuthGuard><Applications /></AuthGuard>} />
+          <Route path="/notifications" element={<AuthGuard><Notifications /></AuthGuard>} />
+          <Route path="/visa" element={<AuthGuard><Visa /></AuthGuard>} />
+          <Route path="/files" element={<AuthGuard><UsefulFiles /></AuthGuard>} />
+          <Route path="/exchange" element={<AuthGuard><CurrencyExchange /></AuthGuard>} />
+          <Route path="/partner" element={<AuthGuard><PartnershipApplication /></AuthGuard>} />
+          <Route path="/dormitory" element={<AuthGuard><Dormitory /></AuthGuard>} />
+          <Route path="/transfer" element={<AuthGuard><Transfer /></AuthGuard>} />
           
-          {/* Admin Panel */}
-          <Route path="/admin" element={<AdminDashboard />} />
-          <Route path="/admin/students" element={<AdminStudents />} />
-          <Route path="/admin/universities" element={<Universities />} />
-          <Route path="/admin/applications" element={<AdminApplications />} />
-          <Route path="/admin/visa" element={<VisaManagement />} />
-          <Route path="/admin/files" element={<FilesManagement />} />
-          <Route path="/admin/currency" element={<CurrencyManagement />} />
-          
-          {/* Optional Pages (shown when enabled) */}
-          <Route path="/dormitory" element={<Dormitory />} />
-          <Route path="/transfer" element={<Transfer />} />
+          {/* Admin Panel - Protected */}
+          <Route path="/admin" element={<AuthGuard requiredRole="admin"><AdminDashboard /></AuthGuard>} />
+          <Route path="/admin/students" element={<AuthGuard requiredRole="admin"><AdminStudents /></AuthGuard>} />
+          <Route path="/admin/universities" element={<AuthGuard requiredRole="admin"><Universities /></AuthGuard>} />
+          <Route path="/admin/applications" element={<AuthGuard requiredRole="admin"><AdminApplications /></AuthGuard>} />
+          <Route path="/admin/visa" element={<AuthGuard requiredRole="admin"><VisaManagement /></AuthGuard>} />
+          <Route path="/admin/files" element={<AuthGuard requiredRole="admin"><FilesManagement /></AuthGuard>} />
+          <Route path="/admin/currency" element={<AuthGuard requiredRole="admin"><CurrencyManagement /></AuthGuard>} />
           
           {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
           <Route path="*" element={<NotFound />} />

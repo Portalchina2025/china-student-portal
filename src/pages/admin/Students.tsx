@@ -27,10 +27,18 @@ import {
   Mail,
   Phone,
   MapPin,
+  Plus,
 } from "lucide-react";
 import AdminLayout from "@/components/AdminLayout";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 
 export default function AdminStudents() {
   const { toast } = useToast();
@@ -39,6 +47,19 @@ export default function AdminStudents() {
   const [selectedStudent, setSelectedStudent] = useState<any>(null);
   const [editMode, setEditMode] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [sortBy, setSortBy] = useState<"name" | "date" | "city">("date");
+  const [filterStatus, setFilterStatus] = useState<string>("all");
+  const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
+  const [createLoading, setCreateLoading] = useState(false);
+
+  // Create student form
+  const [newStudent, setNewStudent] = useState({
+    email: "",
+    full_name: "",
+    phone: "",
+    city: "",
+    birth_date: "",
+  });
 
   useEffect(() => {
     fetchStudents();
@@ -112,32 +133,169 @@ export default function AdminStudents() {
     return variants[status as keyof typeof variants] || variants.pending;
   };
 
-  const filteredStudents = students.filter(student =>
-    student.full_name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    student.email?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    student.city?.toLowerCase().includes(searchTerm.toLowerCase())
-  );
+  const filteredStudents = students
+    .filter(student => {
+      const matchesSearch = 
+        student.full_name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        student.email?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        student.city?.toLowerCase().includes(searchTerm.toLowerCase());
+      
+      const matchesStatus = filterStatus === "all" || student.status === filterStatus;
+      
+      return matchesSearch && matchesStatus;
+    })
+    .sort((a, b) => {
+      if (sortBy === "name") {
+        return (a.full_name || "").localeCompare(b.full_name || "");
+      } else if (sortBy === "city") {
+        return (a.city || "").localeCompare(b.city || "");
+      } else {
+        return new Date(b.created_at).getTime() - new Date(a.created_at).getTime();
+      }
+    });
+
+  const handleCreateStudent = async () => {
+    setCreateLoading(true);
+    try {
+      const { data, error } = await supabase.functions.invoke('create-student', {
+        body: newStudent,
+      });
+
+      if (error) throw error;
+
+      toast({
+        title: "Успешно",
+        description: "Студент создан, учетные данные отправлены на email",
+      });
+
+      setIsCreateDialogOpen(false);
+      setNewStudent({
+        email: "",
+        full_name: "",
+        phone: "",
+        city: "",
+        birth_date: "",
+      });
+      fetchStudents();
+    } catch (error: any) {
+      toast({
+        title: "Ошибка",
+        description: error.message,
+        variant: "destructive",
+      });
+    } finally {
+      setCreateLoading(false);
+    }
+  };
 
   return (
     <AdminLayout currentPage="students">
       <div className="space-y-6">
-        <div>
-          <h1 className="text-3xl font-bold text-foreground">Студенты</h1>
-          <p className="text-muted-foreground">Управление профилями абитуриентов</p>
+        <div className="flex items-center justify-between">
+          <div>
+            <h1 className="text-3xl font-bold text-foreground">Студенты</h1>
+            <p className="text-muted-foreground">
+              Управление профилями абитуриентов ({students.length})
+            </p>
+          </div>
+          <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
+            <DialogTrigger asChild>
+              <Button>
+                <Plus className="h-4 w-4 mr-2" />
+                Создать студента
+              </Button>
+            </DialogTrigger>
+            <DialogContent>
+              <DialogHeader>
+                <DialogTitle>Новый студент</DialogTitle>
+              </DialogHeader>
+              <div className="space-y-4">
+                <div>
+                  <Label>Email *</Label>
+                  <Input
+                    type="email"
+                    value={newStudent.email}
+                    onChange={(e) => setNewStudent({ ...newStudent, email: e.target.value })}
+                    required
+                  />
+                </div>
+                <div>
+                  <Label>ФИО *</Label>
+                  <Input
+                    value={newStudent.full_name}
+                    onChange={(e) => setNewStudent({ ...newStudent, full_name: e.target.value })}
+                    required
+                  />
+                </div>
+                <div>
+                  <Label>Телефон</Label>
+                  <Input
+                    value={newStudent.phone}
+                    onChange={(e) => setNewStudent({ ...newStudent, phone: e.target.value })}
+                  />
+                </div>
+                <div>
+                  <Label>Город</Label>
+                  <Input
+                    value={newStudent.city}
+                    onChange={(e) => setNewStudent({ ...newStudent, city: e.target.value })}
+                  />
+                </div>
+                <div>
+                  <Label>Дата рождения</Label>
+                  <Input
+                    type="date"
+                    value={newStudent.birth_date}
+                    onChange={(e) => setNewStudent({ ...newStudent, birth_date: e.target.value })}
+                  />
+                </div>
+                <Button 
+                  onClick={handleCreateStudent} 
+                  className="w-full"
+                  disabled={createLoading || !newStudent.email || !newStudent.full_name}
+                >
+                  {createLoading ? "Создание..." : "Создать и отправить email"}
+                </Button>
+              </div>
+            </DialogContent>
+          </Dialog>
         </div>
 
         <Card>
           <CardHeader>
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between gap-4">
               <CardTitle>Список студентов</CardTitle>
-              <div className="relative">
-                <Search className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
-                <Input
-                  placeholder="Поиск студентов..."
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                  className="pl-10 w-80"
-                />
+              <div className="flex gap-2">
+                <div className="relative">
+                  <Search className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
+                  <Input
+                    placeholder="Поиск студентов..."
+                    value={searchTerm}
+                    onChange={(e) => setSearchTerm(e.target.value)}
+                    className="pl-10 w-80"
+                  />
+                </div>
+                <Select value={filterStatus} onValueChange={setFilterStatus}>
+                  <SelectTrigger className="w-[150px]">
+                    <SelectValue placeholder="Статус" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">Все</SelectItem>
+                    <SelectItem value="active">Активные</SelectItem>
+                    <SelectItem value="pending">Ожидание</SelectItem>
+                    <SelectItem value="completed">Завершено</SelectItem>
+                  </SelectContent>
+                </Select>
+                <Select value={sortBy} onValueChange={(v) => setSortBy(v as any)}>
+                  <SelectTrigger className="w-[150px]">
+                    <SelectValue placeholder="Сортировка" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="date">По дате</SelectItem>
+                    <SelectItem value="name">По имени</SelectItem>
+                    <SelectItem value="city">По городу</SelectItem>
+                  </SelectContent>
+                </Select>
               </div>
             </div>
           </CardHeader>

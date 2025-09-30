@@ -1,7 +1,8 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { useAuth } from "@/hooks/useAuth";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -29,6 +30,13 @@ interface AdminLayoutProps {
 export default function AdminLayout({ children, currentPage }: AdminLayoutProps) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const navigate = useNavigate();
+  const { user, isAdmin, loading, signOut } = useAuth();
+
+  useEffect(() => {
+    if (!loading && (!user || !isAdmin)) {
+      navigate('/admin/login');
+    }
+  }, [user, isAdmin, loading, navigate]);
 
   const navigation = [
     { name: "Панель управления", href: "/admin", icon: LayoutDashboard, key: "dashboard" },
@@ -40,9 +48,8 @@ export default function AdminLayout({ children, currentPage }: AdminLayoutProps)
     { name: "Обмен валюты", href: "/admin/currency", icon: Settings, key: "currency" },
   ];
 
-  const handleLogout = () => {
-    // TODO: Implement Supabase logout
-    navigate("/admin/login");
+  const handleLogout = async () => {
+    await signOut();
   };
 
   return (
@@ -114,7 +121,7 @@ export default function AdminLayout({ children, currentPage }: AdminLayoutProps)
                     </div>
                     <div className="flex-1 text-left">
                       <p className="text-sm font-medium">Админ</p>
-                      <p className="text-xs text-muted-foreground">admin@company.com</p>
+                      <p className="text-xs text-muted-foreground">{user?.email}</p>
                     </div>
                   </div>
                 </Button>

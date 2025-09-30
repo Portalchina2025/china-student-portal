@@ -1,8 +1,9 @@
-import { useState } from "react";
-import { Link, useLocation } from "react-router-dom";
+import { useState, useEffect } from "react";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { useAuth } from "@/hooks/useAuth";
 import { 
   User, 
   FileText, 
@@ -36,6 +37,14 @@ const navigationItems = [
 export default function Layout({ children, currentPage = 'profile' }: LayoutProps) {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const location = useLocation();
+  const { user, loading, signOut } = useAuth();
+  const navigate = useNavigate();
+
+  useEffect(() => {
+    if (!loading && !user) {
+      navigate('/login');
+    }
+  }, [user, loading, navigate]);
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-background to-secondary">
@@ -58,9 +67,9 @@ export default function Layout({ children, currentPage = 'profile' }: LayoutProp
           <div className="flex items-center space-x-2">
             <Button variant="outline" size="sm">
               <User className="h-4 w-4 mr-2" />
-              Иван Петров
+              {user?.email}
             </Button>
-            <Button variant="ghost" size="sm" title="Выйти">
+            <Button variant="ghost" size="sm" title="Выйти" onClick={signOut}>
               <LogOut className="h-4 w-4" />
             </Button>
           </div>

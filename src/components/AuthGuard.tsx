@@ -1,5 +1,6 @@
-import { ReactNode } from "react";
+import { ReactNode, useEffect } from "react";
 import { Navigate } from "react-router-dom";
+import { useAuth } from "@/hooks/useAuth";
 
 interface AuthGuardProps {
   children: ReactNode;
@@ -7,16 +8,22 @@ interface AuthGuardProps {
 }
 
 export default function AuthGuard({ children, requiredRole = "student" }: AuthGuardProps) {
-  // TODO: Implement Supabase auth check
-  const isAuthenticated = false; // Replace with actual auth state
-  const userRole = "student" as "student" | "admin" | null; // Replace with actual user role from Supabase
+  const { user, loading, isAdmin } = useAuth();
 
-  if (!isAuthenticated) {
+  if (loading) {
+    return <div className="flex items-center justify-center min-h-screen">Загрузка...</div>;
+  }
+
+  if (!user) {
     return <Navigate to={requiredRole === "admin" ? "/admin/login" : "/login"} replace />;
   }
 
-  if (requiredRole && userRole && userRole !== requiredRole) {
-    return <Navigate to={userRole === "admin" ? "/admin" : "/"} replace />;
+  if (requiredRole === "admin" && !isAdmin) {
+    return <Navigate to="/" replace />;
+  }
+
+  if (requiredRole === "student" && isAdmin) {
+    return <Navigate to="/admin" replace />;
   }
 
   return <>{children}</>;

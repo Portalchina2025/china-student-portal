@@ -40,6 +40,8 @@ export default function AdminApplications() {
   const { toast } = useToast();
   const [searchTerm, setSearchTerm] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
+  const [universityFilter, setUniversityFilter] = useState("all");
+  const [sortBy, setSortBy] = useState<"date" | "status" | "university">("date");
   const [applications, setApplications] = useState<any[]>([]);
   const [students, setStudents] = useState<any[]>([]);
   const [universities, setUniversities] = useState<any[]>([]);
@@ -139,14 +141,25 @@ export default function AdminApplications() {
     return colors[priority as keyof typeof colors] || colors.medium;
   };
 
-  const filteredApplications = applications.filter(app => {
-    const matchesSearch = 
-      app.student?.full_name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      app.university?.name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      app.program?.toLowerCase().includes(searchTerm.toLowerCase());
-    const matchesStatus = statusFilter === "all" || app.status === statusFilter;
-    return matchesSearch && matchesStatus;
-  });
+  const filteredApplications = applications
+    .filter(app => {
+      const matchesSearch = 
+        app.student?.full_name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        app.university?.name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        app.program?.toLowerCase().includes(searchTerm.toLowerCase());
+      const matchesStatus = statusFilter === "all" || app.status === statusFilter;
+      const matchesUniversity = universityFilter === "all" || app.university_id === universityFilter;
+      return matchesSearch && matchesStatus && matchesUniversity;
+    })
+    .sort((a, b) => {
+      if (sortBy === "date") {
+        return new Date(b.created_at).getTime() - new Date(a.created_at).getTime();
+      } else if (sortBy === "status") {
+        return a.status.localeCompare(b.status);
+      } else {
+        return (a.university?.name || "").localeCompare(b.university?.name || "");
+      }
+    });
 
   return (
     <AdminLayout currentPage="applications">
@@ -223,7 +236,7 @@ export default function AdminApplications() {
 
         <Card>
           <CardContent className="p-4">
-            <div className="flex items-center space-x-4">
+            <div className="flex items-center space-x-2">
               <div className="relative flex-1">
                 <Search className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
                 <Input
@@ -244,6 +257,29 @@ export default function AdminApplications() {
                   <SelectItem value="review">На проверке</SelectItem>
                   <SelectItem value="approved">Одобрено</SelectItem>
                   <SelectItem value="rejected">Отклонено</SelectItem>
+                </SelectContent>
+              </Select>
+              <Select value={universityFilter} onValueChange={setUniversityFilter}>
+                <SelectTrigger className="w-[180px]">
+                  <SelectValue placeholder="Университет" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">Все</SelectItem>
+                  {universities.map((uni) => (
+                    <SelectItem key={uni.id} value={uni.id}>
+                      {uni.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <Select value={sortBy} onValueChange={(v) => setSortBy(v as any)}>
+                <SelectTrigger className="w-[150px]">
+                  <SelectValue placeholder="Сортировка" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="date">По дате</SelectItem>
+                  <SelectItem value="status">По статусу</SelectItem>
+                  <SelectItem value="university">По ВУЗу</SelectItem>
                 </SelectContent>
               </Select>
             </div>
