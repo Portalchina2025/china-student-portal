@@ -14,7 +14,8 @@ import {
   CreditCard,
   Users,
   Menu,
-  X
+  X,
+  LogOut
 } from "lucide-react";
 
 interface LayoutProps {
@@ -58,6 +59,9 @@ export default function Layout({ children, currentPage = 'profile' }: LayoutProp
             <Button variant="outline" size="sm">
               <User className="h-4 w-4 mr-2" />
               Иван Петров
+            </Button>
+            <Button variant="ghost" size="sm" title="Выйти">
+              <LogOut className="h-4 w-4" />
             </Button>
           </div>
         </div>
