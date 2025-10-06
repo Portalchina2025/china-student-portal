@@ -1,7 +1,7 @@
 project_id = "local"
 
-[functions.create-first-admin]
-verify_jwt = true
+# [functions.create-first-admin]
+# verify_jwt = false
 
 [functions.create-student]
 verify_jwt = true
