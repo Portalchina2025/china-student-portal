@@ -1,0 +1,186 @@
+---
+description:
+globs:
+alwaysApply: true
+---
+
+# Универсальные стандарты кода
+
+## Качество кода
+
+### Читаемость превыше всего
+Код пишется один раз, читается множество. Оптимизируй для чтения:
+- Используй описательные имена переменных
+- Разбивай сложную логику на функции
+- Добавляй комментарии для неочевидных решений
+
+### Принцип единственной ответственности
+Каждая функция/класс/модуль делает одну вещь хорошо:
+
+```javascript
+// ✅ ХОРОШО: Одна ответственность
+function calculateDiscount(price, discountPercent) {
+  return price * (1 - discountPercent / 100);
+}
+
+function formatPrice(price) {
+  return `$${price.toFixed(2)}`;
+}
+
+// ❌ ПЛОХО: Множественная ответственность
+function processPrice(price, discount) {
+  const discounted = price * (1 - discount / 100);
+  return `$${discounted.toFixed(2)}`;
+}
+
+## Обработка ошибок
+Всегда предполагай, что что-то может пойти не так:
+typescriptasync function fetchUser(id: string): Promise<User> {
+  try {
+    const response = await api.get(`/users/${id}`);
+    
+    if (!response.ok) {
+      throw new Error(`Failed to fetch user: ${response.status}`);
+    }
+    
+    return response.data;
+  } catch (error) {
+    logger.error('User fetch failed', { id, error });
+    throw new UserFetchError(id, error);
+  }
+}
+
+Соглашения об именовании
+ЭлементСтильПримерПеременныеcamelCaseuserName, isActiveФункцииcamelCasecalculateTotal(), getUserById()КлассыPascalCaseUserService, OrderModelКонстантыUPPER_SNAKE_CASEMAX_RETRIES, API_URLФайлы компонентовPascalCaseUserCard.tsx, Button.tsxФайлы утилитkebab-casedate-utils.ts, api-client.ts
+
+
+Структурные ограничения
+
+Максимум 100 строк на функцию (декомпозируй большие)
+Максимум 300 строк на файл (разделяй на модули)
+Максимум 4 уровня вложенности (используй early return)
+Максимум 5 параметров функции (используй объекты)
+
+
+#### API дизайн (автоматическое применение)
+
+Создайте `.cursor/rules/backend/api-design-auto.mdc`:
+
+```markdown
+---
+description: ""
+globs: "**/api/**, **/routes/**, **/controllers/**"
+alwaysApply: false
+---
+
+# RESTful API Design Standards
+
+## Структура endpoints
+
+### Соглашения об именовании
+- Используй существительные, не глаголы
+- Множественное число для коллекций
+- Kebab-case для составных слов
+
+✅ ПРАВИЛЬНО:
+GET    /api/v1/users
+GET    /api/v1/user-profiles
+POST   /api/v1/password-reset
+❌ НЕПРАВИЛЬНО:
+GET    /api/v1/getUsers
+GET    /api/v1/user_profiles
+POST   /api/v1/resetPassword
+
+
+## HTTP методы и их семантика
+
+| Метод | Назначение | Идемпотентность | Безопасность |
+|-------|------------|-----------------|--------------|
+| GET | Получение данных | ✅ Да | ✅ Да |
+| POST | Создание ресурса | ❌ Нет | ❌ Нет |
+| PUT | Полное обновление | ✅ Да | ❌ Нет |
+| PATCH | Частичное обновление | ❌ Нет | ❌ Нет |
+| DELETE | Удаление ресурса | ✅ Да | ❌ Нет |
+
+## Коды ответов
+
+### Успешные операции (2xx)
+```javascript
+// 200 OK - Успешный GET, PUT
+res.status(200).json({ data: user });
+
+// 201 Created - Успешный POST
+res.status(201).json({ 
+  data: newUser,
+  location: `/api/v1/users/${newUser.id}`
+});
+
+// 204 No Content - Успешный DELETE
+res.status(204).send();
+
+
+Ошибки клиента (4xx)
+javascript// 400 Bad Request - Невалидные данные
+res.status(400).json({
+  error: 'Validation Error',
+  details: validationErrors
+});
+
+// 401 Unauthorized - Требуется аутентификация
+res.status(401).json({
+  error: 'Authentication required'
+});
+
+// 403 Forbidden - Нет прав доступа
+res.status(403).json({
+  error: 'Insufficient permissions'
+});
+
+// 404 Not Found - Ресурс не найден
+res.status(404).json({
+  error: 'Resource not found'
+});
+
+
+Формат ответа
+Используй консистентную структуру:
+typescriptinterface ApiResponse<T> {
+  data?: T;
+  error?: {
+    code: string;
+    message: string;
+    details?: any;
+  };
+  meta?: {
+    page?: number;
+    limit?: number;
+    total?: number;
+    timestamp: string;
+  };
+}
+
+
+Пагинация
+javascript// Запрос: GET /api/v1/users?page=2&limit=20
+
+// Ответ:
+{
+  "data": [...],
+  "meta": {
+    "page": 2,
+    "limit": 20,
+    "total": 145,
+    "totalPages": 8,
+    "hasNext": true,
+    "hasPrev": true
+  }
+}
+
+
+Версионирование
+Включай версию в URL для обратной совместимости:
+
+/api/v1/users - версия 1
+/api/v2/users - версия 2 с breaking changes
+
+Поддерживай старые версии минимум 6 месяцев после релиза новой.

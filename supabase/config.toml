@@ -1,4 +1,4 @@
-project_id = "tiucfvdzbtbfpismolfd"
+project_id = "local"
 
 [functions.create-first-admin]
 verify_jwt = true

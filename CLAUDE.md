@@ -1,0 +1,161 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+# При работе над проектом каждый раз изучай
+- Используй агента senior-frontend-dev для всех задач связанных с фронтендом
+- Все правила в .project/rules
+- В соответствии с правилами обновляй состояние проекта в .project/management
+- А также документацию в docs/
+
+## Project Overview
+China Campus Guide - a student portal application for managing Chinese university applications, visas, dormitory, transfers, and administrative tasks. Built with React, TypeScript, Vite, shadcn/ui, and Supabase (self-hosted).
+
+## Documentation
+
+- **[Supabase Documentation](docs/supabase.md)** - Detailed guide for database migrations, Edge Functions deployment, keys management, and troubleshooting
+- **[Infrastructure Documentation](docs/infra.md)** - Docker container management, environment variables, volumes, networking, and maintenance procedures
+- **[Quick Reference Cheatsheet](docs/CHEATSHEET.md)** - Common commands and operations at a glance
+
+## Development Commands
+
+### Frontend Development
+```bash
+npm run dev              # Start dev server on port 8080
+npm run build            # Production build
+npm run build:dev        # Development build
+npm run lint             # Run ESLint
+npm run preview          # Preview production build
+```
+
+### Supabase (Self-Hosted in Docker)
+
+The project uses a **self-hosted Supabase** instance running in Docker containers (not managed by `supabase start`).
+
+**⚠️ CRITICAL RULE: ALL Supabase CLI database commands MUST:**
+1. Start with `source .env &&` to load environment variables
+2. Include `--db-url "$SUPABASE_DB_URL"` to connect to the Docker instance
+
+**Database Migrations:**
+```bash
+# Apply migrations (ALWAYS use this format)
+source .env && supabase db push --db-url "$SUPABASE_DB_URL"
+
+# Check database connection
+source .env && supabase db dump --db-url "$SUPABASE_DB_URL" --schema public
+
+# Any other db commands - same pattern
+source .env && supabase db <command> --db-url "$SUPABASE_DB_URL"
+```
+
+**Edge Functions Deployment:**
+
+⚠️ **Self-hosted Supabase CANNOT use `supabase functions deploy`**
+
+Functions must be copied to the Docker volume and container restarted:
+```bash
+# Copy functions to Docker volume
+cp -r supabase/functions/create-admin /root/workdir/n8n-installer/supabase/docker/volumes/functions/
+
+# Restart Edge Functions container
+cd /root/workdir/n8n-installer/supabase/docker
+docker compose -p localai restart functions
+```
+
+See [Supabase Documentation](docs/supabase.md#deploying-functions) for details.
+
+**Important:**
+- The `supabase/config.toml` file is for `supabase start` configuration and is NOT used for the existing Docker deployment
+- **NEVER run `supabase db` commands without `source .env &&` and `--db-url "$SUPABASE_DB_URL"`**
+- **ALWAYS use `-p localai` when managing Docker containers** - See [Infrastructure Documentation](docs/infra.md)
+- The `.env` file contains `SUPABASE_DB_URL` with the correct connection string
+
+## Architecture
+
+### Authentication & Authorization
+
+Two distinct user flows with role-based access:
+
+1. **Students** (`/login`) - Access student portal features
+2. **Admins** (`/admin/login`) - Access admin panel with full management capabilities
+
+**AuthGuard Component** ([src/components/AuthGuard.tsx](src/components/AuthGuard.tsx)) handles:
+- Route protection based on authentication state
+- Role-based access control (student vs admin)
+- Automatic redirects to appropriate login pages
+- Cross-role navigation prevention (students → admin panel, admins → student portal)
+
+### Frontend Structure
+
+**Route Organization:**
+- Student routes: Root level (`/`, `/visa`, `/applications`, etc.)
+- Admin routes: Under `/admin` prefix with student management at `/admin/students/:studentId/*`
+
+**Key Patterns:**
+- `useAuth()` hook for authentication state
+- TanStack Query for data fetching and caching
+- shadcn/ui components (customizable, not a monolithic library)
+- Path alias `@/` maps to `src/`
+
+### Backend (Supabase)
+
+**Database:**
+- PostgreSQL with migrations in `supabase/migrations/`
+- Migrations are timestamped SQL files
+- Schema includes: profiles (with role), universities, applications, visas, documents, etc.
+
+**Edge Functions** (`supabase/functions/`):
+- Deno-based serverless functions
+- `create-student`, `create-admin`, `create-first-admin` - user creation with email notifications via Resend
+- All functions require JWT verification (`verify_jwt = true` in config.toml)
+- Use service role key for admin operations
+
+**Required Environment Variables for Edge Functions:**
+- `RESEND_API_KEY` - for sending emails
+- `SUPABASE_URL` - Supabase API URL
+- `SUPABASE_ANON_KEY` - Anonymous key
+- `SUPABASE_SERVICE_ROLE_KEY` - Admin key for privileged operations
+- `SUPABASE_DB_URL` - Database connection string
+
+### Supabase Client Configuration
+
+File: [src/integrations/supabase/client.ts](src/integrations/supabase/client.ts)
+
+Uses environment variables from `.env`:
+- `VITE_SUPABASE_URL` - API endpoint (http://localhost:8000 for local Docker)
+- `VITE_SUPABASE_ANON_KEY` - Public anonymous key
+
+Client configured with:
+- localStorage for auth persistence
+- Auto token refresh
+- TypeScript types from `src/integrations/supabase/types.ts`
+
+### Docker Supabase Setup
+
+**Infrastructure Location**: `/root/workdir/n8n-installer/supabase/docker/`
+**Docker Project**: `localai`
+**Management**: All docker-compose commands MUST use `-p localai`
+
+Containers (running in `localai_default` network):
+- `supabase-kong` - API gateway on port 8000
+- `supabase-db` - PostgreSQL (internal port 5432)
+- `supabase-pooler` - Connection pooler (ports 5432, 6543)
+- `supabase-edge-functions` - Deno Edge Functions runtime
+- `supabase-auth`, `supabase-rest`, `supabase-storage`, etc.
+
+**Edge Functions Volume**: `/root/workdir/n8n-installer/supabase/docker/volumes/functions/` (persists across restarts)
+
+See [Infrastructure Documentation](docs/infra.md) for complete container management guide.
+
+## TypeScript Configuration
+
+- `noImplicitAny: false`, `strictNullChecks: false` - relaxed for rapid development
+- Path alias: `@/*` → `./src/*`
+- Uses SWC for fast compilation
+
+## Common Gotchas
+
+1. **Supabase CLI and Docker:** The CLI doesn't automatically detect existing Docker containers. Always use `--db-url` parameter.
+2. **Client-side env vars:** Vite requires `VITE_` prefix for variables exposed to browser
+3. **Admin route access:** Admins cannot access student routes and vice versa (enforced by AuthGuard)
+4. **Edge Functions deployment:** Functions need secrets configured in Supabase dashboard or via CLI

@@ -1,0 +1,73 @@
+---
+alwaysApply: true
+---
+# Redux Toolkit правила
+
+## Библиотеки
+- Используем `@reduxjs/toolkit` и при необходимости `@reduxjs/toolkit/query`.
+- Не используем `redux-thunk` отдельно — он встроен.
+
+## Структура по FSD
+- Слайсы располагаем в соответствующем слайсе FSD: `layer/segment/model/slice.ts`.
+- Селекторы — в `model/selectors/...` и экспортируются через публичный `index.ts`.
+- Эффекты/санки — в `model/effects` или через RTK Query сервис.
+
+## Store
+- Стор и провайдер живут в `app/providers/store` (или аналогичном месте в `app`).
+- Типы: `RootState` и `AppDispatch` экспортируются из стор-конфига.
+
+## createSlice
+- Начальное состояние типизируйте явно: `interface State { ... }`.
+- Экшены типизируйте: `PayloadAction<T>`.
+- Не мутируйте состояние вручную вне редьюсеров; в редьюсерах иммер допускается.
+
+## Селекторы
+- Селекторы принимают `RootState`, возвращают строгий тип.
+- Композиционные селекторы создавайте через `reselect` при необходимости.
+
+## RTK Query
+- Сервисы располагайте в `shared/api` или в конкретном слайсе, если доменно специфично.
+- Кеш-ключи/теги именуйте по сущности (`'Profile'`, `'Post'`).
+- Разделяйте DTO и доменные типы; делайте маппинг в `transformResponse`.
+
+## Пример стора
+```ts
+// app/providers/store/config.ts
+import { configureStore } from '@reduxjs/toolkit';
+import { profileReducer } from '@entities/profile';
+
+export const store = configureStore({
+  reducer: {
+    profile: profileReducer,
+  },
+});
+
+export type RootState = ReturnType<typeof store.getState>;
+export type AppDispatch = typeof store.dispatch;
+```
+
+## Пример слайса
+```ts
+// entities/profile/model/slice.ts
+import { createSlice, PayloadAction } from '@reduxjs/toolkit';
+
+interface ProfileState { id?: string; name: string }
+const initialState: ProfileState = { name: '' };
+
+const slice = createSlice({
+  name: 'profile',
+  initialState,
+  reducers: {
+    setName(state, action: PayloadAction<string>) {
+      state.name = action.payload;
+    },
+  },
+});
+
+export const { actions: profileActions, reducer: profileReducer } = slice;
+```
+
+## Подключение к React
+- Используйте `Provider` в `app`.
+- Хук `useAppDispatch`/`useAppSelector` создайте в `shared/lib/store` для типобезопасности.
+

@@ -1,0 +1,65 @@
+---
+alwaysApply: true
+---
+# Руководство по структуре фронтенда (FSD, React, TypeScript)
+
+Этот проект использует Feature-Sliced Design (FSD) c React и TypeScript. Соблюдайте слои и публичные API.
+
+## Слои и их ответственность
+- **app**: точка входа приложения, провайдеры, глобальные стили, роутинг
+- **processes**: долгоживущие бизнес-процессы (авторизация, онбординг)
+- **pages**: страницы (композиция `widgets`/`features`)
+- **widgets**: крупные независимые UI-блоки (композиция `features`/`entities`)
+- **features**: пользовательские кейсы (actions + UI)
+- **entities**: бизнес-сущности (модель, UI, данные)
+- **shared**: переиспользуемые утилиты, ui-кит, либы, конфиги
+
+Стандартная структура слайса: `layer/segment/{ui, model, lib, config, api}`. Публичный API слайса — через `layer/segment/index.ts`.
+
+## Правила импортов
+- Импортировать ТОЛЬКО через публичные API слайсов (`index.ts`). Запрещены относительные импорты во внутренности чужих слайсов.
+- Направление зависимостей сверху вниз: `app → processes → pages → widgets → features → entities → shared`.
+- Запрещены циклические зависимости между слайсами.
+
+## Алиасы путей (рекомендуется)
+Используйте алиасы для корней слоёв: `@app`, `@processes`, `@pages`, `@widgets`, `@features`, `@entities`, `@shared`.
+
+Пример импорта через публичный API:
+
+```ts
+import { ProfileCard } from '@entities/profile';
+import { UpdateProfileButton } from '@features/update-profile';
+```
+
+## Публичный API слайса
+В `index.ts` экспортируйте только то, что необходимо снаружи: компоненты, хелперы, селекторы, типы. Не протекайте внутренние детали реализации.
+
+```ts
+// entities/profile/index.ts
+export { ProfileCard } from './ui/ProfileCard';
+export type { Profile } from './model/types';
+export { selectProfileById } from './model/selectors/selectProfileById';
+```
+
+## UI-композиция
+- `pages` собирают `widgets`/`features`/`entities`.
+- `widgets` не знают о страницах.
+- `features` не знают о `widgets` и `pages`.
+- `entities` не знают о `features`.
+
+## Модель и данные
+- Логику состояния хранить на уровне соответствующего слайса (`model/{slice, selectors, effects}`).
+- Общие утилиты — в `shared/lib`.
+
+## Типы и контракты
+- Доменные типы сущностей — в `entities/.../model/types.ts`.
+- Внешние DTO отделяйте от доменных типов и мапьте в адаптерах.
+
+## Тестирование
+- Юнит-тесты рядом с файлами: `*.test.ts(x)`.
+- Тестируйте публичный контракт слайса через его `index.ts`.
+
+## Стайлгайд
+- Без `default export` для улучшения рефакторинга.
+- Короткие пути импортов через алиасы, строго из `index.ts`.
+

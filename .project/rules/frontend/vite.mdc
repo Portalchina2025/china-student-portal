@@ -1,0 +1,138 @@
+---
+alwaysApply: true
+description: Vite как сборщик — конфиг, алиасы, env, интеграции
+---
+# Vite правила для проекта
+
+Проект собирается на Vite. Используйте Vite-конвенции для конфигурации, алиасов, статики и окружения.
+
+## Конфигурация
+- Основной конфиг: [vite.config.ts](mdc:vite.config.ts). Для React используйте `@vitejs/plugin-react-swc`.
+- HTML-энтрипоинт: [index.html](mdc:index.html) в корне. Корневой `div#root` обязателен.
+- TypeScript: [tsconfig.json](mdc:tsconfig.json) — синхронизируйте `compilerOptions.paths` с алиасами Vite.
+
+## Алиасы путей
+- Определяйте алиасы слоёв FSD в `vite.config.ts` и дублируйте в `tsconfig.json`:
+  - `@app`, `@processes`, `@pages`, `@widgets`, `@features`, `@entities`, `@shared`.
+
+## Tailwind и PostCSS
+- Интеграция через [tailwind.config.ts](mdc:tailwind.config.ts) и [postcss.config.cjs](mdc:postcss.config.cjs).
+- Импортируйте `styles.css` в `app` и используйте `@tailwind base; @tailwind components; @tailwind utilities;`.
+
+## Env переменные
+- Используйте префикс `VITE_` для переменных окружения, доступных в клиенте.
+- Файлы окружения: `.env`, `.env.development`, `.env.production`.
+- Доступ в коде: `import.meta.env.VITE_API_URL`.
+
+## Dev Server и Build
+- Локальный запуск: `vite` или `vite dev`. Порт задавайте через `server.port`.
+- Проксируйте API в `server.proxy` (например, `/api`).
+- Билд: `vite build`. Проверяйте `build.target` и разбиение чанков в `build.rollupOptions`.
+
+## Ассеты и публичные файлы
+- Файлы из `public/` доступны по корню (`/favicon.svg`). Не импортируйте их через бандлер.
+- Импорт ассетов из `src` (SVG, изображения) выполняйте как модули; для SVG-иконок используйте SVGR или инлайн.
+
+## Импорт CSS и HMR
+- Глобальные стили импортируйте в `app` (например, `@app/providers`), модульные — рядом с компонентами.
+- HMR включён по умолчанию, избегайте сайд-эффектов на уровне модулей для корректного HMR.
+
+## Минимальный пример `vite.config.ts`
+```ts
+import { defineConfig } from 'vite';
+import react from '@vitejs/plugin-react-swc';
+import path from 'node:path';
+
+export default defineConfig({
+  plugins: [react()],
+  resolve: {
+    alias: {
+      '@app': path.resolve(__dirname, 'src/app'),
+      '@processes': path.resolve(__dirname, 'src/processes'),
+      '@pages': path.resolve(__dirname, 'src/pages'),
+      '@widgets': path.resolve(__dirname, 'src/widgets'),
+      '@features': path.resolve(__dirname, 'src/features'),
+      '@entities': path.resolve(__dirname, 'src/entities'),
+      '@shared': path.resolve(__dirname, 'src/shared'),
+    },
+  },
+  server: {
+    port: 5173,
+    open: true,
+    proxy: {
+      // '/api': 'http://localhost:3000'
+    },
+  },
+});
+```
+
+## Разделение конфигов на dev и prod
+Рекомендуется поддерживать раздельные конфиги для разработки и продакшена с явным управлением sourcemap.
+
+### Файлы конфигурации
+- [vite.config.dev.ts](mdc:vite.config.dev.ts) — development: быстрый HMR, включённый sourcemap
+- [vite.config.prod.ts](mdc:vite.config.prod.ts) — production: оптимизации, sourcemap выключен
+
+### Пример `vite.config.dev.ts`
+```ts
+import { defineConfig } from 'vite';
+import react from '@vitejs/plugin-react-swc';
+import path from 'node:path';
+
+export default defineConfig({
+  plugins: [react()],
+  resolve: {
+    alias: {
+      '@app': path.resolve(__dirname, 'src/app'),
+      '@processes': path.resolve(__dirname, 'src/processes'),
+      '@pages': path.resolve(__dirname, 'src/pages'),
+      '@widgets': path.resolve(__dirname, 'src/widgets'),
+      '@features': path.resolve(__dirname, 'src/features'),
+      '@entities': path.resolve(__dirname, 'src/entities'),
+      '@shared': path.resolve(__dirname, 'src/shared'),
+    },
+  },
+  server: { port: 5173, open: true },
+  build: { sourcemap: true },
+});
+```
+
+### Пример `vite.config.prod.ts` (sourcemap выключен)
+```ts
+import { defineConfig } from 'vite';
+import react from '@vitejs/plugin-react-swc';
+import path from 'node:path';
+
+export default defineConfig({
+  plugins: [react()],
+  resolve: {
+    alias: {
+      '@app': path.resolve(__dirname, 'src/app'),
+      '@processes': path.resolve(__dirname, 'src/processes'),
+      '@pages': path.resolve(__dirname, 'src/pages'),
+      '@widgets': path.resolve(__dirname, 'src/widgets'),
+      '@features': path.resolve(__dirname, 'src/features'),
+      '@entities': path.resolve(__dirname, 'src/entities'),
+      '@shared': path.resolve(__dirname, 'src/shared'),
+    },
+  },
+  build: {
+    sourcemap: false,
+    target: 'es2018',
+    cssMinify: true,
+  },
+});
+```
+
+### Рекомендуемые npm-скрипты
+```json
+{
+  "scripts": {
+    "dev": "vite --config vite.config.dev.ts",
+    "build": "vite build --config vite.config.prod.ts",
+    "preview": "vite preview"
+  }
+}
+```
+
+

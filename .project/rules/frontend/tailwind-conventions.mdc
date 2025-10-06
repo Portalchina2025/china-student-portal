@@ -1,0 +1,41 @@
+---
+globs: *.tsx,*.ts,*.css
+description: Tailwind CSS конвенции — классы, theme-токены, @apply, слои
+---
+# Tailwind CSS правила
+
+## Конфигурация
+- Все дизайн-токены описывайте в `tailwind.config.{js,ts}`: цвета, spacing, радиусы, шрифты.
+- Не используйте произвольные hex в JSX; применяйте токены из темы.
+
+## Использование классов
+- В JSX группируйте классы по блокам: layout → spacing → color → typography → effects.
+- Избегайте длинных строк: выносите повторяемые наборы в `@apply` внутри `shared/ui/styles.css` или локальные модули.
+
+## @apply и слои
+- Определяйте композиции через `@layer components` и `@apply`.
+- Базовые ресеты и переменные — в `@layer base`.
+
+## Темизация
+- Если есть темы, используйте data-атрибут на корне (`data-theme="dark"`) и переключайте через CSS-слои.
+
+## Пример
+```css
+/* shared/ui/styles.css */
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer components {
+  .btn-primary { @apply inline-flex items-center justify-center px-4 py-2 rounded-md bg-blue-600 text-white hover:bg-blue-700 disabled:opacity-50; }
+}
+```
+
+```tsx
+// shared/ui/Button.tsx
+type Props = { children: React.ReactNode };
+export function Button({ children }: Props) {
+  return <button className="btn-primary">{children}</button>;
+}
+```
+

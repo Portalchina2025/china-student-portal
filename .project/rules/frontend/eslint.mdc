@@ -1,0 +1,111 @@
+---
+globs: *.ts,*.tsx
+description: ESLint — умеренно строгий конфиг для React/TS/FSD, без блокирующих правил
+---
+# ESLint правила
+
+Цель — ловить ошибки и несоответствия стилю. Используйте совместно с Prettier.
+ВАЖНО: всегда добавлять eslint файл если его нету.
+
+## Рекомендуемые пакеты
+- `eslint`
+- `@typescript-eslint/parser` и `@typescript-eslint/eslint-plugin`
+- `eslint-plugin-react` и `eslint-plugin-react-hooks`
+- `eslint-plugin-import`
+- `eslint-plugin-simple-import-sort`
+- `eslint-config-prettier` (отключает конфликтующие с Prettier правила)
+
+## Базовый пример конфига (`eslint.config.js` или `.eslintrc.cjs`)
+```js
+// eslint.config.js
+import js from '@eslint/js';
+import tseslint from 'typescript-eslint';
+import react from 'eslint-plugin-react';
+import reactHooks from 'eslint-plugin-react-hooks';
+import importPlugin from 'eslint-plugin-import';
+import simpleImportSort from 'eslint-plugin-simple-import-sort';
+
+export default [
+  js.configs.recommended,
+  ...tseslint.configs.recommended,
+  {
+    files: ['**/*.{ts,tsx}'],
+    languageOptions: {
+      parser: tseslint.parser,
+      parserOptions: { project: false, ecmaFeatures: { jsx: true } },
+    },
+    plugins: {
+      react,
+      'react-hooks': reactHooks,
+      import: importPlugin,
+      'simple-import-sort': simpleImportSort,
+    },
+    settings: {
+      react: { version: 'detect' },
+      'import/resolver': { typescript: true, node: true },
+    },
+    rules: {
+      // React
+      'react/jsx-uses-react': 'off',
+      'react/react-in-jsx-scope': 'off',
+      'react/self-closing-comp': 'warn',
+
+      // Hooks
+      'react-hooks/rules-of-hooks': 'error',
+      'react-hooks/exhaustive-deps': 'warn',
+
+      // TypeScript
+      '@typescript-eslint/explicit-module-boundary-types': 'off',
+      '@typescript-eslint/no-explicit-any': 'warn',
+      '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_', varsIgnorePattern: '^_' }],
+
+      // Imports
+      'import/order': 'off',
+      'simple-import-sort/imports': [
+        'warn',
+        {
+          groups: [
+            // 1. Встроенные Node.js модули
+            ['^node:'],
+            // 2. Внешние пакеты
+            ['^react', '^@?\\w'],
+            // 3. Алиасы (например @app, @shared)
+            ['^@app', '^@shared', '^@entities', '^@features', '^@pages', '^@widgets', '^@processes'],
+            // 4. Относительные импорты
+            ['^\\.', '^\\.\\./', '^\\.\\./\\.\\./'],
+            // 5. Стили
+            ['^.+\\.s?css$'],
+          ],
+        },
+      ],
+      'simple-import-sort/imports': 'warn',
+      'simple-import-sort/exports': 'warn',
+      'import/newline-after-import': 'warn',
+
+      // General
+      'no-console': ['warn', { allow: ['warn', 'error'] }],
+      'no-debugger': 'warn',
+      'no-empty': ['warn', { allowEmptyCatch: true }],
+      'prefer-const': 'warn',
+      eqeqeq: ['warn', 'smart'],
+      curly: ['warn', 'multi-line'],
+    },
+  },
+];
+```
+
+## Рекомендации
+- Добавьте скрипты: `lint` и `lint:fix`.
+- Соотвествовать стилю eslint
+- Поддерживайте согласованность с FSD: проверяйте импорты только через публичные API (опционально отдельным плагином/правилом).
+
+## Пример package.json скриптов
+```json
+{
+  "scripts": {
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix"
+  }
+}
+```
+
