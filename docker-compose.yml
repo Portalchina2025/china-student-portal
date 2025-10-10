@@ -1,0 +1,33 @@
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: dev
+    container_name: china-campus-guide
+    ports:
+      - "8080:8080"
+    volumes:
+      # Монтируем код для hot reload
+      - ./src:/app/src
+      - ./public:/app/public
+      - ./index.html:/app/index.html
+      - ./vite.config.ts:/app/vite.config.ts
+      - ./tsconfig.json:/app/tsconfig.json
+      - ./tsconfig.app.json:/app/tsconfig.app.json
+      - ./tailwind.config.ts:/app/tailwind.config.ts
+      - ./postcss.config.js:/app/postcss.config.js
+      # Исключаем node_modules из volume для производительности
+      - /app/node_modules
+    environment:
+      # Используем Supabase через HTTPS (для браузера)
+      - VITE_SUPABASE_URL=${VITE_SUPABASE_URL:-https://supabase.app-dev.portalchina.ru}
+      - VITE_SUPABASE_ANON_KEY=${VITE_SUPABASE_ANON_KEY}
+    networks:
+      - localai_default
+    restart: unless-stopped
+
+# Подключаемся к существующей сети Supabase
+networks:
+  localai_default:
+    external: true

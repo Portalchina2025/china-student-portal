@@ -3,19 +3,48 @@
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
 # При работе над проектом каждый раз изучай
-- Используй агента senior-frontend-dev для всех задач связанных с фронтендом
-- Все правила в .project/rules
-- В соответствии с правилами обновляй состояние проекта в .project/management
-- А также документацию в docs/
+- **Используй специализированных агентов:**
+  - `senior-frontend-dev` - для всех задач связанных с фронтендом
+  - `project-manager` - для управления проектом, планирования, обновления документации
+- **Все правила в `.project/rules/`** - изучай перед началом работы
+- **В соответствии с правилами обновляй состояние проекта в `.project/management/`**
+- **А также документацию в `docs/`**
+
+## Project Management
+
+### Management Documentation Structure
+
+All project management documentation is stored in `.project/management/`:
+
+- **[01-PROJECT-STATE.md](.project/management/01-PROJECT-STATE.md)** - Current project state, implemented features, metrics
+- **[02-BACKLOG.md](.project/management/02-BACKLOG.md)** - Full task backlog with priorities, estimates, and dependencies
+- **[03-FUTURE-SPRINTS.md](.project/management/03-FUTURE-SPRINTS.md)** - Sprint planning for future iterations
+- **[04-CURRENT_SPRINT.md](.project/management/04-CURRENT_SPRINT.md)** - Current sprint tasks and progress
+- **[05-DECISIONS.md](.project/management/05-DECISIONS.md)** - Architectural and technical decisions log
+- **[05-PROBLEMS.md](.project/management/05-PROBLEMS.md)** - Known issues and blockers
+
+### Management Rules
+
+All management rules are in `.project/rules/management/`:
+
+- **state-keeper-always.mdc** - Rules for maintaining project state documentation
+- **task-manager-always.mdc** - Task management protocols and workflow
+- **workflow-enforcer-always.mdc** - Git workflow, commit conventions, deployment rules
+
+**IMPORTANT:** Always read and follow these rules when working on the project.
 
 ## Project Overview
 China Campus Guide - a student portal application for managing Chinese university applications, visas, dormitory, transfers, and administrative tasks. Built with React, TypeScript, Vite, shadcn/ui, and Supabase (self-hosted).
 
 ## Documentation
 
+### Technical Documentation
 - **[Supabase Documentation](docs/supabase.md)** - Detailed guide for database migrations, Edge Functions deployment, keys management, and troubleshooting
 - **[Infrastructure Documentation](docs/infra.md)** - Docker container management, environment variables, volumes, networking, and maintenance procedures
 - **[Quick Reference Cheatsheet](docs/CHEATSHEET.md)** - Common commands and operations at a glance
+
+### Project Requirements
+- **[Business Requirements](docs/project-requirements/business-task.md)** - Complete business requirements and functional specifications
 
 ## Development Commands
 

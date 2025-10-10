@@ -13,6 +13,14 @@ interface CreateAdminRequest {
   full_name: string;
 }
 
+// Validate required environment variables on startup
+const requiredEnvVars = ["SUPABASE_URL", "SUPABASE_SERVICE_ROLE_KEY", "RESEND_API_KEY", "APP_URL", "EMAIL_FROM"];
+for (const envVar of requiredEnvVars) {
+  if (!Deno.env.get(envVar)) {
+    throw new Error(`Missing required environment variable: ${envVar}`);
+  }
+}
+
 const handler = async (req: Request): Promise<Response> => {
   if (req.method === "OPTIONS") {
     return new Response(null, { headers: corsHeaders });
@@ -20,11 +28,11 @@ const handler = async (req: Request): Promise<Response> => {
 
   try {
     const supabaseAdmin = createClient(
-      Deno.env.get("SUPABASE_URL") ?? "",
-      Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? ""
+      Deno.env.get("SUPABASE_URL")!,
+      Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!
     );
 
-    const resend = new Resend(Deno.env.get("RESEND_API_KEY") as string);
+    const resend = new Resend(Deno.env.get("RESEND_API_KEY")!);
 
     // Get the current user to verify they're an admin
     const authHeader = req.headers.get("Authorization");
@@ -83,7 +91,7 @@ const handler = async (req: Request): Promise<Response> => {
 
     // Send email with credentials
     const { error: emailError } = await resend.emails.send({
-      from: "China Portal <no-reply@id4.systems>",
+      from: Deno.env.get("EMAIL_FROM")!,
       to: [email],
       subject: "Доступ к админ-панели China Portal",
       html: `
@@ -94,7 +102,7 @@ const handler = async (req: Request): Promise<Response> => {
           <li><strong>Email:</strong> ${email}</li>
           <li><strong>Пароль:</strong> ${password}</li>
         </ul>
-        <p>Войдите в админ-панель по адресу: <a href="${Deno.env.get("SUPABASE_URL")?.replace('.supabase.co', '.lovable.app') || 'https://your-app.lovable.app'}/admin/login">${Deno.env.get("SUPABASE_URL")?.replace('.supabase.co', '.lovable.app') || 'https://your-app.lovable.app'}/admin/login</a></p>
+        <p>Войдите в админ-панель по адресу: <a href="${Deno.env.get("APP_URL")!}/admin/login">${Deno.env.get("APP_URL")!}/admin/login</a></p>
         <p><strong>Важно:</strong> После первого входа рекомендуем сменить пароль в настройках профиля.</p>
         <p>С уважением,<br>Команда China Portal</p>
       `,

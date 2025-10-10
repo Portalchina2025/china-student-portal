@@ -5,6 +5,8 @@ alwaysApply: true
 ---
 
 # Task Management Protocol
+Always use UTF-8 encoding for russian text.
+
 
 ## При начале каждой сессии работы
 Ты ОБЯЗАН выполнить следующий чеклист инициализации:

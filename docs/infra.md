@@ -38,6 +38,7 @@ docker ps --filter "label=com.docker.compose.project=localai"
 ```
 
 This includes:
+- **China Campus Guide** - Frontend application (Vite dev server)
 - Supabase services (kong, db, auth, functions, etc.)
 - PostgreSQL database
 - Grafana, Prometheus, Caddy
@@ -455,4 +456,448 @@ docker exec -it supabase-edge-functions sh
 
 # Verify environment variable
 docker exec supabase-edge-functions env | grep VAR_NAME
+```
+
+---
+
+## China Campus Guide Application
+
+### Overview
+
+China Campus Guide is deployed as a Docker container running Vite dev server with hot module replacement (HMR). The application is exposed via Caddy reverse proxy with automatic HTTPS from Let's Encrypt.
+
+**Access URL**: https://app-dev.portalchina.ru
+
+### Architecture
+
+```
+Browser (HTTPS)
+    ↓
+Caddy (SSL termination, reverse proxy)
+    ↓
+china-campus-guide:8080 (Vite dev server)
+    ↓
+supabase-kong:8000 (via Docker network)
+```
+
+### Docker Configuration
+
+**Location**: `/root/workdir/china-campus-guide/`
+
+**Files**:
+- `Dockerfile` - Multi-stage build with dependency caching
+- `docker-compose.yml` - Service orchestration
+- `.dockerignore` - Build optimization
+- `vite.config.ts` - Vite dev server configuration for proxy
+
+**Container Name**: `china-campus-guide`
+
+**Network**: `localai_default` (shared with Supabase)
+
+### Dockerfile Structure
+
+Multi-stage build for optimal performance:
+
+```dockerfile
+# Stage 1: Dependencies (cached separately from code)
+FROM node:20-alpine AS deps
+WORKDIR /app
+COPY package.json package-lock.json ./
+RUN npm ci
+
+# Stage 2: Development
+FROM node:20-alpine AS dev
+WORKDIR /app
+COPY --from=deps /app/node_modules ./node_modules
+COPY . .
+EXPOSE 8080
+CMD ["npm", "run", "dev"]
+```
+
+**Key features**:
+- Dependencies cached in separate layer (rebuild only when package.json changes)
+- Node 20 Alpine (minimal base image ~120MB)
+- Code copied after dependencies (changes don't trigger full rebuild)
+
+### docker-compose.yml
+
+```yaml
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: dev
+    container_name: china-campus-guide
+    ports:
+      - "8080:8080"
+    volumes:
+      # Hot reload - code changes apply immediately
+      - ./src:/app/src
+      - ./public:/app/public
+      - ./index.html:/app/index.html
+      - ./vite.config.ts:/app/vite.config.ts
+      - ./tsconfig.json:/app/tsconfig.json
+      - ./tsconfig.app.json:/app/tsconfig.app.json
+      - ./tailwind.config.ts:/app/tailwind.config.ts
+      - ./postcss.config.js:/app/postcss.config.js
+      # Exclude node_modules from volume for performance
+      - /app/node_modules
+    environment:
+      # HTTPS URL for browser (avoid Mixed Content warnings)
+      - VITE_SUPABASE_URL=${VITE_SUPABASE_URL:-https://supabase.app-dev.portalchina.ru}
+      - VITE_SUPABASE_ANON_KEY=${VITE_SUPABASE_ANON_KEY}
+    networks:
+      - localai_default
+    restart: unless-stopped
+
+networks:
+  localai_default:
+    external: true
+```
+
+**Important notes**:
+- Volume mapping enables hot reload without container restart
+- `node_modules` excluded from volume for performance
+- Environment variables use HTTPS URLs (browser security requirement)
+- Connected to `localai_default` network to access Supabase services
+
+### Vite Configuration
+
+File: `vite.config.ts`
+
+```typescript
+export default defineConfig(({ mode }) => ({
+  server: {
+    host: "::",
+    port: 8080,
+    strictPort: true,
+    origin: 'https://app-dev.portalchina.ru',
+    hmr: {
+      host: 'app-dev.portalchina.ru',
+      clientPort: 443,
+      protocol: 'wss',
+    },
+  },
+  // ...
+}));
+```
+
+**Key settings**:
+- `origin` - Tells Vite the public URL (for asset loading)
+- `hmr.protocol: 'wss'` - WebSocket Secure for HMR over HTTPS
+- `hmr.clientPort: 443` - HMR connects through Caddy on port 443
+- `hmr.host` - Public domain for WebSocket connection
+
+### Caddy Configuration
+
+File: `/root/workdir/n8n-installer/Caddyfile`
+
+```caddyfile
+# China Campus Guide Application
+{$APP_HOSTNAME} {
+    reverse_proxy china-campus-guide:8080 {
+        # Support WebSocket for Vite HMR
+        header_up Upgrade {http.request.header.Upgrade}
+        header_up Connection {http.request.header.Connection}
+    }
+}
+```
+
+**Environment variable** in `/root/workdir/n8n-installer/.env`:
+```bash
+APP_HOSTNAME=app-dev.portalchina.ru
+```
+
+**Environment variable** in `/root/workdir/n8n-installer/docker-compose.yml`:
+```yaml
+caddy:
+  environment:
+    - APP_HOSTNAME=${APP_HOSTNAME}
+    # ... other variables
+```
+
+**Features**:
+- Automatic HTTPS with Let's Encrypt
+- WebSocket support for Vite HMR
+- Proper header forwarding for upgrades
+
+### Common Operations
+
+#### Start Application
+
+```bash
+# From project root
+cd /root/workdir/china-campus-guide
+docker compose up -d
+```
+
+#### Stop Application
+
+```bash
+docker compose down
+```
+
+#### Restart Application
+
+```bash
+# Quick restart (configuration unchanged)
+docker compose restart app
+
+# Full recreate (after dependency changes)
+docker compose up -d --build
+```
+
+#### View Logs
+
+```bash
+# Real-time logs
+docker logs -f china-campus-guide
+
+# Last 50 lines
+docker logs --tail 50 china-campus-guide
+
+# Via docker-compose
+docker compose logs -f app
+```
+
+#### Update Code (Hot Reload)
+
+Code changes in mounted directories apply automatically:
+- `src/` - Application source code
+- `public/` - Static assets
+- Configuration files (vite.config.ts, tailwind.config.ts, etc.)
+
+**No restart needed!** Vite HMR updates browser automatically.
+
+#### Update Dependencies
+
+When `package.json` changes:
+
+```bash
+# Rebuild image with new dependencies
+docker compose up -d --build
+
+# Or force recreate
+docker compose up -d --force-recreate app
+```
+
+#### Access Container Shell
+
+```bash
+docker exec -it china-campus-guide sh
+
+# Inside container
+npm --version
+node --version
+ls -la /app
+```
+
+#### Check Environment Variables
+
+```bash
+docker exec china-campus-guide env | grep VITE
+```
+
+### Environment Variables
+
+Application uses `VITE_` prefixed variables (injected at runtime by Vite):
+
+**Project `.env`** (`/root/workdir/china-campus-guide/.env`):
+```bash
+# For browser - must be HTTPS to avoid Mixed Content
+VITE_SUPABASE_URL=https://supabase.app-dev.portalchina.ru
+VITE_SUPABASE_ANON_KEY=eyJhbGc...
+
+# For migrations - direct DB connection (host only)
+SUPABASE_DB_URL=postgresql://postgres.1000:password@localhost:6543/postgres
+PGSSLMODE=disable
+```
+
+**Important**:
+- Browser uses HTTPS URL through Caddy
+- Docker services communicate internally via HTTP (secure within network)
+- VITE_ variables are embedded in browser bundle at build time
+
+### SSL/TLS Configuration
+
+**Certificate**: Automatically issued by Let's Encrypt via Caddy
+**Renewal**: Automatic (Caddy handles it)
+**Valid for**: 90 days (auto-renewed at ~60 days)
+
+**Certificate chain**:
+```
+ISRG Root X1 (Root CA)
+  └─ E8 (Intermediate CA)
+      └─ app-dev.portalchina.ru (End-entity certificate)
+```
+
+**View certificate**:
+```bash
+curl -vI https://app-dev.portalchina.ru 2>&1 | grep -i "certificate\|issuer"
+```
+
+### Troubleshooting
+
+#### Application not accessible
+
+```bash
+# Check container status
+docker ps | grep china-campus-guide
+
+# Check logs for errors
+docker logs china-campus-guide --tail 50
+
+# Check Caddy logs
+docker logs caddy --tail 50
+
+# Verify network connectivity
+docker exec caddy wget -qO- http://china-campus-guide:8080/
+```
+
+#### Hot reload not working
+
+```bash
+# Restart container to reload Vite config
+docker restart china-campus-guide
+
+# Check Vite HMR WebSocket connection in browser console
+# Should see: [vite] connected.
+
+# Verify volume mounts
+docker inspect china-campus-guide --format '{{json .Mounts}}' | jq
+```
+
+#### Mixed Content warnings
+
+Ensure all URLs use HTTPS in browser:
+```bash
+# Check VITE_SUPABASE_URL
+docker exec china-campus-guide env | grep VITE_SUPABASE_URL
+
+# Should be: https://supabase.app-dev.portalchina.ru
+# NOT: http://localhost:8000
+```
+
+If wrong, update `docker-compose.yml` environment and recreate:
+```bash
+docker compose up -d --force-recreate app
+```
+
+#### SSL certificate errors
+
+```bash
+# Check Caddy logs for Let's Encrypt errors
+docker logs caddy | grep -i "acme\|certificate\|error"
+
+# Verify domain resolves correctly
+dig app-dev.portalchina.ru
+
+# Test HTTPS
+curl -vI https://app-dev.portalchina.ru
+```
+
+#### Build failures
+
+```bash
+# Check Docker build logs
+docker compose build app
+
+# Clear cache and rebuild
+docker compose build --no-cache app
+
+# Check .dockerignore isn't excluding required files
+cat .dockerignore
+```
+
+### Performance Optimization
+
+**Build performance**:
+- Dependencies cached in separate Docker layer
+- Only rebuilds when `package.json` changes
+- Source code changes don't trigger dependency reinstall
+
+**Runtime performance**:
+- `node_modules` excluded from volume (native filesystem performance)
+- Hot reload only for source files
+- Vite's fast HMR over WebSocket
+
+**Network performance**:
+- Containers communicate via internal Docker network (no external routing)
+- Caddy caches static assets
+- HTTP/2 enabled by default
+
+### Backup and Recovery
+
+**Code**: Version controlled in Git
+**Dependencies**: Defined in `package.json` (reproducible)
+**Configuration**: All files in repository
+
+**Recovery process**:
+```bash
+cd /root/workdir/china-campus-guide
+git pull
+docker compose up -d --build
+```
+
+No data to backup - stateless application (all data in Supabase).
+
+### Monitoring
+
+**Health check**:
+```bash
+# Application responds
+curl -I https://app-dev.portalchina.ru
+
+# Container running
+docker ps | grep china-campus-guide
+
+# Resource usage
+docker stats china-campus-guide --no-stream
+```
+
+**Logs**:
+```bash
+# Application logs (Vite output)
+docker logs -f china-campus-guide
+
+# Caddy access logs
+docker logs -f caddy | grep app-dev.portalchina.ru
+```
+
+### Security
+
+**Browser to Caddy**: HTTPS with Let's Encrypt certificate
+**Caddy to Container**: HTTP over internal Docker network (isolated)
+**Container to Supabase**: HTTP over internal Docker network (isolated)
+**Supabase API**: JWT-based authentication, Row Level Security (RLS)
+
+**No direct database access** from browser - all queries go through Supabase API with RLS policies.
+
+### Quick Reference
+
+```bash
+# Start
+docker compose up -d
+
+# Stop
+docker compose down
+
+# Restart (quick)
+docker compose restart app
+
+# Rebuild (after package.json change)
+docker compose up -d --build
+
+# Logs
+docker logs -f china-campus-guide
+
+# Shell access
+docker exec -it china-campus-guide sh
+
+# Check env
+docker exec china-campus-guide env | grep VITE
+
+# Force recreate
+docker compose up -d --force-recreate app
 ```

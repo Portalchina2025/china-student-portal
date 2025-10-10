@@ -5,6 +5,8 @@ alwaysApply: true
 ---
 
 # Development Workflow Enforcement
+Always use UTF-8 encoding for russian text.
+
 
 ## Git Workflow
 

@@ -8,6 +8,13 @@ export default defineConfig(({ mode }) => ({
   server: {
     host: "::",
     port: 8080,
+    strictPort: true,
+    origin: 'https://app-dev.portalchina.ru',
+    hmr: {
+      host: 'app-dev.portalchina.ru',
+      clientPort: 443,
+      protocol: 'wss',
+    },
   },
   plugins: [react(), mode === "development" && componentTagger()].filter(Boolean),
   resolve: {
