@@ -14,6 +14,10 @@ Always use UTF-8 encoding for russian text.
 
 These rules override general best practices. Before providing any solution, review these files if they exist and ensure full compliance.
 
+
+Also we use Docker for development.
+docs/infra.md - read it before start working.
+
 **Core Responsibilities**:
 
 1. **Architecture & Implementation**:

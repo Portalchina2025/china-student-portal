@@ -460,6 +460,200 @@ docker exec supabase-edge-functions env | grep VAR_NAME
 
 ---
 
+## Supabase Storage Configuration
+
+### Overview
+
+Supabase Storage container uses **S3 backend** (Timeweb.cloud) instead of local filesystem for file storage.
+
+**Critical info:**
+- **Storage backend**: S3 (not local filesystem)
+- **S3 Provider**: Timeweb.cloud
+- **Bucket**: `68aeef5d-china-students-portal-dev`
+- **Container**: `supabase-storage`
+- **Configured**: 2025-10-11 (TASK-007)
+
+### Environment Variables for Storage
+
+Location: `/root/workdir/n8n-installer/supabase/docker/.env`
+
+```bash
+# S3 Backend Configuration
+S3_PROTOCOL=https
+S3_ENDPOINT=s3.twcstorage.ru
+S3_REGION=ru-1
+S3_BUCKET=68aeef5d-china-students-portal-dev
+S3_ACCESS_KEY_ID=2CGEO25MLUUSM64FS95D
+S3_SECRET_ACCESS_KEY=uh1QHNnTaTzH384dDEJNFByNl209yr4Na0qnOFQk
+```
+
+### Docker Compose Configuration
+
+In `docker-compose.yml`, the `storage` service environment:
+
+```yaml
+storage:
+  image: supabase/storage-api:v1.5.1
+  environment:
+    STORAGE_BACKEND: s3              # ← CRITICAL: s3 mode (not file)
+    TENANT_ID: stub                  # Always "stub" for self-hosted
+    REGION: ${S3_REGION}
+    GLOBAL_S3_BUCKET: ${S3_BUCKET}
+    GLOBAL_S3_PROTOCOL: ${S3_PROTOCOL}
+    GLOBAL_S3_ENDPOINT: ${S3_ENDPOINT}
+    AWS_ACCESS_KEY_ID: ${S3_ACCESS_KEY_ID}
+    AWS_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY}
+    FILE_SIZE_LIMIT: 52428800        # 50MB
+    # ... other settings
+```
+
+**Important:** `STORAGE_BACKEND: s3` is the key setting that enables S3 mode.
+
+### Storage Structure in S3
+
+```
+s3://68aeef5d-china-students-portal-dev/
+└── stub/                           # TENANT_ID prefix
+    ├── documents/                  # Private bucket (student documents)
+    │   └── {user_id}/              # Per-user folders
+    │       └── {timestamp}_{filename}
+    └── useful-files/               # Public bucket (shared files)
+        ├── guides/                 # Categories
+        ├── forms/
+        ├── presentations/
+        └── other/
+```
+
+### Restarting Storage Container
+
+After changing S3 credentials or configuration:
+
+```bash
+cd /root/workdir/n8n-installer/supabase/docker
+
+# Restart storage
+docker compose -p localai restart storage
+
+# Verify S3 mode is active
+docker logs supabase-storage | grep -i "Storage backend"
+# Should show: "Storage backend: s3"
+
+# Check S3 environment variables
+docker exec supabase-storage env | grep -E 'S3|STORAGE'
+```
+
+### Verifying S3 Connection
+
+```bash
+# Check storage container logs for errors
+docker logs supabase-storage --tail 50
+
+# Look for:
+# ✅ "Storage backend: s3"
+# ✅ "Connected to S3 endpoint"
+# ❌ "S3 connection error"
+# ❌ "Failed to connect to S3"
+
+# Test S3 endpoint connectivity from container
+docker exec supabase-storage wget -qO- https://s3.twcstorage.ru
+# Should return 403 (expected without credentials in URL)
+```
+
+### Troubleshooting Storage
+
+**Problem: Files not uploading**
+
+1. Check S3 credentials:
+   ```bash
+   cat /root/workdir/n8n-installer/supabase/docker/.env | grep S3_
+   ```
+
+2. Check storage logs:
+   ```bash
+   docker logs supabase-storage | grep -i error
+   ```
+
+3. Verify STORAGE_BACKEND:
+   ```bash
+   docker exec supabase-storage env | grep STORAGE_BACKEND
+   # Should be: STORAGE_BACKEND=s3
+   ```
+
+4. Test S3 connectivity:
+   ```bash
+   curl -I https://s3.twcstorage.ru
+   # Should return 200 or 403 (not connection refused)
+   ```
+
+**Problem: Storage backend is "file" instead of "s3"**
+
+Environment variables not loaded correctly. Solution:
+
+```bash
+cd /root/workdir/n8n-installer/supabase/docker
+
+# Stop container
+docker compose -p localai stop storage
+
+# Remove container
+docker compose -p localai rm -f storage
+
+# Recreate with fresh env
+docker compose -p localai up -d storage
+
+# Verify
+docker logs supabase-storage | grep "Storage backend"
+```
+
+**Problem: 403 Forbidden errors from S3**
+
+Check:
+1. S3_ACCESS_KEY_ID and S3_SECRET_ACCESS_KEY are correct
+2. S3_BUCKET name matches actual bucket in Timeweb
+3. Bucket permissions allow the operations
+
+**Problem: Files saved locally instead of S3**
+
+`STORAGE_BACKEND` might be set to `file`. Check:
+
+```bash
+docker compose -p localai config | grep -A 30 "storage:"
+# Look for: STORAGE_BACKEND: s3
+```
+
+If `file` mode, edit `docker-compose.yml`:
+```yaml
+storage:
+  environment:
+    STORAGE_BACKEND: s3  # Change from "file" to "s3"
+```
+
+Then recreate:
+```bash
+docker compose -p localai up -d --force-recreate storage
+```
+
+### Backup of docker-compose.yml
+
+Before modifying docker-compose.yml, a backup was created:
+
+```bash
+# Backup location
+/root/workdir/n8n-installer/supabase/docker/docker-compose.yml.backup
+
+# Restore if needed
+cp docker-compose.yml.backup docker-compose.yml
+docker compose -p localai restart storage
+```
+
+### More Information
+
+For detailed storage architecture, file naming conventions, and troubleshooting:
+- [Storage Architecture Documentation](./storage-architecture.md)
+- [Supabase Storage Configuration](./supabase.md#storage-configuration)
+
+---
+
 ## China Campus Guide Application
 
 ### Overview

@@ -176,6 +176,179 @@ docker logs -f supabase-edge-functions
 docker logs --tail 50 supabase-edge-functions
 ```
 
+## Storage Configuration
+
+### S3 Backend Integration
+
+Supabase Storage is configured to use **external S3** (Timeweb.cloud) instead of local filesystem.
+
+**Configuration location:** `/root/workdir/n8n-installer/supabase/docker/.env`
+
+```bash
+# S3 Provider Settings
+S3_PROTOCOL=https
+S3_ENDPOINT=s3.twcstorage.ru
+S3_REGION=ru-1
+S3_BUCKET=68aeef5d-china-students-portal-dev
+
+# S3 Credentials
+S3_ACCESS_KEY_ID=2CGEO25MLUUSM64FS95D
+S3_SECRET_ACCESS_KEY=uh1QHNnTaTzH384dDEJNFByNl209yr4Na0qnOFQk
+```
+
+**Docker Compose Configuration:**
+
+The `storage` service in `docker-compose.yml` uses these environment variables:
+
+```yaml
+storage:
+  image: supabase/storage-api:v1.5.1
+  environment:
+    STORAGE_BACKEND: s3              # ← Key setting: s3 mode (not file)
+    TENANT_ID: stub                  # For self-hosted, always "stub"
+    REGION: ${S3_REGION}
+    GLOBAL_S3_BUCKET: ${S3_BUCKET}
+    GLOBAL_S3_PROTOCOL: ${S3_PROTOCOL}
+    GLOBAL_S3_ENDPOINT: ${S3_ENDPOINT}
+    AWS_ACCESS_KEY_ID: ${S3_ACCESS_KEY_ID}
+    AWS_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY}
+    # ... other settings
+```
+
+### Storage Structure
+
+Files are organized in S3:
+```
+s3://68aeef5d-china-students-portal-dev/
+└── stub/                      # TENANT_ID
+    ├── documents/             # Private bucket (student documents)
+    │   └── {user_id}/
+    │       └── {timestamp}_{filename}
+    └── useful-files/          # Public bucket (shared files)
+        ├── guides/
+        ├── forms/
+        ├── presentations/
+        └── other/
+```
+
+### How to Change S3 Credentials
+
+1. **Update `.env` file:**
+   ```bash
+   cd /root/workdir/n8n-installer/supabase/docker
+   nano .env
+   # Edit S3_ACCESS_KEY_ID, S3_SECRET_ACCESS_KEY, etc.
+   ```
+
+2. **Restart storage container:**
+   ```bash
+   docker compose -p localai restart storage
+   ```
+
+3. **Verify S3 connection:**
+   ```bash
+   docker logs supabase-storage | grep -i s3
+   # Should show: "Storage backend: s3"
+   # Should NOT show: "S3 connection error"
+   ```
+
+### Switching to Another S3 Provider
+
+To use AWS S3, DigitalOcean Spaces, MinIO, or another S3-compatible provider:
+
+1. **Update environment variables:**
+   ```bash
+   # AWS S3 example
+   S3_PROTOCOL=https
+   S3_ENDPOINT=s3.amazonaws.com
+   S3_REGION=us-east-1
+   S3_BUCKET=my-bucket
+   S3_ACCESS_KEY_ID=AWS_KEY
+   S3_SECRET_ACCESS_KEY=AWS_SECRET
+   ```
+
+2. **Migrate existing files** (if needed):
+   ```bash
+   # Using AWS CLI
+   aws s3 sync \
+     s3://68aeef5d-china-students-portal-dev \
+     s3://my-bucket \
+     --source-region ru-1 \
+     --region us-east-1
+   ```
+
+3. **Restart storage:**
+   ```bash
+   docker compose -p localai restart storage
+   ```
+
+### Checking Storage Status
+
+```bash
+# Check storage container logs
+docker logs supabase-storage --tail 50
+
+# Verify S3 settings
+docker exec supabase-storage env | grep -E 'S3|STORAGE'
+
+# Test file upload (from frontend or curl)
+curl -X POST "http://localhost:8000/storage/v1/object/useful-files/test.txt" \
+  -H "Authorization: Bearer $ANON_KEY" \
+  -F "file=@test.txt"
+```
+
+### Storage Policies (RLS)
+
+Storage access is controlled by **Storage Policies** (similar to RLS on tables):
+
+```sql
+-- Example: Students can only read their own documents
+CREATE POLICY "Students can download own documents"
+ON storage.objects FOR SELECT
+TO authenticated
+USING (
+  bucket_id = 'documents' AND
+  (storage.foldername(name))[1] = auth.uid()::text
+);
+```
+
+To update storage policies:
+```bash
+source .env && supabase db push --db-url "$SUPABASE_DB_URL"
+```
+
+### Troubleshooting Storage
+
+**Problem: Files not uploading to S3**
+
+1. Check S3 credentials in `.env`
+2. Check storage logs: `docker logs supabase-storage`
+3. Test S3 endpoint connectivity:
+   ```bash
+   curl -I https://s3.twcstorage.ru
+   ```
+
+**Problem: "Storage backend: file" instead of "s3"**
+
+Environment variables not loaded. Solution:
+```bash
+cd /root/workdir/n8n-installer/supabase/docker
+docker compose -p localai down storage
+docker compose -p localai up -d storage
+docker logs supabase-storage | grep "Storage backend"
+```
+
+**Problem: 403 Forbidden errors**
+
+Check:
+1. S3 credentials are correct
+2. Bucket name matches S3_BUCKET
+3. Storage Policies allow the operation
+
+**More details:** See [Storage Architecture Documentation](./storage-architecture.md)
+
+---
+
 ## Keys and Authentication
 
 ### Getting Keys
