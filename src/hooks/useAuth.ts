@@ -12,6 +12,7 @@ export function useAuth() {
 
   useEffect(() => {
     let mounted = true;
+    let loadingTimeout: NodeJS.Timeout;
 
     const fetchRole = async (userId: string) => {
       try {
@@ -22,10 +23,14 @@ export function useAuth() {
           .maybeSingle();
         if (mounted) {
           setIsAdmin(!error && profile?.role === 'admin');
+          setLoading(false);
         }
       } catch (e) {
         console.error('Error fetching profile:', e);
-        if (mounted) setIsAdmin(false);
+        if (mounted) {
+          setIsAdmin(false);
+          setLoading(false);
+        }
       }
     };
 
@@ -35,14 +40,11 @@ export function useAuth() {
       setSession(session);
       setUser(session?.user ?? null);
       if (session?.user) {
-        // Defer DB calls to avoid deadlocks inside the callback
-        setTimeout(() => {
-          if (mounted) fetchRole(session.user.id);
-        }, 0);
+        fetchRole(session.user.id);
       } else {
         setIsAdmin(false);
+        setLoading(false);
       }
-      setLoading(false);
     });
 
     // 2) Then initialize current session
@@ -52,13 +54,11 @@ export function useAuth() {
         setSession(session);
         setUser(session?.user ?? null);
         if (session?.user) {
-          setTimeout(() => {
-            if (mounted) fetchRole(session.user.id);
-          }, 0);
+          fetchRole(session.user.id);
         } else {
           setIsAdmin(false);
+          setLoading(false);
         }
-        setLoading(false);
       })
       .catch((error) => {
         console.error('Error getting session:', error);
@@ -67,6 +67,7 @@ export function useAuth() {
 
     return () => {
       mounted = false;
+      clearTimeout(loadingTimeout);
       subscription.unsubscribe();
     };
   }, []);

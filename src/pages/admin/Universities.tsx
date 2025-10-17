@@ -297,10 +297,14 @@ export default function Universities() {
                         placeholder="С ванной"
                       />
                     </div>
-                    <div className="flex gap-2 pt-4">
+                    <div className="flex gap-2 pt-4 items-center">
+                      <Button className="flex-1" onClick={handleSubmit}>
+                        {editingUniversity ? "Сохранить изменения" : "Создать университет"}
+                      </Button>
                       {editingUniversity && (
                         <Button
                           variant="destructive"
+                          size="sm"
                           onClick={() => {
                             if (confirm("Удалить университет?")) {
                               handleDelete(editingUniversity.id);
@@ -308,13 +312,9 @@ export default function Universities() {
                             }
                           }}
                         >
-                          <Trash2 className="h-4 w-4 mr-2" />
-                          Удалить
+                          <Trash2 className="h-3 w-3" />
                         </Button>
                       )}
-                      <Button className="flex-1" onClick={handleSubmit}>
-                        {editingUniversity ? "Сохранить изменения" : "Создать университет"}
-                      </Button>
                     </div>
                   </div>
                 </DialogContent>
@@ -326,7 +326,7 @@ export default function Universities() {
           <div className="relative flex-1">
             <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
             <Input
-              placeholder="Поиск университетов..."
+              placeholder="Поиск по названию или городу..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               className="pl-10"
@@ -345,15 +345,6 @@ export default function Universities() {
               ))}
             </SelectContent>
           </Select>
-          <Select value={sortBy} onValueChange={(v) => setSortBy(v as "name_en" | "city")}>
-            <SelectTrigger className="w-[200px]">
-              <SelectValue placeholder="Сортировка" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="name_en">По названию</SelectItem>
-              <SelectItem value="city">По городу</SelectItem>
-            </SelectContent>
-          </Select>
           </div>
         </div>
 
@@ -366,7 +357,7 @@ export default function Universities() {
           <div className="border rounded-lg overflow-hidden flex flex-col" style={{height: "calc(100vh - 240px)", gap: 0}}>
             {/* Header */}
             {filteredUniversities.length > 0 && (
-              <div className="grid gap-4 px-4 py-2 text-xs font-semibold text-muted-foreground uppercase tracking-wider border-b bg-background" style={{gridTemplateColumns: "2fr 1fr 1.5fr 1.5fr", flexShrink: 0}}>
+              <div className="grid gap-4 px-4 py-2 text-xs font-bold text-foreground uppercase tracking-wider border-b bg-background" style={{gridTemplateColumns: "2.5fr 0.6fr 2.5fr 2.5fr", flexShrink: 0}}>
                 <button
                   onClick={() => handleSortClick("name_en")}
                   className="flex items-center gap-1 hover:text-foreground transition-colors cursor-pointer text-left"
@@ -440,11 +431,11 @@ export default function Universities() {
                       onClick={() => openEditDialog(university)}
                     >
                       <div
-                        className="grid gap-4 p-4 items-center"
-                        style={{gridTemplateColumns: "2fr 1fr 1.5fr 1.5fr"}}
+                        className="grid gap-4 p-4 items-start"
+                        style={{gridTemplateColumns: "2.5fr 0.6fr 2.5fr 2.5fr"}}
                       >
                         {/* Название */}
-                        <div className="min-w-0">
+                        <div className="min-w-0 pt-1">
                           <p className="font-semibold text-sm leading-tight truncate" title={university.name_en}>
                             {university.name_en}
                           </p>
@@ -454,25 +445,25 @@ export default function Universities() {
                         </div>
 
                         {/* Город */}
-                        <div className="text-sm text-muted-foreground">
+                        <div className="pt-1">
                           {university.city ? (
-                            <span className="bg-secondary px-2 py-1 rounded text-xs font-medium">{university.city}</span>
+                            <span className="bg-secondary px-2 py-1 rounded text-xs font-medium whitespace-nowrap">{university.city}</span>
                           ) : (
-                            <span className="text-muted-foreground/50">—</span>
+                            <span className="text-muted-foreground/50 text-xs">—</span>
                           )}
                         </div>
 
                         {/* О вузе */}
-                        <div className="text-xs text-muted-foreground line-clamp-2 leading-relaxed">
+                        <div className="text-sm text-foreground line-clamp-3 leading-snug">
                           {university.university_description || (
-                            <span className="text-muted-foreground/50">Нет описания</span>
+                            <span className="text-muted-foreground/50 text-xs">Нет описания</span>
                           )}
                         </div>
 
                         {/* Общежитие */}
-                        <div className="text-xs text-muted-foreground line-clamp-2 leading-relaxed">
+                        <div className="text-sm text-foreground line-clamp-3 leading-snug">
                           {university.dormitory_description || (
-                            <span className="text-muted-foreground/50">Нет информации</span>
+                            <span className="text-muted-foreground/50 text-xs">Нет информации</span>
                           )}
                         </div>
                       </div>

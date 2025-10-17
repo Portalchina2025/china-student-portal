@@ -1,6 +1,4 @@
--- Migration: Create storage buckets and policies
--- Description: Creates Supabase Storage buckets and sets up access policies
---              for documents (private) and useful-files (public)
+-- Storage buckets and policies for Supabase Storage (S3 backend)
 
 -- ============================================================================
 -- CREATE STORAGE BUCKETS
@@ -38,13 +36,6 @@ ON CONFLICT (id) DO UPDATE SET
 -- STORAGE POLICIES FOR 'documents' BUCKET
 -- ============================================================================
 
--- Drop existing policies to avoid conflicts
-DROP POLICY IF EXISTS "Students can view their own documents" ON storage.objects;
-DROP POLICY IF EXISTS "Admins can view all documents" ON storage.objects;
-DROP POLICY IF EXISTS "Admins can upload documents" ON storage.objects;
-DROP POLICY IF EXISTS "Admins can update documents" ON storage.objects;
-DROP POLICY IF EXISTS "Admins can delete documents" ON storage.objects;
-
 -- Students can SELECT (download) only their own documents
 -- File path structure: documents/{user_id}/{filename}
 CREATE POLICY "Students can view their own documents" ON storage.objects
@@ -71,7 +62,7 @@ CREATE POLICY "Admins can upload documents" ON storage.objects
   );
 
 -- Admins can UPDATE documents
-CREATE POLICY "Admins can update documents" ON storage.objects
+CREATE POLICY "Admins can update documents storage" ON storage.objects
   FOR UPDATE
   USING (
     bucket_id = 'documents'
@@ -79,7 +70,7 @@ CREATE POLICY "Admins can update documents" ON storage.objects
   );
 
 -- Admins can DELETE documents
-CREATE POLICY "Admins can delete documents" ON storage.objects
+CREATE POLICY "Admins can delete documents storage" ON storage.objects
   FOR DELETE
   USING (
     bucket_id = 'documents'
@@ -90,19 +81,13 @@ CREATE POLICY "Admins can delete documents" ON storage.objects
 -- STORAGE POLICIES FOR 'useful-files' BUCKET
 -- ============================================================================
 
--- Drop existing policies to avoid conflicts
-DROP POLICY IF EXISTS "Everyone can view useful files" ON storage.objects;
-DROP POLICY IF EXISTS "Admins can upload useful files" ON storage.objects;
-DROP POLICY IF EXISTS "Admins can update useful files" ON storage.objects;
-DROP POLICY IF EXISTS "Admins can delete useful files" ON storage.objects;
-
 -- Everyone (including students) can SELECT (download) useful files
-CREATE POLICY "Everyone can view useful files" ON storage.objects
+CREATE POLICY "Everyone can view useful files storage" ON storage.objects
   FOR SELECT
   USING (bucket_id = 'useful-files');
 
 -- Admins can INSERT useful files
-CREATE POLICY "Admins can upload useful files" ON storage.objects
+CREATE POLICY "Admins can upload useful files storage" ON storage.objects
   FOR INSERT
   WITH CHECK (
     bucket_id = 'useful-files'
@@ -110,7 +95,7 @@ CREATE POLICY "Admins can upload useful files" ON storage.objects
   );
 
 -- Admins can UPDATE useful files
-CREATE POLICY "Admins can update useful files" ON storage.objects
+CREATE POLICY "Admins can update useful files storage" ON storage.objects
   FOR UPDATE
   USING (
     bucket_id = 'useful-files'
@@ -118,15 +103,9 @@ CREATE POLICY "Admins can update useful files" ON storage.objects
   );
 
 -- Admins can DELETE useful files
-CREATE POLICY "Admins can delete useful files" ON storage.objects
+CREATE POLICY "Admins can delete useful files storage" ON storage.objects
   FOR DELETE
   USING (
     bucket_id = 'useful-files'
     AND public.is_admin(auth.uid())
   );
-
--- ============================================================================
--- HELPER COMMENTS
--- ============================================================================
--- Note: COMMENT commands removed due to permission issues with storage.objects table
--- The table is owned by supabase_storage_admin, not postgres superuser

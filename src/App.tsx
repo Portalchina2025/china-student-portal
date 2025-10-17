@@ -28,6 +28,7 @@ import StudentTransfer from "./pages/admin/StudentTransfer";
 import StudentPartner from "./pages/admin/StudentPartner";
 import Admins from "./pages/admin/Admins";
 import Universities from "./pages/admin/Universities";
+import UniversityImport from "./pages/admin/UniversityImport";
 import AdminApplications from "./pages/admin/AdminApplications";
 import VisaManagement from "./pages/admin/VisaManagement";
 import FilesManagement from "./pages/admin/FilesManagement";
@@ -77,6 +78,7 @@ const App = () => (
           <Route path="/admin/students/:studentId" element={<AuthGuard requiredRole="admin"><StudentView /></AuthGuard>} />
           <Route path="/admin/admins" element={<AuthGuard requiredRole="admin"><Admins /></AuthGuard>} />
           <Route path="/admin/universities" element={<AuthGuard requiredRole="admin"><Universities /></AuthGuard>} />
+          <Route path="/admin/universities/import" element={<AuthGuard requiredRole="admin"><UniversityImport /></AuthGuard>} />
           <Route path="/admin/applications" element={<AuthGuard requiredRole="admin"><AdminApplications /></AuthGuard>} />
           <Route path="/admin/visa" element={<AuthGuard requiredRole="admin"><VisaManagement /></AuthGuard>} />
           <Route path="/admin/files" element={<AuthGuard requiredRole="admin"><FilesManagement /></AuthGuard>} />
