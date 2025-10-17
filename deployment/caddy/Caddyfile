@@ -1,0 +1,27 @@
+{
+    email {$LETSENCRYPT_EMAIL}
+}
+
+# China Campus Guide Application
+{$APP_HOSTNAME} {
+    reverse_proxy localhost:8080 {
+        # Support WebSocket for Vite HMR
+        header_up Upgrade {http.request.header.Upgrade}
+        header_up Connection {http.request.header.Connection}
+    }
+}
+
+# Supabase API (Kong Gateway)
+{$SUPABASE_HOSTNAME} {
+    reverse_proxy localhost:8000
+}
+
+# Grafana
+{$GRAFANA_HOSTNAME} {
+    reverse_proxy localhost:3000
+}
+
+# Postgresus (PostgreSQL Backups UI)
+{$POSTGRESUS_HOSTNAME} {
+    reverse_proxy localhost:4005
+}

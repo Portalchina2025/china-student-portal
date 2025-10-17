@@ -1,39 +1,44 @@
 # Supabase Documentation
 
-This project uses a **self-hosted Supabase** instance running in Docker (managed separately from this project).
+This project uses a **self-hosted Supabase** instance running in Docker within the project deployment folder.
 
 ## Overview
 
-- **Supabase Location**: `/root/workdir/n8n-installer/supabase/docker/`
-- **Docker Compose Project**: `localai`
-- **Management**: Via docker-compose with `-p localai` flag
-- **Supabase CLI**: Used only for database operations with `--db-url` parameter
+- **Supabase Location**: `/root/workdir/china-campus-guide/deployment/supabase/`
+- **Docker Compose Project**: `supabase` (new dedicated project)
+- **Management**: Via docker-compose commands in deployment folder
+- **Supabase CLI**: Used for database operations with `--db-url` parameter
 
 ## Architecture
 
 ### Containers
 
-All Supabase containers run in the `localai` Docker Compose project:
+All Supabase containers run in the `supabase` Docker Compose project:
 
 - `supabase-kong` (port 8000) - API Gateway
-- `supabase-db` - PostgreSQL database (internal only)
-- `supabase-pooler` (ports 5432, 6543) - Connection pooler
+- `supabase-db` (port 5432) - PostgreSQL database
 - `supabase-auth` - Authentication service
 - `supabase-rest` - REST API (PostgREST)
-- `supabase-storage` - File storage
-- `supabase-edge-functions` - Deno Edge Functions runtime
-- `supabase-studio` - Admin UI
+- `supabase-storage` - File storage (S3 backend: Timeweb.cloud)
+- `supabase-functions` - Deno Edge Functions runtime
+- `supabase-studio` (port 3000) - Admin UI
 - `supabase-analytics` - Analytics/Logging
 - `supabase-meta` - Database metadata
 - `supabase-realtime` - Real-time subscriptions
+- `supabase-imgproxy` - Image transformation
+- `supabase-vector` - Log aggregation
+
+### Network
+
+All containers communicate via `supabase_default` Docker network.
 
 ### Volumes
 
-Edge Functions are stored in a mounted volume:
-- **Host**: `/root/workdir/n8n-installer/supabase/docker/volumes/functions/`
-- **Container**: `/home/deno/functions`
-
-This means functions **persist** across container restarts.
+Data and configurations are stored in:
+- **Database**: `deployment/supabase/volumes/db/data/` - PostgreSQL data
+- **Edge Functions**: `deployment/supabase/volumes/functions/` - Deno functions
+- **Logs**: `deployment/supabase/volumes/logs/` - Vector logs
+- **Storage**: **S3 Timeweb.cloud** (no local volume, files in cloud)
 
 ## Database Operations
 
@@ -44,11 +49,17 @@ The project `.env` file contains:
 ```bash
 # Frontend API connection
 VITE_SUPABASE_URL=http://localhost:8000
-VITE_SUPABASE_ANON_KEY=<anon-key>
+VITE_SUPABASE_ANON_KEY=<anon-key-from-generation>
 
-# Database connection for migrations
-SUPABASE_DB_URL=postgresql://postgres.<tenant-id>:<password>@localhost:6543/postgres
+# Database connection for migrations (через Supavisor pooler)
+SUPABASE_DB_URL=postgresql://postgres.supabase:<db-password>@localhost:5432/postgres
 PGSSLMODE=disable
+
+# Supabase service credentials (generated при setup)
+SUPABASE_SERVICE_ROLE_KEY=<service-role-key>
+ANON_KEY=<anon-key>
+SERVICE_ROLE_KEY=<service-role-key>
+JWT_SECRET=<jwt-secret>
 ```
 
 ### Database Migrations
@@ -78,16 +89,22 @@ Migrations are stored in `supabase/migrations/` as timestamped SQL files:
 supabase/migrations/
 ├── 20250930095538_initial_schema.sql
 ├── 20250930104007_add_universities.sql
-└── 20250930125154_update_profiles.sql
+├── 20250930125154_update_profiles.sql
+├── 20251010101200_add_useful_files_metadata.sql
+├── 20251010101300_add_file_timestamps_triggers.sql
+├── 20251010101400_update_file_rls_policies.sql
+└── 20251010101500_create_storage_buckets.sql
 ```
+
+**Current schema:** 7 migrations applied (до 20251010101500)
 
 ## Edge Functions
 
 ### Function Location
 
 Functions are stored in:
-- **Project**: `supabase/functions/` (for development/version control)
-- **Runtime**: `/root/workdir/n8n-installer/supabase/docker/volumes/functions/` (actual execution)
+- **Project source**: `supabase/functions/` (development/version control)
+- **Runtime**: `deployment/supabase/volumes/functions/` (actual execution in container)
 
 ### Available Functions
 
@@ -101,53 +118,49 @@ Since this is self-hosted Docker Supabase, **NOT** cloud, you cannot use `supaba
 
 **Option 1: Copy manually** (recommended for single updates)
 ```bash
-# Copy specific function
-cp -r supabase/functions/create-admin /root/workdir/n8n-installer/supabase/docker/volumes/functions/
+# Copy specific function from project to deployment
+cp -r supabase/functions/create-admin deployment/supabase/volumes/functions/
 
-# Restart container to reload
-cd /root/workdir/n8n-installer/supabase/docker
-docker compose -p localai restart functions
+# Restart Edge Functions container
+cd deployment/supabase
+docker compose restart functions
 ```
 
 **Option 2: Sync all functions**
 ```bash
-# Sync all functions at once
-rsync -av --delete supabase/functions/ /root/workdir/n8n-installer/supabase/docker/volumes/functions/
+# Sync all functions from project to deployment
+rsync -av --delete supabase/functions/ deployment/supabase/volumes/functions/
 
 # Restart container
-cd /root/workdir/n8n-installer/supabase/docker
-docker compose -p localai restart functions
+cd deployment/supabase
+docker compose restart functions
 ```
 
 ### Function Environment Variables
 
-Functions require these environment variables (managed in docker-compose):
+Functions require these environment variables (configured in `.env` file):
 
-- `SUPABASE_URL` - API endpoint (http://kong:8000)
+- `SUPABASE_URL` - API endpoint (http://kong:8000 internal)
 - `SUPABASE_ANON_KEY` - Public anonymous key
 - `SUPABASE_SERVICE_ROLE_KEY` - Admin/service role key
 - `SUPABASE_DB_URL` - Direct database connection
 - `RESEND_API_KEY` - For sending emails via Resend
+- `APP_URL` - Frontend URL for email links
+- `EMAIL_FROM` - Sender email address
 
 **To add new environment variables:**
 
-1. Add to `/root/workdir/n8n-installer/supabase/docker/.env`:
+1. Add to project `.env`:
    ```bash
    NEW_VAR="value"
    ```
 
-2. Add to docker-compose.yml under `functions` service:
-   ```yaml
-   environment:
-     NEW_VAR: ${NEW_VAR}
-   ```
+2. Reference in `deployment/supabase/.env` or docker-compose if needed
 
-3. Recreate container:
+3. Restart functions container:
    ```bash
-   cd /root/workdir/n8n-installer/supabase/docker
-   docker compose -p localai stop functions
-   docker compose -p localai rm -f functions
-   docker compose -p localai up -d --no-deps functions
+   cd deployment/supabase
+   docker compose restart functions
    ```
 
 ### Testing Functions
@@ -182,30 +195,30 @@ docker logs --tail 50 supabase-edge-functions
 
 Supabase Storage is configured to use **external S3** (Timeweb.cloud) instead of local filesystem.
 
-**Configuration location:** `/root/workdir/n8n-installer/supabase/docker/.env`
+**Configuration location:** `deployment/supabase/.env` (sourced from project `.env`)
 
 ```bash
-# S3 Provider Settings
+# S3 Provider Settings (in project .env)
 S3_PROTOCOL=https
 S3_ENDPOINT=s3.twcstorage.ru
 S3_REGION=ru-1
 S3_BUCKET=68aeef5d-china-students-portal-dev
 
 # S3 Credentials
-S3_ACCESS_KEY_ID=2CGEO25MLUUSM64FS95D
-S3_SECRET_ACCESS_KEY=uh1QHNnTaTzH384dDEJNFByNl209yr4Na0qnOFQk
+S3_ACCESS_KEY_ID=<your-timeweb-access-key>
+S3_SECRET_ACCESS_KEY=<your-timeweb-secret-key>
 ```
 
 **Docker Compose Configuration:**
 
-The `storage` service in `docker-compose.yml` uses these environment variables:
+The `storage` service uses these environment variables:
 
 ```yaml
 storage:
-  image: supabase/storage-api:v1.5.1
+  image: supabase/storage-api
   environment:
     STORAGE_BACKEND: s3              # ← Key setting: s3 mode (not file)
-    TENANT_ID: stub                  # For self-hosted, always "stub"
+    TENANT_ID: ${TENANT_ID:-stub}    # For self-hosted, always "stub"
     REGION: ${S3_REGION}
     GLOBAL_S3_BUCKET: ${S3_BUCKET}
     GLOBAL_S3_PROTOCOL: ${S3_PROTOCOL}
@@ -233,16 +246,17 @@ s3://68aeef5d-china-students-portal-dev/
 
 ### How to Change S3 Credentials
 
-1. **Update `.env` file:**
+1. **Update project `.env` file:**
    ```bash
-   cd /root/workdir/n8n-installer/supabase/docker
+   cd /root/workdir/china-campus-guide
    nano .env
    # Edit S3_ACCESS_KEY_ID, S3_SECRET_ACCESS_KEY, etc.
    ```
 
 2. **Restart storage container:**
    ```bash
-   docker compose -p localai restart storage
+   cd deployment/supabase
+   docker compose restart storage
    ```
 
 3. **Verify S3 connection:**
@@ -279,7 +293,8 @@ To use AWS S3, DigitalOcean Spaces, MinIO, or another S3-compatible provider:
 
 3. **Restart storage:**
    ```bash
-   docker compose -p localai restart storage
+   cd deployment/supabase
+   docker compose restart storage
    ```
 
 ### Checking Storage Status
@@ -332,9 +347,10 @@ source .env && supabase db push --db-url "$SUPABASE_DB_URL"
 
 Environment variables not loaded. Solution:
 ```bash
-cd /root/workdir/n8n-installer/supabase/docker
-docker compose -p localai down storage
-docker compose -p localai up -d storage
+cd deployment/supabase
+docker compose stop storage
+docker compose rm -f storage
+docker compose up -d storage
 docker logs supabase-storage | grep "Storage backend"
 ```
 
@@ -353,17 +369,20 @@ Check:
 
 ### Getting Keys
 
-To find your Supabase keys:
+Supabase keys are generated during initial setup using `deployment/supabase/generate-new-secrets.sh`.
 
+Keys are stored in:
+- **Project `.env`**: VITE_SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY
+- **Deployment `.env`**: `deployment/supabase/.env` (references project .env)
+
+To view current keys:
 ```bash
-# ANON_KEY
-docker exec supabase-kong env | grep SUPABASE_ANON_KEY
+# From project .env
+grep -E 'ANON_KEY|SERVICE_ROLE_KEY' .env
 
-# SERVICE_ROLE_KEY
-docker exec supabase-kong env | grep SUPABASE_SERVICE_KEY
+# From running container
+docker exec supabase-kong env | grep -E 'ANON_KEY|SERVICE_KEY'
 ```
-
-These keys are defined in `/root/workdir/n8n-installer/supabase/docker/.env` and set at container startup.
 
 ### Using Keys
 
@@ -408,30 +427,43 @@ PGSSLMODE=disable
 
 ```bash
 # Check all Supabase containers
-docker ps --filter "label=com.docker.compose.project=localai" --filter "name=supabase"
+cd deployment/supabase
+docker compose ps
 
 # Check specific service health
 docker inspect supabase-kong --format '{{.State.Health.Status}}'
+
+# View all services logs
+docker compose logs -f
 ```
 
 ### Accessing Supabase Studio
 
 Supabase Studio (admin UI) is available at:
 ```
-http://localhost:PORT
+http://localhost:3000
 ```
-(Check the actual port in docker-compose.yml or `docker ps`)
+
+Default credentials (after first setup):
+- Email: `tech@portalchina.ru` (or your DASHBOARD_USERNAME from .env)
+- Password: Generated during setup (check `.env` for DASHBOARD_PASSWORD)
 
 ### Restarting Services
 
 ```bash
-cd /root/workdir/n8n-installer/supabase/docker
+cd deployment/supabase
 
 # Restart single service
-docker compose -p localai restart functions
+docker compose restart functions
 
 # Restart all Supabase services
-docker compose -p localai restart
+docker compose restart
+
+# Stop all services
+docker compose stop
+
+# Start all services
+docker compose up -d
 ```
 
 ## Troubleshooting
@@ -453,19 +485,22 @@ This occurs when trying to connect directly to port 5432/6543 without proper ten
 ### Functions Not Loading
 
 **Checklist**:
-1. Are functions copied to `/root/workdir/n8n-installer/supabase/docker/volumes/functions/`?
-2. Did you restart the container?
-3. Check logs: `docker logs supabase-edge-functions`
-4. Verify environment variables: `docker exec supabase-edge-functions env`
+1. Are functions copied to `deployment/supabase/volumes/functions/`?
+2. Did you restart the container? `cd deployment/supabase && docker compose restart functions`
+3. Check logs: `docker logs supabase-functions`
+4. Verify environment variables: `docker exec supabase-functions env`
 
 ### "Missing API key" for Resend
 
 The function can't find `RESEND_API_KEY`.
 
 **Solution**:
-1. Verify it's in `/root/workdir/n8n-installer/supabase/docker/.env`
-2. Verify it's in docker-compose.yml under functions environment
-3. Recreate container (see "Function Environment Variables" section)
+1. Verify it's in project `.env`: `grep RESEND_API_KEY .env`
+2. Restart functions container:
+   ```bash
+   cd deployment/supabase
+   docker compose restart functions
+   ```
 
 ## Best Practices
 

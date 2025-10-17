@@ -59,7 +59,7 @@ npm run preview          # Preview production build
 
 ### Supabase (Self-Hosted in Docker)
 
-The project uses a **self-hosted Supabase** instance running in Docker containers (not managed by `supabase start`).
+The project uses a **self-hosted Supabase** instance running in Docker within the project deployment folder.
 
 **⚠️ CRITICAL RULE: ALL Supabase CLI database commands MUST:**
 1. Start with `source .env &&` to load environment variables
@@ -81,23 +81,24 @@ source .env && supabase db <command> --db-url "$SUPABASE_DB_URL"
 
 ⚠️ **Self-hosted Supabase CANNOT use `supabase functions deploy`**
 
-Functions must be copied to the Docker volume and container restarted:
+Functions must be copied to the deployment volume and container restarted:
 ```bash
-# Copy functions to Docker volume
-cp -r supabase/functions/create-admin /root/workdir/n8n-installer/supabase/docker/volumes/functions/
+# Copy functions to deployment volume
+cp -r supabase/functions/create-admin deployment/supabase/volumes/functions/
 
 # Restart Edge Functions container
-cd /root/workdir/n8n-installer/supabase/docker
-docker compose -p localai restart functions
+cd deployment/supabase
+docker compose restart functions
 ```
 
 See [Supabase Documentation](docs/supabase.md#deploying-functions) for details.
 
 **Important:**
-- The `supabase/config.toml` file is for `supabase start` configuration and is NOT used for the existing Docker deployment
+- **Supabase Location**: `deployment/supabase/` (new dedicated deployment)
+- **Docker Project**: `supabase` (not managed by external docker-compose)
 - **NEVER run `supabase db` commands without `source .env &&` and `--db-url "$SUPABASE_DB_URL"`**
-- **ALWAYS use `-p localai` when managing Docker containers** - See [Infrastructure Documentation](docs/infra.md)
 - The `.env` file contains `SUPABASE_DB_URL` with the correct connection string
+- All Supabase containers: `cd deployment/supabase && docker compose ps`
 
 ## Architecture
 
@@ -161,18 +162,21 @@ Client configured with:
 
 ### Docker Supabase Setup
 
-**Infrastructure Location**: `/root/workdir/n8n-installer/supabase/docker/`
-**Docker Project**: `localai`
-**Management**: All docker-compose commands MUST use `-p localai`
+**Infrastructure Location**: `deployment/supabase/` (within project)
+**Docker Project**: `supabase`
+**Management**: Standard docker-compose commands
 
-Containers (running in `localai_default` network):
+Containers (running in `supabase_default` network):
 - `supabase-kong` - API gateway on port 8000
-- `supabase-db` - PostgreSQL (internal port 5432)
-- `supabase-pooler` - Connection pooler (ports 5432, 6543)
-- `supabase-edge-functions` - Deno Edge Functions runtime
-- `supabase-auth`, `supabase-rest`, `supabase-storage`, etc.
+- `supabase-db` - PostgreSQL on port 5432
+- `supabase-functions` - Deno Edge Functions runtime
+- `supabase-storage` - S3-backed storage (Timeweb.cloud)
+- `supabase-studio` - Admin UI on port 3000
+- `supabase-auth`, `supabase-rest`, `supabase-realtime`, etc.
 
-**Edge Functions Volume**: `/root/workdir/n8n-installer/supabase/docker/volumes/functions/` (persists across restarts)
+**Edge Functions Volume**: `deployment/supabase/volumes/functions/` (persists across restarts)
+
+**Storage**: External S3 (Timeweb.cloud bucket: `68aeef5d-china-students-portal-dev`)
 
 See [Infrastructure Documentation](docs/infra.md) for complete container management guide.
 

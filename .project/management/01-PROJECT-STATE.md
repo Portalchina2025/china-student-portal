@@ -495,6 +495,43 @@ China Campus Guide - веб-портал для сопровождения аб�
 
 ## История изменений
 
+### 2025-10-17 - Миграция на новый Supabase deployment
+- ✅ **Развернут новый Supabase instance** в `deployment/supabase/`
+  - Все контейнеры запущены под проектом `supabase` (не localai)
+  - Порты: 8000 (API), 3000 (Studio), 5432 (DB)
+- ✅ **Сгенерированы новые секреты:**
+  - JWT secrets, ANON_KEY, SERVICE_ROLE_KEY
+  - DASHBOARD credentials (tech@portalchina.ru)
+  - Database password, POOLER_TENANT_ID
+- ✅ **Применены все миграции:** 7 миграций успешно применены
+  - Создано 13 таблиц
+  - Настроены 2 storage buckets (documents, useful-files)
+- ✅ **Восстановлены данные из бэкапа:**
+  - 3 пользователя (auth.users + profiles)
+  - 1 университет, 1 заявка
+  - 6 полезных файлов с метаданными
+  - currency_exchange_info, visa_info
+- ✅ **Edge Functions развернуты:**
+  - create-student, create-admin, create-first-admin
+  - Настроены переменные окружения (RESEND_API_KEY, APP_URL, EMAIL_FROM)
+- ✅ **S3 Storage настроен (Timeweb.cloud):**
+  - Backend: s3 mode (не file)
+  - Bucket: 68aeef5d-china-students-portal-dev
+  - Endpoint: https://s3.twcstorage.ru
+  - Путь файлов: stub/bucket-name/file-path
+- ✅ **Приложение обновлено:**
+  - Использует новые креды из `.env`
+  - Подключается к новому Supabase
+  - Пересобрано и перезапущено
+- ✅ **Документация обновлена:**
+  - `docs/supabase.md` - полностью переписана под новый deployment
+  - `docs/infra.md` - обновлена структура инфраструктуры
+  - `CLAUDE.md` - актуализированы инструкции
+  - Удалены упоминания о старом `/root/workdir/n8n-installer/` setup
+  - Добавлена информация о новой структуре `deployment/supabase/`
+
+**Важно:** Старый Docker setup в `/root/workdir/n8n-installer/` больше не используется. Весь Supabase теперь в пределах проекта (`deployment/supabase/`).
+
 ### 2025-10-11 - Завершение TASK-007 и интеграция S3 Backend
 - ✅ **TASK-007 ЗАВЕРШЕНА** - Админ-панель управления полезными файлами (5 SP)
 - **Frontend компоненты (1005 строк кода):**

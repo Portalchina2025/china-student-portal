@@ -128,9 +128,5 @@ CREATE POLICY "Admins can delete useful files" ON storage.objects
 -- ============================================================================
 -- HELPER COMMENTS
 -- ============================================================================
-
-COMMENT ON POLICY "Students can view their own documents" ON storage.objects IS 'Students can download only their own documents from documents bucket';
-COMMENT ON POLICY "Admins can view all documents" ON storage.objects IS 'Admins can download all documents from documents bucket';
-COMMENT ON POLICY "Everyone can view useful files" ON storage.objects IS 'All users can download files from useful-files bucket';
-COMMENT ON POLICY "Admins can upload documents" ON storage.objects IS 'Only admins can upload documents for students';
-COMMENT ON POLICY "Admins can upload useful files" ON storage.objects IS 'Only admins can upload useful files';
+-- Note: COMMENT commands removed due to permission issues with storage.objects table
+-- The table is owned by supabase_storage_admin, not postgres superuser

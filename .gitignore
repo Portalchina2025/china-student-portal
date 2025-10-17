@@ -22,3 +22,19 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Deployment
+deployment/supabase/backup/db/*
+!deployment/supabase/backup/db/.gitkeep
+deployment/supabase/backup/storage/*
+!deployment/supabase/backup/storage/.gitkeep
+deployment/supabase/backup/config/*
+!deployment/supabase/backup/config/.gitkeep
+deployment/supabase/backup/functions/*
+!deployment/supabase/backup/functions/.gitkeep
+deployment/supabase/backup/sql-dumps/*.sql
+deployment/supabase/.branches/
+deployment/supabase/.temp/
+
+# Temporary files
+tmp/

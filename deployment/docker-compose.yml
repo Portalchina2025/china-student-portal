@@ -1,0 +1,7 @@
+# Main Docker Compose file
+# Includes all services from modular configs
+
+include:
+  - caddy/docker-compose.caddy.yml
+  - app/docker-compose.app.yml
+  - monitoring/docker-compose.monitoring.yml
