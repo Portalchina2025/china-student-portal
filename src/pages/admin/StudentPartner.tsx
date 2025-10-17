@@ -76,7 +76,7 @@ export default function StudentPartner() {
 
   return (
     <Layout
-      currentPage="partner"
+      
       adminViewMode={{
         studentName,
         onBackToAdmin: () => navigate('/admin/students')

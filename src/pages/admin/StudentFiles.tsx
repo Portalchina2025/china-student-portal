@@ -103,7 +103,7 @@ export default function StudentFiles() {
 
   return (
     <Layout
-      currentPage="files"
+      
       adminViewMode={{
         studentName,
         onBackToAdmin: () => navigate('/admin/students')

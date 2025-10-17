@@ -4,14 +4,16 @@ import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { useAuth } from "@/hooks/useAuth";
+import { useQuery } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
 import {
-  User, 
-  FileText, 
-  Bell, 
-  Home, 
-  Shield, 
-  Car, 
-  FolderOpen, 
+  User,
+  FileText,
+  Bell,
+  Home,
+  Shield,
+  Car,
+  FolderOpen,
   CreditCard,
   Users,
   Menu,
@@ -21,7 +23,6 @@ import {
 
 interface LayoutProps {
   children: React.ReactNode;
-  currentPage?: string;
   adminViewMode?: {
     studentName: string;
     onBackToAdmin: () => void;
@@ -30,43 +31,61 @@ interface LayoutProps {
 
 const getNavigationItems = (isAdminView: boolean, studentId?: string) => {
   if (isAdminView && studentId) {
-    // Для админского просмотра - все разделы студента
+    // Для админского просмотра - переупорядоченные разделы (без профиля и уведомлений)
     return [
-      { id: 'profile', label: 'Профиль', icon: User, href: `/admin/students/${studentId}/profile` },
       { id: 'applications', label: 'Заявки', icon: FileText, href: `/admin/students/${studentId}/applications` },
-      { id: 'notifications', label: 'Уведомления', icon: Bell, href: `/admin/students/${studentId}/notifications` },
-      { id: 'visa', label: 'Виза', icon: Shield, href: `/admin/students/${studentId}/visa` },
-      { id: 'files', label: 'Полезные файлы', icon: FolderOpen, href: `/admin/students/${studentId}/files` },
-      { id: 'exchange', label: 'Обмен валют', icon: CreditCard, href: `/admin/students/${studentId}/exchange` },
       { id: 'dormitory', label: 'Общежитие', icon: Home, href: `/admin/students/${studentId}/dormitory` },
-      { id: 'transfer', label: 'Трансфер', icon: Car, href: `/admin/students/${studentId}/transfer` },
-      { id: 'partner', label: 'Стать партнером', icon: Users, href: `/admin/students/${studentId}/partner` },
+      { id: 'files', label: 'Полезные файлы', icon: FolderOpen, href: `/admin/students/${studentId}/files` },
+      { id: 'separator', label: '', icon: null, href: '', separator: true },
+      { id: 'visa', label: 'Виза', icon: Shield, href: `/admin/students/${studentId}/visa`, isAdditional: true },
+      { id: 'transfer', label: 'Трансфер', icon: Car, href: `/admin/students/${studentId}/transfer`, isAdditional: true },
+      { id: 'exchange', label: 'Обмен валют', icon: CreditCard, href: `/admin/students/${studentId}/exchange`, isAdditional: true },
+      { id: 'partner', label: 'Приведи друга', icon: Users, href: `/admin/students/${studentId}/partner`, isAdditional: true },
     ];
   }
-  
-  // Для обычного студента - все разделы
+
+  // Для обычного студента - переупорядоченные разделы (без профиля и уведомлений)
   return [
-    { id: 'profile', label: 'Профиль', icon: User, href: '/profile' },
     { id: 'applications', label: 'Заявки', icon: FileText, href: '/applications' },
-    { id: 'notifications', label: 'Уведомления', icon: Bell, href: '/notifications' },
-    { id: 'visa', label: 'Виза', icon: Shield, href: '/visa' },
-    { id: 'files', label: 'Полезные файлы', icon: FolderOpen, href: '/files' },
-    { id: 'exchange', label: 'Обмен валют', icon: CreditCard, href: '/exchange' },
     { id: 'dormitory', label: 'Общежитие', icon: Home, href: '/dormitory' },
-    { id: 'transfer', label: 'Трансфер', icon: Car, href: '/transfer' },
-    { id: 'partner', label: 'Стать партнером', icon: Users, href: '/partner' },
+    { id: 'files', label: 'Полезные файлы', icon: FolderOpen, href: '/files' },
+    { id: 'separator', label: '', icon: null, href: '', separator: true },
+    { id: 'visa', label: 'Виза', icon: Shield, href: '/visa', isAdditional: true },
+    { id: 'transfer', label: 'Трансфер', icon: Car, href: '/transfer', isAdditional: true },
+    { id: 'exchange', label: 'Обмен валют', icon: CreditCard, href: '/exchange', isAdditional: true },
+    { id: 'partner', label: 'Приведи друга', icon: Users, href: '/partner', isAdditional: true },
   ];
 };
 
-export default function Layout({ children, currentPage = 'profile', adminViewMode }: LayoutProps) {
+export default function Layout({ children, adminViewMode }: LayoutProps) {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const location = useLocation();
   const { user, loading, signOut } = useAuth();
   const navigate = useNavigate();
-  
+
   // Извлекаем studentId если в режиме админа
   const studentId = adminViewMode ? location.pathname.split('/')[3] : undefined;
   const navigationItems = getNavigationItems(!!adminViewMode, studentId);
+
+  // Загружаем профиль студента для имени
+  const { data: profile } = useQuery({
+    queryKey: ['student-profile', user?.id],
+    queryFn: async () => {
+      if (!user?.id) return null;
+      const { data } = await supabase
+        .from('profiles')
+        .select('first_name, full_name')
+        .eq('id', user.id)
+        .single();
+      return data;
+    },
+    enabled: !!user?.id && !adminViewMode,
+  });
+
+  // Получаем имя студента (если админ просматривает - берём имя из adminViewMode)
+  const studentName = adminViewMode
+    ? adminViewMode.studentName
+    : (profile?.first_name || profile?.full_name?.split(' ')[0] || user?.email?.split('@')[0] || 'Студент');
 
   useEffect(() => {
     if (!loading && !user) {
@@ -115,10 +134,34 @@ export default function Layout({ children, currentPage = 'profile', adminViewMod
             </h1>
           </div>
           <div className="flex items-center space-x-2">
-            <Button variant="outline" size="sm">
-              <User className="h-4 w-4 mr-2" />
-              {user?.email}
-            </Button>
+            {/* Notifications */}
+            <Link to={adminViewMode && studentId ? `/admin/students/${studentId}/notifications` : "/notifications"}>
+              <Button
+                variant="ghost"
+                size="sm"
+                title="Уведомления"
+                className={cn(
+                  (location.pathname === '/notifications' || location.pathname.endsWith('/notifications')) && "bg-accent text-accent-foreground hover:bg-accent/90"
+                )}
+              >
+                <Bell className="h-4 w-4" />
+              </Button>
+            </Link>
+
+            {/* Profile */}
+            <Link to={adminViewMode && studentId ? `/admin/students/${studentId}/profile` : "/profile"}>
+              <Button
+                variant="outline"
+                size="sm"
+                className={cn(
+                  (location.pathname === '/profile' || location.pathname.endsWith('/profile')) && "bg-accent text-accent-foreground hover:bg-accent/90 border-accent"
+                )}
+              >
+                <User className="h-4 w-4 mr-2" />
+                <span className="hidden sm:inline">{studentName}</span>
+              </Button>
+            </Link>
+
             <Button variant="ghost" size="sm" title="Выйти" onClick={signOut}>
               <LogOut className="h-4 w-4" />
             </Button>
@@ -134,24 +177,50 @@ export default function Layout({ children, currentPage = 'profile', adminViewMod
         )}>
           <div className="p-4 pt-16 md:pt-4">
             <nav className="space-y-2">
-              {navigationItems.map((item) => {
+              {navigationItems.map((item, index) => {
+                // Пропускаем separator
+                if (item.separator) {
+                  return (
+                    <div key={item.id} className="my-3 px-3">
+                      <div className="border-t border-border" />
+                    </div>
+                  );
+                }
+
+                // Проверяем нужен ли заголовок "Дополнительно"
+                const showGroupLabel = item.isAdditional &&
+                  (index === 0 || !navigationItems[index - 1]?.isAdditional);
+
                 const Icon = item.icon;
-                const isActive = location.pathname === item.href;
+                // Подсветка активного пункта
+                const isActive = location.pathname === item.href ||
+                  location.pathname.endsWith(`/${item.id}`) ||
+                  (location.pathname === '/' && item.id === 'applications') ||
+                  (location.pathname.includes(`/students/`) && location.pathname.endsWith(`/${item.id}`)) ||
+                  // Если путь /admin/students/:id без конкретной страницы - подсветить Заявки
+                  (location.pathname.match(/\/admin\/students\/[^/]+$/) && item.id === 'applications');
+
                 return (
-                  <Link
-                    key={item.id}
-                    to={item.href}
-                    className={cn(
-                      "flex items-center space-x-3 px-3 py-2 rounded-lg transition-all duration-200 hover:bg-secondary/50",
-                      isActive 
-                        ? "bg-accent text-accent-foreground shadow-sm" 
-                        : "text-muted-foreground hover:text-foreground"
+                  <div key={item.id}>
+                    {showGroupLabel && (
+                      <div className="px-3 py-2 mt-2">
+                        <p className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Дополнительно</p>
+                      </div>
                     )}
-                    onClick={() => setIsSidebarOpen(false)}
-                  >
-                    <Icon className="h-5 w-5" />
-                    <span className="font-medium">{item.label}</span>
-                  </Link>
+                    <Link
+                      to={item.href}
+                      className={cn(
+                        "flex items-center space-x-3 px-3 py-2 rounded-lg transition-all duration-200",
+                        isActive
+                          ? "bg-accent text-accent-foreground shadow-sm hover:bg-accent/90"
+                          : "text-muted-foreground hover:bg-accent/10 hover:text-foreground"
+                      )}
+                      onClick={() => setIsSidebarOpen(false)}
+                    >
+                      <Icon className="h-5 w-5" />
+                      <span className="font-medium">{item.label}</span>
+                    </Link>
+                  </div>
                 );
               })}
             </nav>

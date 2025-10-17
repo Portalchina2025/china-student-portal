@@ -140,7 +140,7 @@ export default function StudentNotifications() {
 
   if (loading) {
     return (
-      <Layout currentPage="notifications" adminViewMode={{ studentName: '', onBackToAdmin: () => navigate('/admin/students') }}>
+      <Layout adminViewMode={{ studentName: '', onBackToAdmin: () => navigate('/admin/students') }}>
         <div className="text-center py-12">
           <p className="text-muted-foreground">Загрузка...</p>
         </div>
@@ -154,7 +154,7 @@ export default function StudentNotifications() {
 
   return (
     <Layout 
-      currentPage="notifications"
+      
       adminViewMode={{
         studentName: profile.full_name,
         onBackToAdmin: () => navigate('/admin/students')

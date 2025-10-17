@@ -76,7 +76,7 @@ export default function StudentExchange() {
 
   return (
     <Layout
-      currentPage="exchange"
+      
       adminViewMode={{
         studentName,
         onBackToAdmin: () => navigate('/admin/students')

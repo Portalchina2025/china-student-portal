@@ -63,7 +63,7 @@ export default function StudentTransfer() {
 
   return (
     <Layout
-      currentPage="transfer"
+      
       adminViewMode={{
         studentName,
         onBackToAdmin: () => navigate('/admin/students')

@@ -130,7 +130,7 @@ export default function StudentVisa() {
 
   return (
     <Layout
-      currentPage="visa"
+      
       adminViewMode={{
         studentName,
         onBackToAdmin: () => navigate('/admin/students')

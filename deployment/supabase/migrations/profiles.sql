@@ -4,6 +4,8 @@
 CREATE TABLE IF NOT EXISTS public.profiles (
   id UUID PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE,
   full_name TEXT NOT NULL,
+  first_name TEXT,
+  last_name TEXT,
   email TEXT NOT NULL,
   phone TEXT,
   city TEXT,
@@ -13,6 +15,8 @@ CREATE TABLE IF NOT EXISTS public.profiles (
   status TEXT DEFAULT 'active',
   progress INTEGER DEFAULT 0 CHECK (progress >= 0 AND progress <= 100),
   role user_role DEFAULT 'student',
+  dormitory_enabled BOOLEAN DEFAULT false,
+  transfer_enabled BOOLEAN DEFAULT false,
   created_at TIMESTAMPTZ DEFAULT NOW(),
   updated_at TIMESTAMPTZ DEFAULT NOW()
 );

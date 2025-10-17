@@ -85,7 +85,7 @@ export default function StudentDormitory() {
 
   return (
     <Layout
-      currentPage="dormitory"
+      
       adminViewMode={{
         studentName,
         onBackToAdmin: () => navigate('/admin/students')

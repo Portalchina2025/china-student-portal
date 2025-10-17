@@ -1,9 +1,8 @@
-// Update this page (the content is just a fallback if you fail to update the page)
-
-import Profile from "./Profile";
+// Redirect to Applications page as the main student portal page
+import { Navigate } from "react-router-dom";
 
 const Index = () => {
-  return <Profile />;
+  return <Navigate to="/applications" replace />;
 };
 
 export default Index;

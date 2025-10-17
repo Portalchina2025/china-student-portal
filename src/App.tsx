@@ -52,7 +52,7 @@ const App = () => (
           {/* <Route path="/create-first-admin" element={<CreateFirstAdmin />} /> */}
 
           {/* Student Portal - Protected */}
-          <Route path="/" element={<AuthGuard><Index /></AuthGuard>} />
+          <Route path="/" element={<AuthGuard><Applications /></AuthGuard>} />
           <Route path="/profile" element={<AuthGuard><Profile /></AuthGuard>} />
           <Route path="/applications" element={<AuthGuard><Applications /></AuthGuard>} />
           <Route path="/notifications" element={<AuthGuard><Notifications /></AuthGuard>} />
@@ -75,7 +75,7 @@ const App = () => (
           <Route path="/admin/students/:studentId/dormitory" element={<AuthGuard requiredRole="admin"><StudentDormitory /></AuthGuard>} />
           <Route path="/admin/students/:studentId/transfer" element={<AuthGuard requiredRole="admin"><StudentTransfer /></AuthGuard>} />
           <Route path="/admin/students/:studentId/partner" element={<AuthGuard requiredRole="admin"><StudentPartner /></AuthGuard>} />
-          <Route path="/admin/students/:studentId" element={<AuthGuard requiredRole="admin"><StudentView /></AuthGuard>} />
+          <Route path="/admin/students/:studentId" element={<AuthGuard requiredRole="admin"><StudentApplications /></AuthGuard>} />
           <Route path="/admin/admins" element={<AuthGuard requiredRole="admin"><Admins /></AuthGuard>} />
           <Route path="/admin/universities" element={<AuthGuard requiredRole="admin"><Universities /></AuthGuard>} />
           <Route path="/admin/universities/import" element={<AuthGuard requiredRole="admin"><UniversityImport /></AuthGuard>} />

@@ -79,7 +79,7 @@ export default function UsefulFiles() {
   const totalDownloads = files.reduce((acc, file) => acc + (file.downloads || 0), 0);
 
   return (
-    <Layout currentPage="files">
+    <Layout>
       <div className="max-w-6xl mx-auto space-y-6">
         {/* Header */}
         <div className="flex flex-col md:flex-row md:items-center justify-between space-y-4 md:space-y-0">

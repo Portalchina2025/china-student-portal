@@ -107,7 +107,7 @@ export default function Visa() {
   };
 
   return (
-    <Layout currentPage="visa">
+    <Layout>
       <div className="max-w-6xl mx-auto space-y-6">
         {/* Header */}
         <div className="text-center space-y-2">

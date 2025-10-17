@@ -47,13 +47,6 @@ export default function StudentView() {
     }
   }, [studentId]);
 
-  useEffect(() => {
-    // Redirect to /profile subroute if on base URL
-    if (location.pathname === `/admin/students/${studentId}`) {
-      navigate(`/admin/students/${studentId}/profile`, { replace: true });
-    }
-  }, [location.pathname, studentId, navigate]);
-
   const fetchProfile = async () => {
     setLoading(true);
     const { data, error } = await supabase
@@ -83,7 +76,12 @@ export default function StudentView() {
 
   if (loading) {
     return (
-      <Layout currentPage="profile">
+      <Layout
+        adminViewMode={{
+          studentName: 'Загрузка...',
+          onBackToAdmin: () => navigate('/admin/students')
+        }}
+      >
         <div className="flex items-center justify-center min-h-[400px]">
           <div className="text-center">
             <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto"></div>
@@ -96,7 +94,12 @@ export default function StudentView() {
 
   if (!profile) {
     return (
-      <Layout currentPage="profile">
+      <Layout
+        adminViewMode={{
+          studentName: 'Ошибка',
+          onBackToAdmin: () => navigate('/admin/students')
+        }}
+      >
         <div className="text-center py-12">
           <p className="text-muted-foreground">Профиль не найден</p>
         </div>
@@ -106,8 +109,7 @@ export default function StudentView() {
 
   return (
     <AdminViewContext.Provider value={{ profile }}>
-      <Layout 
-        currentPage="profile"
+      <Layout
         adminViewMode={{
           studentName: profile.full_name,
           onBackToAdmin: () => navigate('/admin/students')
