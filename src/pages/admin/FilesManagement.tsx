@@ -337,7 +337,7 @@ export default function FilesManagement() {
           <div className="flex gap-4">
             <Dialog open={isUploadDialogOpen} onOpenChange={setIsUploadDialogOpen}>
               <DialogTrigger asChild>
-                <Button className="bg-accent hover:bg-accent/90 text-white">
+                <Button className="bg-primary hover:bg-primary/90 text-white">
                   <Plus className="h-4 w-4 mr-2" />
                   Загрузить файл
                 </Button>
@@ -434,7 +434,7 @@ export default function FilesManagement() {
                   )}
 
                   <Button
-                    className="w-full bg-accent hover:bg-accent/90 text-white"
+                    className="w-full bg-primary hover:bg-primary/90 text-white"
                     onClick={handleSubmit}
                     disabled={!selectedFile || !formData.name || isUploading}
                   >

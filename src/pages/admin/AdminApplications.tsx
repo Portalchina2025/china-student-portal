@@ -203,7 +203,7 @@ export default function AdminApplications() {
           <div className="flex gap-4">
             <Dialog open={showCreateDialog} onOpenChange={setShowCreateDialog}>
               <DialogTrigger asChild>
-                <Button className="bg-accent hover:bg-accent/90 text-white">
+                <Button className="bg-primary hover:bg-primary/90 text-white">
                   <Plus className="h-4 w-4 mr-2" />
                   Создать заявку
                 </Button>
@@ -260,7 +260,7 @@ export default function AdminApplications() {
                       </SelectContent>
                     </Select>
                   </div>
-                  <Button className="w-full bg-accent hover:bg-accent/90 text-white" onClick={handleCreateApplication}>Создать</Button>
+                  <Button className="w-full bg-primary hover:bg-primary/90 text-white" onClick={handleCreateApplication}>Создать</Button>
                 </div>
               </DialogContent>
             </Dialog>
@@ -504,7 +504,7 @@ export default function AdminApplications() {
                                   onChange={(e) => setSelectedApplication({...selectedApplication, manager_comment: e.target.value})}
                                 />
                               </div>
-                              <Button onClick={handleUpdateApplication} className="bg-accent hover:bg-accent/90 text-white">
+                              <Button onClick={handleUpdateApplication} className="bg-primary hover:bg-primary/90 text-white">
                                 Сохранить изменения
                               </Button>
                             </div>

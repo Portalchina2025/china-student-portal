@@ -194,7 +194,7 @@ export default function FileEditDialog({
               Отмена
             </Button>
             <Button
-              className="flex-1 bg-accent hover:bg-accent/90 text-white"
+              className="flex-1 bg-primary hover:bg-primary/90 text-white"
               onClick={handleSave}
               disabled={isSaving || !formData.name.trim()}
             >

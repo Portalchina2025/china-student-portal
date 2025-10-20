@@ -202,7 +202,7 @@ export default function FileReplaceDialog({
               Отмена
             </Button>
             <Button
-              className="flex-1 bg-accent hover:bg-accent/90 text-white"
+              className="flex-1 bg-primary hover:bg-primary/90 text-white"
               onClick={handleReplace}
               disabled={!newFile || isReplacing}
             >

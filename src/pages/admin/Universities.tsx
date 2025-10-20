@@ -228,7 +228,7 @@ export default function Universities() {
               if (!open) resetForm();
             }}>
               <DialogTrigger asChild>
-                <Button className="bg-accent hover:bg-accent/90 text-white">
+                <Button className="bg-primary hover:bg-primary/90 text-white">
                   <Plus className="h-4 w-4 mr-2" />
                   Добавить университет
                 </Button>
@@ -291,7 +291,7 @@ export default function Universities() {
                     />
                   </div>
                   <div className="flex gap-2 pt-4 items-center">
-                    <Button className="flex-1 bg-accent hover:bg-accent/90 text-white" onClick={handleSubmit}>
+                    <Button className="flex-1 bg-primary hover:bg-primary/90 text-white" onClick={handleSubmit}>
                       {editingUniversity ? "Сохранить изменения" : "Создать университет"}
                     </Button>
                     {editingUniversity && (

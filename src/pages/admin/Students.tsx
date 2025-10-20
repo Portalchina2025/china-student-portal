@@ -945,7 +945,7 @@ export default function AdminStudents() {
               {/* Кнопки действий */}
               <div className="flex gap-2 pt-4 items-center">
                 <Button
-                  className="flex-1 bg-accent hover:bg-accent/90 text-white"
+                  className="flex-1 bg-primary hover:bg-primary/90 text-white"
                   onClick={handleSave}
                   disabled={!hasChanges()}
                 >
@@ -997,7 +997,7 @@ export default function AdminStudents() {
           customActions={
             <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
               <DialogTrigger asChild>
-                <Button className="bg-accent hover:bg-accent/90 text-white">
+                <Button className="bg-primary hover:bg-primary/90 text-white">
                   <Plus className="h-4 w-4 mr-2" />
                   Создать студента
                 </Button>
@@ -1040,7 +1040,7 @@ export default function AdminStudents() {
                   </div>
                   <Button
                     onClick={handleCreateStudent}
-                    className="w-full bg-accent hover:bg-accent/90 text-white"
+                    className="w-full bg-primary hover:bg-primary/90 text-white"
                     disabled={
                       createLoading ||
                       !newStudent.email ||
