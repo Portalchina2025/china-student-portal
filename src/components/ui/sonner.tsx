@@ -10,6 +10,8 @@ const Toaster = ({ ...props }: ToasterProps) => {
     <Sonner
       theme={theme as ToasterProps["theme"]}
       className="toaster group"
+      closeButton
+      duration={10000}
       toastOptions={{
         classNames: {
           toast:
@@ -17,6 +19,11 @@ const Toaster = ({ ...props }: ToasterProps) => {
           description: "group-[.toast]:text-muted-foreground select-text cursor-text",
           actionButton: "group-[.toast]:bg-primary group-[.toast]:text-primary-foreground",
           cancelButton: "group-[.toast]:bg-muted group-[.toast]:text-muted-foreground",
+          error: "group-[.toast]:select-text group-[.toast]:cursor-text",
+        },
+        style: {
+          userSelect: 'text',
+          cursor: 'text',
         },
       }}
       {...props}
