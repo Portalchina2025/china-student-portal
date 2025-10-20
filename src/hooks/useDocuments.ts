@@ -107,36 +107,29 @@ export function useDocuments(userId?: string) {
 
   const downloadDocument = async (document: StudentDocument) => {
     try {
+      // Get signed URL for the document (valid for 5 minutes)
       const { data, error } = await supabase.storage
         .from(document.s3_bucket)
-        .download(document.s3_key);
+        .createSignedUrl(document.s3_key, 300);
 
       if (error) throw error;
 
-      // Create download link
-      const url = URL.createObjectURL(data);
-      const a = window.document.createElement('a');
-      a.href = url;
-      a.download = document.name;
-      window.document.body.appendChild(a);
-      a.click();
-      window.document.body.removeChild(a);
-      URL.revokeObjectURL(url);
-
-      toast({
-        title: 'Успешно',
-        description: 'Документ скачан',
-      });
+      if (data?.signedUrl) {
+        // Open in new tab
+        window.open(data.signedUrl, '_blank');
+      } else {
+        throw new Error('Не удалось получить ссылку на документ');
+      }
     } catch (error: any) {
       toast({
-        title: 'Ошибка скачивания',
+        title: 'Ошибка открытия',
         description: error.message,
         variant: 'destructive',
       });
     }
   };
 
-  const deleteDocument = async (documentId: string, s3Key: string) => {
+  const deleteDocument = async (documentId: string, s3Key: string, silent: boolean = false) => {
     try {
       // Delete from storage
       const { error: storageError } = await supabase.storage
@@ -153,18 +146,23 @@ export function useDocuments(userId?: string) {
 
       if (dbError) throw dbError;
 
-      toast({
-        title: 'Успешно',
-        description: 'Документ удален',
-      });
+      if (!silent) {
+        toast({
+          title: 'Успешно',
+          description: 'Документ удален',
+        });
+      }
 
       await fetchDocuments();
     } catch (error: any) {
-      toast({
-        title: 'Ошибка удаления',
-        description: error.message,
-        variant: 'destructive',
-      });
+      if (!silent) {
+        toast({
+          title: 'Ошибка удаления',
+          description: error.message,
+          variant: 'destructive',
+        });
+      }
+      throw error; // Re-throw for batch operations to handle
     }
   };
 

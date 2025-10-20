@@ -10,7 +10,9 @@ const corsHeaders = {
 
 interface CreateFirstAdminRequest {
   email: string;
-  full_name: string;
+  last_name: string;
+  first_name: string;
+  middle_name?: string;
   password: string;
 }
 
@@ -56,11 +58,13 @@ const handler = async (req: Request): Promise<Response> => {
       );
     }
 
-    const { email, full_name, password }: CreateFirstAdminRequest = await req.json();
+    const { email, last_name, first_name, middle_name, password }: CreateFirstAdminRequest = await req.json();
 
-    if (!email || !full_name || !password) {
-      throw new Error("Все поля обязательны");
+    if (!email || !last_name || !first_name || !password) {
+      throw new Error("Все обязательные поля должны быть заполнены");
     }
+
+    const fullName = `${first_name} ${last_name}`.trim();
 
     // Create first admin user
     const { data: authData, error: createError } = await supabaseAdmin.auth.admin.createUser({
@@ -68,7 +72,9 @@ const handler = async (req: Request): Promise<Response> => {
       password,
       email_confirm: true,
       user_metadata: {
-        full_name,
+        last_name,
+        first_name,
+        middle_name,
       },
     });
 
@@ -80,7 +86,9 @@ const handler = async (req: Request): Promise<Response> => {
       .insert({
         id: authData.user.id,
         email,
-        full_name,
+        last_name,
+        first_name,
+        middle_name: middle_name || null,
         role: "admin",
       });
 
@@ -93,7 +101,7 @@ const handler = async (req: Request): Promise<Response> => {
         to: [email],
         subject: "Добро пожаловать в China Portal Admin!",
         html: `
-          <h1>Добро пожаловать, ${full_name}!</h1>
+          <h1>Добро пожаловать, ${fullName}!</h1>
           <p>Вы успешно созданы как первый администратор China Portal.</p>
           <p><strong>Ваши учетные данные:</strong></p>
           <ul>

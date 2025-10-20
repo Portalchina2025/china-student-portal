@@ -1,5 +1,5 @@
 import { ReactNode } from "react";
-import { Navigate } from "react-router-dom";
+import { Navigate, useLocation } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
 
 interface AuthGuardProps {
@@ -9,6 +9,11 @@ interface AuthGuardProps {
 
 export default function AuthGuard({ children, requiredRole = "student" }: AuthGuardProps) {
   const { user, loading, isAdmin } = useAuth();
+  const location = useLocation();
+
+  // Проверяем, находится ли админ в режиме просмотра ЛК студента
+  const isAdminViewingStudent = location.pathname.startsWith('/admin/students/') &&
+                                 location.pathname.split('/').length > 3;
 
   if (loading) {
     return <div className="flex items-center justify-center min-h-screen">Загрузка...</div>;
@@ -22,7 +27,8 @@ export default function AuthGuard({ children, requiredRole = "student" }: AuthGu
     return <Navigate to="/" replace />;
   }
 
-  if (requiredRole === "student" && isAdmin) {
+  // Админ может просматривать страницы студентов через /admin/students/:id/*
+  if (requiredRole === "student" && isAdmin && !isAdminViewingStudent) {
     return <Navigate to="/admin" replace />;
   }
 

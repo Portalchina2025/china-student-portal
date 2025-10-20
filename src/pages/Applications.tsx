@@ -3,28 +3,17 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
-import { 
-  FileText, 
-  University, 
-  CheckCircle, 
-  Clock, 
-  AlertCircle, 
-  Download,
-  Upload
+import {
+  FileText,
+  University,
+  CheckCircle,
+  Clock,
+  AlertCircle,
+  Download
 } from "lucide-react";
 import { useApplications } from "@/hooks/useApplications";
-
-const requiredDocuments = [
-  "Паспорт (нотариально заверенный перевод)",
-  "Аттестат о среднем образовании",
-  "Справка о академических достижениях",
-  "Мотивационное письмо",
-  "Рекомендательные письма (2 шт.)",
-  "Сертификат владения языком",
-  "Медицинская справка",
-  "Фотографии 3x4 (6 шт.)",
-  "Справка о несудимости"
-];
+import { useParams } from "react-router-dom";
+import { useAdminViewMode } from "@/hooks/useAdminViewMode";
 
 const getStatusIcon = (type: string) => {
   switch (type) {
@@ -56,11 +45,13 @@ const getStatusLabel = (status: string) => {
 };
 
 export default function Applications() {
-  const { applications, loading } = useApplications();
+  const { studentId } = useParams(); // Для админа, который просматривает заявки студента
+  const { applications, loading } = useApplications(studentId);
+  const adminViewMode = useAdminViewMode();
 
   if (loading) {
     return (
-      <Layout>
+      <Layout adminViewMode={adminViewMode || undefined}>
         <div className="flex items-center justify-center min-h-[400px]">
           <div className="text-center">
             <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto"></div>
@@ -72,7 +63,7 @@ export default function Applications() {
   }
 
   return (
-    <Layout>
+    <Layout adminViewMode={adminViewMode || undefined}>
       <div className="max-w-6xl mx-auto space-y-6">
         {/* Header */}
         <div className="flex items-center justify-between">
@@ -102,7 +93,7 @@ export default function Applications() {
                     <div className="flex items-start justify-between">
                       <div className="flex items-center space-x-2">
                         <University className="h-5 w-5 text-accent" />
-                        <CardTitle className="text-lg">{app.university?.name || 'Университет'}</CardTitle>
+                        <CardTitle className="text-lg">{app.university?.name_en || 'Университет'}</CardTitle>
                       </div>
                       <Badge variant={getStatusVariant(app.status) as any} className="text-xs">
                         {getStatusIcon(app.status)}
@@ -144,46 +135,6 @@ export default function Applications() {
                 </Card>
               ))}
             </div>
-
-            {/* Required Documents */}
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center space-x-2">
-                  <FileText className="h-5 w-5 text-accent" />
-                  <span>Необходимые документы</span>
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-3">
-                  {requiredDocuments.map((doc, index) => (
-                    <div 
-                      key={index}
-                      className="flex items-center space-x-3 p-3 rounded-lg border bg-card/50 hover:bg-card transition-colors"
-                    >
-                      <div className="flex-shrink-0">
-                        <div className="w-6 h-6 rounded-full bg-secondary flex items-center justify-center text-xs font-medium">
-                          {index + 1}
-                        </div>
-                      </div>
-                      <span className="text-sm">{doc}</span>
-                    </div>
-                  ))}
-                </div>
-                
-                <div className="mt-6 p-4 bg-accent/10 rounded-lg border border-accent/20">
-                  <div className="flex items-start space-x-3">
-                    <Upload className="h-5 w-5 text-accent mt-0.5" />
-                    <div>
-                      <h4 className="font-medium text-accent">Загрузка документов</h4>
-                      <p className="text-sm text-muted-foreground mt-1">
-                        Документы загружает специалист отдела сопровождения. 
-                        При возникновении вопросов обратитесь к вашему менеджеру.
-                      </p>
-                    </div>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
           </>
         )}
       </div>

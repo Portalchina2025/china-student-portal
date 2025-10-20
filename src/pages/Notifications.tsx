@@ -7,6 +7,8 @@ import { Bell, Check, CheckCheck } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/use-toast";
+import { useParams } from "react-router-dom";
+import { useAdminViewMode } from "@/hooks/useAdminViewMode";
 import {
   Select,
   SelectContent,
@@ -30,22 +32,25 @@ export default function Notifications() {
   const [filter, setFilter] = useState<"all" | "unread" | "read">("all");
   const { user } = useAuth();
   const { toast } = useToast();
+  const { studentId } = useParams(); // Для админа, который просматривает уведомления студента
+  const effectiveUserId = studentId || user?.id; // Используем studentId если админ, иначе текущего user
+  const adminViewMode = useAdminViewMode();
 
   useEffect(() => {
-    if (user?.id) {
+    if (effectiveUserId) {
       fetchNotifications();
     }
-  }, [user?.id]);
+  }, [effectiveUserId]);
 
   const fetchNotifications = async () => {
-    if (!user?.id) return;
+    if (!effectiveUserId) return;
 
     setLoading(true);
     try {
       const { data, error } = await supabase
         .from("notifications")
         .select("*")
-        .eq("user_id", user.id)
+        .eq("user_id", effectiveUserId)
         .order("created_at", { ascending: false });
 
       if (error) throw error;
@@ -83,13 +88,13 @@ export default function Notifications() {
   };
 
   const markAllAsRead = async () => {
-    if (!user?.id) return;
+    if (!effectiveUserId) return;
 
     try {
       const { error } = await supabase
         .from("notifications")
         .update({ is_read: true })
-        .eq("user_id", user.id)
+        .eq("user_id", effectiveUserId)
         .eq("is_read", false);
 
       if (error) throw error;
@@ -124,7 +129,7 @@ export default function Notifications() {
   const unreadCount = notifications.filter((n) => !n.is_read).length;
 
   return (
-    <Layout>
+    <Layout adminViewMode={adminViewMode || undefined}>
       <div className="max-w-4xl mx-auto space-y-6">
         <div className="flex items-center justify-between">
           <div>

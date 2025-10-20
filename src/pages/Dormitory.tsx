@@ -14,11 +14,16 @@ import {
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/use-toast";
+import { useParams } from "react-router-dom";
+import { useAdminViewMode } from "@/hooks/useAdminViewMode";
 import { Building2 } from "lucide-react";
 
 export default function Dormitory() {
   const { user } = useAuth();
   const { toast } = useToast();
+  const { studentId } = useParams(); // Для админа, который просматривает общежитие студента
+  const effectiveUserId = studentId || user?.id; // Используем studentId если админ, иначе текущего user
+  const adminViewMode = useAdminViewMode();
   const [universities, setUniversities] = useState<any[]>([]);
   const [selectedUniversity, setSelectedUniversity] = useState("");
   const [selectedRoomType, setSelectedRoomType] = useState("");
@@ -34,11 +39,11 @@ export default function Dormitory() {
   }, []);
 
   const handleSubmit = async () => {
-    if (!user) {
+    if (!effectiveUserId) {
       toast({ title: "Ошибка", description: "Необходимо войти в систему", variant: "destructive" });
       return;
     }
-    
+
     if (!selectedUniversity || !selectedRoomType) {
       toast({ title: "Ошибка", description: "Заполните все поля", variant: "destructive" });
       return;
@@ -46,7 +51,7 @@ export default function Dormitory() {
 
     setLoading(true);
     const { error } = await supabase.from('dormitory_requests').insert({
-      student_id: user.id,
+      student_id: effectiveUserId,
       university_id: selectedUniversity,
       room_type: selectedRoomType,
       comment
@@ -64,7 +69,7 @@ export default function Dormitory() {
   };
 
   return (
-    <Layout>
+    <Layout adminViewMode={adminViewMode || undefined}>
       <div className="max-w-2xl mx-auto space-y-6">
         <div className="flex items-center space-x-3">
           <div className="w-12 h-12 bg-primary/10 rounded-lg flex items-center justify-center">

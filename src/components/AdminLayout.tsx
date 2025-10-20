@@ -24,10 +24,10 @@ import {
 
 interface AdminLayoutProps {
   children: React.ReactNode;
-  currentPage: string;
+  currentPage?: string;
 }
 
-export default function AdminLayout({ children, currentPage }: AdminLayoutProps) {
+export default function AdminLayout({ children, currentPage = '' }: AdminLayoutProps) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const navigate = useNavigate();
   const { user, isAdmin, loading, signOut } = useAuth();

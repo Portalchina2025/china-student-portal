@@ -40,6 +40,13 @@ import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { useDocuments } from "@/hooks/useDocuments";
 
+// Helper function to format full name
+const formatFullName = (student: any) => {
+  if (!student) return 'Не указано';
+  const parts = [student.last_name, student.first_name, student.middle_name].filter(Boolean);
+  return parts.join(' ');
+};
+
 export default function AdminApplications() {
   const { toast } = useToast();
   const [searchTerm, setSearchTerm] = useState("");
@@ -69,11 +76,11 @@ export default function AdminApplications() {
     const [appsRes, studentsRes, universitiesRes] = await Promise.all([
       supabase.from('applications').select(`
         *,
-        university:universities(name),
-        student:profiles!applications_student_id_fkey(full_name)
+        university:universities(name_en),
+        student:profiles!applications_student_id_fkey(first_name, last_name, middle_name)
       `).order('created_at', { ascending: false }),
-      supabase.from('profiles').select('id, full_name').eq('role', 'student'),
-      supabase.from('universities').select('id, name')
+      supabase.from('profiles').select('id, first_name, last_name, middle_name').eq('role', 'student'),
+      supabase.from('universities').select('id, university_id, name_en')
     ]);
 
     if (appsRes.error) {
@@ -83,7 +90,15 @@ export default function AdminApplications() {
     }
 
     if (!studentsRes.error) setStudents(studentsRes.data || []);
-    if (!universitiesRes.error) setUniversities(universitiesRes.data || []);
+    if (!universitiesRes.error) {
+      // Сортируем университеты по university_id как число
+      const sorted = (universitiesRes.data || []).sort((a, b) => {
+        const idA = parseInt(a.university_id || '0');
+        const idB = parseInt(b.university_id || '0');
+        return idA - idB;
+      });
+      setUniversities(sorted);
+    }
     
     setLoading(false);
   };
@@ -147,9 +162,10 @@ export default function AdminApplications() {
 
   const filteredApplications = applications
     .filter(app => {
-      const matchesSearch = 
-        app.student?.full_name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        app.university?.name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      const studentFullName = formatFullName(app.student);
+      const matchesSearch =
+        studentFullName.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        app.university?.name_en?.toLowerCase().includes(searchTerm.toLowerCase()) ||
         app.program?.toLowerCase().includes(searchTerm.toLowerCase());
       const matchesStatus = statusFilter === "all" || app.status === statusFilter;
       const matchesUniversity = universityFilter === "all" || app.university_id === universityFilter;
@@ -161,7 +177,7 @@ export default function AdminApplications() {
       } else if (sortBy === "status") {
         return a.status.localeCompare(b.status);
       } else {
-        return (a.university?.name || "").localeCompare(b.university?.name || "");
+        return (a.university?.name_en || "").localeCompare(b.university?.name_en || "");
       }
     });
 
@@ -193,7 +209,7 @@ export default function AdminApplications() {
                     </SelectTrigger>
                     <SelectContent>
                       {students.map(s => (
-                        <SelectItem key={s.id} value={s.id}>{s.full_name}</SelectItem>
+                        <SelectItem key={s.id} value={s.id}>{formatFullName(s)}</SelectItem>
                       ))}
                     </SelectContent>
                   </Select>
@@ -206,7 +222,7 @@ export default function AdminApplications() {
                     </SelectTrigger>
                     <SelectContent>
                       {universities.map(u => (
-                        <SelectItem key={u.id} value={u.id}>{u.name}</SelectItem>
+                        <SelectItem key={u.id} value={u.id}>{u.university_id} - {u.name_en}</SelectItem>
                       ))}
                     </SelectContent>
                   </Select>
@@ -271,7 +287,7 @@ export default function AdminApplications() {
                   <SelectItem value="all">Все</SelectItem>
                   {universities.map((uni) => (
                     <SelectItem key={uni.id} value={uni.id}>
-                      {uni.name}
+                      {uni.name_en}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -322,7 +338,7 @@ export default function AdminApplications() {
                       <TableRow key={app.id}>
                         <TableCell>
                           <div>
-                            <p className="font-medium">{app.student?.full_name || 'Не указано'}</p>
+                            <p className="font-medium">{formatFullName(app.student)}</p>
                             <p className="text-sm text-muted-foreground">ID: {app.id.substring(0, 8)}</p>
                           </div>
                         </TableCell>
@@ -330,7 +346,7 @@ export default function AdminApplications() {
                           <div>
                             <div className="flex items-center">
                               <University className="h-4 w-4 mr-2 text-muted-foreground" />
-                              <p className="font-medium">{app.university?.name || 'Не указано'}</p>
+                              <p className="font-medium">{app.university?.name_en || 'Не указано'}</p>
                             </div>
                             <p className="text-sm text-muted-foreground">{app.program}</p>
                           </div>
@@ -372,7 +388,7 @@ export default function AdminApplications() {
                             <DialogContent className="max-w-2xl">
                               <DialogHeader>
                                 <DialogTitle>
-                                  Заявка: {selectedApplication?.student?.full_name} → {selectedApplication?.university?.name}
+                                  Заявка: {formatFullName(selectedApplication?.student)} → {selectedApplication?.university?.name_en}
                                 </DialogTitle>
                               </DialogHeader>
                               {selectedApplication && (

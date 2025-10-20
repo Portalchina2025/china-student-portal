@@ -1,6 +1,7 @@
 # CLAUDE.md
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+Всегда пиши мне в чате по русски
 
 # При работе над проектом каждый раз изучай
 - **Используй специализированных агентов:**

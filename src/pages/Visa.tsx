@@ -8,11 +8,13 @@ import { Badge } from "@/components/ui/badge";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/use-toast";
-import { 
-  Shield, 
-  CheckCircle, 
-  FileText, 
-  Clock, 
+import { useParams } from "react-router-dom";
+import { useAdminViewMode } from "@/hooks/useAdminViewMode";
+import {
+  Shield,
+  CheckCircle,
+  FileText,
+  Clock,
   AlertTriangle,
   Download,
   ExternalLink
@@ -73,16 +75,19 @@ const getStatusIcon = (status: string) => {
 export default function Visa() {
   const { user } = useAuth();
   const { toast } = useToast();
+  const { studentId } = useParams(); // Для админа, который просматривает визу студента
+  const effectiveUserId = studentId || user?.id; // Используем studentId если админ, иначе текущего user
+  const adminViewMode = useAdminViewMode();
   const [city, setCity] = useState("");
   const [preferredDate, setPreferredDate] = useState("");
   const [loading, setLoading] = useState(false);
 
   const handleSubmit = async () => {
-    if (!user) {
+    if (!effectiveUserId) {
       toast({ title: "Ошибка", description: "Необходимо войти в систему", variant: "destructive" });
       return;
     }
-    
+
     if (!city || !preferredDate) {
       toast({ title: "Ошибка", description: "Заполните все поля", variant: "destructive" });
       return;
@@ -90,7 +95,7 @@ export default function Visa() {
 
     setLoading(true);
     const { error } = await supabase.from('visa_requests').insert({
-      student_id: user.id,
+      student_id: effectiveUserId,
       city,
       preferred_date: preferredDate,
       visa_type: 'X1'
@@ -107,7 +112,7 @@ export default function Visa() {
   };
 
   return (
-    <Layout>
+    <Layout adminViewMode={adminViewMode || undefined}>
       <div className="max-w-6xl mx-auto space-y-6">
         {/* Header */}
         <div className="text-center space-y-2">

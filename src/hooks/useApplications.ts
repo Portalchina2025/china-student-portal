@@ -14,17 +14,20 @@ export interface Application {
   submitted_at: string;
   manager_comment?: string;
   university?: {
-    name: string;
+    name_en: string;
   };
 }
 
-export function useApplications() {
+export function useApplications(userId?: string) {
   const { user } = useAuth();
   const [applications, setApplications] = useState<Application[]>([]);
   const [loading, setLoading] = useState(true);
 
+  // Используем переданный userId или текущего пользователя
+  const effectiveUserId = userId || user?.id;
+
   useEffect(() => {
-    if (!user) {
+    if (!effectiveUserId) {
       setApplications([]);
       setLoading(false);
       return;
@@ -35,9 +38,9 @@ export function useApplications() {
         .from('applications')
         .select(`
           *,
-          university:universities(name)
+          university:universities(name_en)
         `)
-        .eq('student_id', user.id)
+        .eq('student_id', effectiveUserId)
         .order('created_at', { ascending: false });
 
       if (error) {
@@ -49,7 +52,7 @@ export function useApplications() {
     };
 
     fetchApplications();
-  }, [user]);
+  }, [effectiveUserId]);
 
   return { applications, loading };
 }

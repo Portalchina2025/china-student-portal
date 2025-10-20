@@ -7,11 +7,14 @@ import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
+import { useAdminViewMode } from "@/hooks/useAdminViewMode";
 import { Users, ExternalLink, MessageSquare } from "lucide-react";
 
 export default function PartnershipApplication() {
   const { toast } = useToast();
+  const adminViewMode = useAdminViewMode();
   const [loading, setLoading] = useState(false);
+
   const [formData, setFormData] = useState({
     telegram: "",
     instagram: "",
@@ -53,7 +56,7 @@ export default function PartnershipApplication() {
   };
 
   return (
-    <Layout>
+    <Layout adminViewMode={adminViewMode || undefined}>
       <div className="max-w-4xl mx-auto space-y-6">
         {/* Header */}
         <div className="text-center space-y-2">

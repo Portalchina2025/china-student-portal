@@ -340,14 +340,13 @@ export type Database = {
           created_at: string | null
           dormitory_enabled: boolean | null
           email: string
-          first_name: string | null
-          full_name: string
+          first_name: string
           id: string
-          last_name: string | null
+          last_name: string
+          middle_name: string | null
           phone: string | null
           progress: number | null
           role: Database["public"]["Enums"]["user_role"] | null
-          status: string | null
           transfer_enabled: boolean | null
           updated_at: string | null
         }
@@ -359,14 +358,13 @@ export type Database = {
           created_at?: string | null
           dormitory_enabled?: boolean | null
           email: string
-          first_name?: string | null
-          full_name: string
+          first_name: string
           id: string
-          last_name?: string | null
+          last_name: string
+          middle_name?: string | null
           phone?: string | null
           progress?: number | null
           role?: Database["public"]["Enums"]["user_role"] | null
-          status?: string | null
           transfer_enabled?: boolean | null
           updated_at?: string | null
         }
@@ -378,14 +376,13 @@ export type Database = {
           created_at?: string | null
           dormitory_enabled?: boolean | null
           email?: string
-          first_name?: string | null
-          full_name?: string
+          first_name?: string
           id?: string
-          last_name?: string | null
+          last_name?: string
+          middle_name?: string | null
           phone?: string | null
           progress?: number | null
           role?: Database["public"]["Enums"]["user_role"] | null
-          status?: string | null
           transfer_enabled?: boolean | null
           updated_at?: string | null
         }

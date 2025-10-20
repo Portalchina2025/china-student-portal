@@ -11,7 +11,9 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 
 export default function CreateFirstAdmin() {
   const [email, setEmail] = useState("");
-  const [fullName, setFullName] = useState("");
+  const [lastName, setLastName] = useState("");
+  const [firstName, setFirstName] = useState("");
+  const [middleName, setMiddleName] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [loading, setLoading] = useState(false);
@@ -75,7 +77,9 @@ export default function CreateFirstAdmin() {
       const { data, error } = await supabase.functions.invoke("create-first-admin", {
         body: {
           email,
-          full_name: fullName,
+          last_name: lastName,
+          first_name: firstName,
+          middle_name: middleName || undefined,
           password,
         },
       });
@@ -144,17 +148,48 @@ export default function CreateFirstAdmin() {
           <CardContent>
             <form onSubmit={handleSubmit} className="space-y-4">
               <div className="space-y-2">
-                <Label htmlFor="full_name">ФИО</Label>
+                <Label htmlFor="last_name">Фамилия *</Label>
                 <div className="relative">
                   <User className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
                   <Input
-                    id="full_name"
+                    id="last_name"
                     type="text"
-                    placeholder="Иванов Иван Иванович"
-                    value={fullName}
-                    onChange={(e) => setFullName(e.target.value)}
+                    placeholder="Иванов"
+                    value={lastName}
+                    onChange={(e) => setLastName(e.target.value)}
                     className="pl-10"
                     required
+                  />
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="first_name">Имя *</Label>
+                <div className="relative">
+                  <User className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
+                  <Input
+                    id="first_name"
+                    type="text"
+                    placeholder="Иван"
+                    value={firstName}
+                    onChange={(e) => setFirstName(e.target.value)}
+                    className="pl-10"
+                    required
+                  />
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="middle_name">Отчество</Label>
+                <div className="relative">
+                  <User className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
+                  <Input
+                    id="middle_name"
+                    type="text"
+                    placeholder="Иванович (необязательно)"
+                    value={middleName}
+                    onChange={(e) => setMiddleName(e.target.value)}
+                    className="pl-10"
                   />
                 </div>
               </div>

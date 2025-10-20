@@ -38,7 +38,9 @@ import {
 interface Admin {
   id: string;
   email: string;
-  full_name: string;
+  first_name: string;
+  last_name: string;
+  middle_name?: string | null;
   created_at: string;
 }
 
@@ -52,7 +54,9 @@ export default function Admins() {
 
   const [newAdmin, setNewAdmin] = useState({
     email: "",
-    full_name: "",
+    last_name: "",
+    first_name: "",
+    middle_name: "",
   });
 
   useEffect(() => {
@@ -81,10 +85,10 @@ export default function Admins() {
   };
 
   const handleCreateAdmin = async () => {
-    if (!newAdmin.email || !newAdmin.full_name) {
+    if (!newAdmin.email || !newAdmin.last_name || !newAdmin.first_name) {
       toast({
         title: "Ошибка",
-        description: "Заполните все поля",
+        description: "Заполните все обязательные поля",
         variant: "destructive",
       });
       return;
@@ -104,7 +108,7 @@ export default function Admins() {
       });
 
       setIsCreateDialogOpen(false);
-      setNewAdmin({ email: "", full_name: "" });
+      setNewAdmin({ email: "", last_name: "", first_name: "", middle_name: "" });
       fetchAdmins();
     } catch (error: any) {
       toast({
@@ -141,7 +145,9 @@ export default function Admins() {
 
   const filteredAdmins = admins.filter(
     (admin) =>
-      admin.full_name?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      admin.last_name?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      admin.first_name?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      admin.middle_name?.toLowerCase().includes(searchQuery.toLowerCase()) ||
       admin.email?.toLowerCase().includes(searchQuery.toLowerCase())
   );
 
@@ -183,14 +189,35 @@ export default function Admins() {
                   />
                 </div>
                 <div>
-                  <Label>ФИО *</Label>
+                  <Label>Фамилия *</Label>
                   <Input
-                    value={newAdmin.full_name}
+                    value={newAdmin.last_name}
                     onChange={(e) =>
-                      setNewAdmin({ ...newAdmin, full_name: e.target.value })
+                      setNewAdmin({ ...newAdmin, last_name: e.target.value })
                     }
-                    placeholder="Иванов Иван Иванович"
+                    placeholder="Иванов"
                     required
+                  />
+                </div>
+                <div>
+                  <Label>Имя *</Label>
+                  <Input
+                    value={newAdmin.first_name}
+                    onChange={(e) =>
+                      setNewAdmin({ ...newAdmin, first_name: e.target.value })
+                    }
+                    placeholder="Иван"
+                    required
+                  />
+                </div>
+                <div>
+                  <Label>Отчество</Label>
+                  <Input
+                    value={newAdmin.middle_name}
+                    onChange={(e) =>
+                      setNewAdmin({ ...newAdmin, middle_name: e.target.value })
+                    }
+                    placeholder="Иванович (необязательно)"
                   />
                 </div>
                 <div className="bg-muted p-3 rounded-lg text-sm">
@@ -203,7 +230,7 @@ export default function Admins() {
                   onClick={handleCreateAdmin}
                   className="w-full"
                   disabled={
-                    createLoading || !newAdmin.email || !newAdmin.full_name
+                    createLoading || !newAdmin.email || !newAdmin.last_name || !newAdmin.first_name
                   }
                 >
                   {createLoading ? "Создание..." : "Создать администратора"}
@@ -258,7 +285,7 @@ export default function Admins() {
                               <User className="h-5 w-5 text-primary" />
                             </div>
                             <div>
-                              <p className="font-medium">{admin.full_name}</p>
+                              <p className="font-medium">{`${admin.first_name} ${admin.last_name}`}</p>
                               <Badge variant="secondary" className="text-xs mt-1">
                                 Администратор
                               </Badge>

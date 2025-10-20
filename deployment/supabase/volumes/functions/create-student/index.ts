@@ -10,7 +10,9 @@ const corsHeaders = {
 
 interface CreateStudentRequest {
   email: string;
-  full_name: string;
+  last_name: string;
+  first_name: string;
+  middle_name?: string;
 }
 
 // Validate required environment variables on startup
@@ -58,12 +60,14 @@ const handler = async (req: Request): Promise<Response> => {
       throw new Error("Недостаточно прав");
     }
 
-    const { email, full_name }: CreateStudentRequest =
+    const { email, last_name, first_name, middle_name }: CreateStudentRequest =
       await req.json();
 
+    const fullName = `${first_name} ${last_name}`.trim();
+
     // Generate random password
-    const password = Math.random().toString(36).slice(-10) + 
-                     Math.random().toString(36).slice(-10).toUpperCase() + 
+    const password = Math.random().toString(36).slice(-10) +
+                     Math.random().toString(36).slice(-10).toUpperCase() +
                      "!@#";
 
     // Create user in Supabase Auth
@@ -72,7 +76,9 @@ const handler = async (req: Request): Promise<Response> => {
       password,
       email_confirm: true,
       user_metadata: {
-        full_name,
+        last_name,
+        first_name,
+        middle_name,
       },
     });
 
@@ -96,7 +102,9 @@ const handler = async (req: Request): Promise<Response> => {
       .insert({
         id: authData.user.id,
         email,
-        full_name,
+        last_name,
+        first_name,
+        middle_name: middle_name || null,
         role: "student",
       });
 
@@ -113,7 +121,7 @@ const handler = async (req: Request): Promise<Response> => {
       to: [email],
       subject: "Добро пожаловать в China Student Portal!",
       html: `
-        <h1>Добро пожаловать, ${full_name}!</h1>
+        <h1>Добро пожаловать, ${fullName}!</h1>
         <p>Ваш аккаунт успешно создан. Используйте следующие данные для входа:</p>
         <ul>
           <li><strong>Email:</strong> ${email}</li>

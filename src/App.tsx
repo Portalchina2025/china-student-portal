@@ -17,15 +17,6 @@ import AdminLogin from "./pages/AdminLogin";
 import CreateFirstAdmin from "./pages/CreateFirstAdmin";
 import AdminDashboard from "./pages/admin/Dashboard";
 import AdminStudents from "./pages/admin/Students";
-import StudentView from "./pages/admin/StudentView";
-import StudentApplications from "./pages/admin/StudentApplications";
-import StudentNotifications from "./pages/admin/StudentNotifications";
-import StudentVisa from "./pages/admin/StudentVisa";
-import StudentFiles from "./pages/admin/StudentFiles";
-import StudentExchange from "./pages/admin/StudentExchange";
-import StudentDormitory from "./pages/admin/StudentDormitory";
-import StudentTransfer from "./pages/admin/StudentTransfer";
-import StudentPartner from "./pages/admin/StudentPartner";
 import Admins from "./pages/admin/Admins";
 import Universities from "./pages/admin/Universities";
 import UniversityImport from "./pages/admin/UniversityImport";
@@ -54,7 +45,6 @@ const App = () => (
           {/* Student Portal - Protected */}
           <Route path="/" element={<AuthGuard><Applications /></AuthGuard>} />
           <Route path="/profile" element={<AuthGuard><Profile /></AuthGuard>} />
-          <Route path="/applications" element={<AuthGuard><Applications /></AuthGuard>} />
           <Route path="/notifications" element={<AuthGuard><Notifications /></AuthGuard>} />
           <Route path="/visa" element={<AuthGuard><Visa /></AuthGuard>} />
           <Route path="/files" element={<AuthGuard><UsefulFiles /></AuthGuard>} />
@@ -66,16 +56,15 @@ const App = () => (
           {/* Admin Panel - Protected */}
           <Route path="/admin" element={<AuthGuard requiredRole="admin"><AdminDashboard /></AuthGuard>} />
           <Route path="/admin/students" element={<AuthGuard requiredRole="admin"><AdminStudents /></AuthGuard>} />
-          <Route path="/admin/students/:studentId/profile" element={<AuthGuard requiredRole="admin"><StudentView /></AuthGuard>} />
-          <Route path="/admin/students/:studentId/applications" element={<AuthGuard requiredRole="admin"><StudentApplications /></AuthGuard>} />
-          <Route path="/admin/students/:studentId/notifications" element={<AuthGuard requiredRole="admin"><StudentNotifications /></AuthGuard>} />
-          <Route path="/admin/students/:studentId/visa" element={<AuthGuard requiredRole="admin"><StudentVisa /></AuthGuard>} />
-          <Route path="/admin/students/:studentId/files" element={<AuthGuard requiredRole="admin"><StudentFiles /></AuthGuard>} />
-          <Route path="/admin/students/:studentId/exchange" element={<AuthGuard requiredRole="admin"><StudentExchange /></AuthGuard>} />
-          <Route path="/admin/students/:studentId/dormitory" element={<AuthGuard requiredRole="admin"><StudentDormitory /></AuthGuard>} />
-          <Route path="/admin/students/:studentId/transfer" element={<AuthGuard requiredRole="admin"><StudentTransfer /></AuthGuard>} />
-          <Route path="/admin/students/:studentId/partner" element={<AuthGuard requiredRole="admin"><StudentPartner /></AuthGuard>} />
-          <Route path="/admin/students/:studentId" element={<AuthGuard requiredRole="admin"><StudentApplications /></AuthGuard>} />
+          <Route path="/admin/students/:studentId/profile" element={<AuthGuard requiredRole="admin"><Profile /></AuthGuard>} />
+          <Route path="/admin/students/:studentId/notifications" element={<AuthGuard requiredRole="admin"><Notifications /></AuthGuard>} />
+          <Route path="/admin/students/:studentId/visa" element={<AuthGuard requiredRole="admin"><Visa /></AuthGuard>} />
+          <Route path="/admin/students/:studentId/files" element={<AuthGuard requiredRole="admin"><UsefulFiles /></AuthGuard>} />
+          <Route path="/admin/students/:studentId/exchange" element={<AuthGuard requiredRole="admin"><CurrencyExchange /></AuthGuard>} />
+          <Route path="/admin/students/:studentId/dormitory" element={<AuthGuard requiredRole="admin"><Dormitory /></AuthGuard>} />
+          <Route path="/admin/students/:studentId/transfer" element={<AuthGuard requiredRole="admin"><Transfer /></AuthGuard>} />
+          <Route path="/admin/students/:studentId/partner" element={<AuthGuard requiredRole="admin"><PartnershipApplication /></AuthGuard>} />
+          <Route path="/admin/students/:studentId" element={<AuthGuard requiredRole="admin"><Applications /></AuthGuard>} />
           <Route path="/admin/admins" element={<AuthGuard requiredRole="admin"><Admins /></AuthGuard>} />
           <Route path="/admin/universities" element={<AuthGuard requiredRole="admin"><Universities /></AuthGuard>} />
           <Route path="/admin/universities/import" element={<AuthGuard requiredRole="admin"><UniversityImport /></AuthGuard>} />

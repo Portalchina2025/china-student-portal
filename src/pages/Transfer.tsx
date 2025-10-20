@@ -7,20 +7,25 @@ import { Textarea } from "@/components/ui/textarea";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/use-toast";
+import { useParams } from "react-router-dom";
+import { useAdminViewMode } from "@/hooks/useAdminViewMode";
 import { Car } from "lucide-react";
 
 export default function Transfer() {
   const { user } = useAuth();
   const { toast } = useToast();
+  const { studentId } = useParams(); // Для админа, который просматривает трансфер студента
+  const effectiveUserId = studentId || user?.id; // Используем studentId если админ, иначе текущего user
+  const adminViewMode = useAdminViewMode();
   const [comment, setComment] = useState("");
   const [loading, setLoading] = useState(false);
 
   const handleSubmit = async () => {
-    if (!user) {
+    if (!effectiveUserId) {
       toast({ title: "Ошибка", description: "Необходимо войти в систему", variant: "destructive" });
       return;
     }
-    
+
     if (!comment) {
       toast({ title: "Ошибка", description: "Укажите информацию о трансфере", variant: "destructive" });
       return;
@@ -28,7 +33,7 @@ export default function Transfer() {
 
     setLoading(true);
     const { error } = await supabase.from('transfer_requests').insert({
-      student_id: user.id,
+      student_id: effectiveUserId,
       comment
     });
 
@@ -42,7 +47,7 @@ export default function Transfer() {
   };
 
   return (
-    <Layout>
+    <Layout adminViewMode={adminViewMode || undefined}>
       <div className="max-w-2xl mx-auto space-y-6">
         <div className="flex items-center space-x-3">
           <div className="w-12 h-12 bg-primary/10 rounded-lg flex items-center justify-center">

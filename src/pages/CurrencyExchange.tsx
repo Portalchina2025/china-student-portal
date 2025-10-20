@@ -2,14 +2,15 @@ import Layout from "@/components/Layout";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { 
-  CreditCard, 
-  Download, 
-  ExternalLink, 
-  TrendingUp, 
+import {
+  CreditCard,
+  Download,
+  ExternalLink,
+  TrendingUp,
   AlertCircle,
   MessageCircle
 } from "lucide-react";
+import { useAdminViewMode } from "@/hooks/useAdminViewMode";
 
 const paymentMethods = [
   {
@@ -49,8 +50,10 @@ const exchangeRates = [
 ];
 
 export default function CurrencyExchange() {
+  const adminViewMode = useAdminViewMode();
+
   return (
-    <Layout>
+    <Layout adminViewMode={adminViewMode || undefined}>
       <div className="max-w-6xl mx-auto space-y-6">
         {/* Header */}
         <div className="text-center space-y-2">

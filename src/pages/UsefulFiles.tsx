@@ -4,10 +4,10 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
-import { 
-  FolderOpen, 
-  Download, 
-  FileText, 
+import {
+  FolderOpen,
+  Download,
+  FileText,
   Search,
   Filter,
   Clock
@@ -20,6 +20,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useUsefulFiles } from "@/hooks/useUsefulFiles";
+import { useAdminViewMode } from "@/hooks/useAdminViewMode";
 
 const CATEGORIES = [
   { id: 'all', name: 'Все файлы' },
@@ -47,10 +48,11 @@ const formatDate = (dateString: string) => {
 };
 
 export default function UsefulFiles() {
+  const adminViewMode = useAdminViewMode();
   const [searchQuery, setSearchQuery] = useState("");
   const [categoryFilter, setCategoryFilter] = useState("all");
   const [sortBy, setSortBy] = useState<"date" | "downloads" | "name">("date");
-  
+
   const { files, loading, downloadFile } = useUsefulFiles();
 
   // Filter and sort files
@@ -79,7 +81,7 @@ export default function UsefulFiles() {
   const totalDownloads = files.reduce((acc, file) => acc + (file.downloads || 0), 0);
 
   return (
-    <Layout>
+    <Layout adminViewMode={adminViewMode || undefined}>
       <div className="max-w-6xl mx-auto space-y-6">
         {/* Header */}
         <div className="flex flex-col md:flex-row md:items-center justify-between space-y-4 md:space-y-0">

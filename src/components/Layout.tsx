@@ -33,7 +33,7 @@ const getNavigationItems = (isAdminView: boolean, studentId?: string) => {
   if (isAdminView && studentId) {
     // Для админского просмотра - переупорядоченные разделы (без профиля и уведомлений)
     return [
-      { id: 'applications', label: 'Заявки', icon: FileText, href: `/admin/students/${studentId}/applications` },
+      { id: 'applications', label: 'Заявки', icon: FileText, href: `/admin/students/${studentId}` },
       { id: 'dormitory', label: 'Общежитие', icon: Home, href: `/admin/students/${studentId}/dormitory` },
       { id: 'files', label: 'Полезные файлы', icon: FolderOpen, href: `/admin/students/${studentId}/files` },
       { id: 'separator', label: '', icon: null, href: '', separator: true },
@@ -46,7 +46,7 @@ const getNavigationItems = (isAdminView: boolean, studentId?: string) => {
 
   // Для обычного студента - переупорядоченные разделы (без профиля и уведомлений)
   return [
-    { id: 'applications', label: 'Заявки', icon: FileText, href: '/applications' },
+    { id: 'applications', label: 'Заявки', icon: FileText, href: '/' },
     { id: 'dormitory', label: 'Общежитие', icon: Home, href: '/dormitory' },
     { id: 'files', label: 'Полезные файлы', icon: FolderOpen, href: '/files' },
     { id: 'separator', label: '', icon: null, href: '', separator: true },
@@ -74,7 +74,7 @@ export default function Layout({ children, adminViewMode }: LayoutProps) {
       if (!user?.id) return null;
       const { data } = await supabase
         .from('profiles')
-        .select('first_name, full_name')
+        .select('first_name, last_name')
         .eq('id', user.id)
         .single();
       return data;
@@ -85,7 +85,9 @@ export default function Layout({ children, adminViewMode }: LayoutProps) {
   // Получаем имя студента (если админ просматривает - берём имя из adminViewMode)
   const studentName = adminViewMode
     ? adminViewMode.studentName
-    : (profile?.first_name || profile?.full_name?.split(' ')[0] || user?.email?.split('@')[0] || 'Студент');
+    : (profile?.first_name && profile?.last_name
+        ? `${profile.first_name} ${profile.last_name}`
+        : profile?.first_name || user?.email?.split('@')[0] || 'Студент');
 
   useEffect(() => {
     if (!loading && !user) {

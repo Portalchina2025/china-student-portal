@@ -17,13 +17,16 @@ export interface Profile {
   updated_at: string;
 }
 
-export function useProfile() {
+export function useProfile(userId?: string) {
   const { user } = useAuth();
   const [profile, setProfile] = useState<Profile | null>(null);
   const [loading, setLoading] = useState(true);
 
+  // Используем переданный userId или текущего пользователя
+  const effectiveUserId = userId || user?.id;
+
   useEffect(() => {
-    if (!user) {
+    if (!effectiveUserId) {
       setProfile(null);
       setLoading(false);
       return;
@@ -33,7 +36,7 @@ export function useProfile() {
       const { data, error } = await supabase
         .from('profiles')
         .select('*')
-        .eq('id', user.id)
+        .eq('id', effectiveUserId)
         .single();
 
       if (error) {
@@ -45,7 +48,7 @@ export function useProfile() {
     };
 
     fetchProfile();
-  }, [user]);
+  }, [effectiveUserId]);
 
   return { profile, loading };
 }
