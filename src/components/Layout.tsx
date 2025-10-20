@@ -272,15 +272,15 @@ export default function Layout({ children, adminViewMode }: LayoutProps) {
                     <Link
                       to={item.href}
                       className={cn(
-                        "flex items-center space-x-3 px-3 py-2 rounded-lg transition-all duration-200",
+                        "flex items-center space-x-3 px-3 py-2 rounded-lg text-sm font-medium transition-colors",
                         isActive
-                          ? "bg-accent text-accent-foreground shadow-sm hover:bg-accent/90"
-                          : "text-muted-foreground hover:bg-accent/10 hover:text-foreground"
+                          ? "bg-accent text-accent-foreground"
+                          : "text-muted-foreground hover:text-foreground hover:bg-accent/10"
                       )}
                       onClick={() => setIsSidebarOpen(false)}
                     >
-                      <Icon className="h-5 w-5" />
-                      <span className="font-medium">{item.label}</span>
+                      <Icon className="h-4 w-4" />
+                      <span>{item.label}</span>
                     </Link>
                   </div>
                 );
