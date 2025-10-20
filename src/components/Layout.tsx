@@ -4,7 +4,7 @@ import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { useAuth } from "@/hooks/useAuth";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import {
   User,
@@ -60,14 +60,46 @@ const getNavigationItems = (isAdminView: boolean, studentId?: string) => {
 export default function Layout({ children, adminViewMode }: LayoutProps) {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const location = useLocation();
-  const { user, loading, signOut } = useAuth();
+  const { user, loading, signOut, isAdmin } = useAuth();
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
 
-  // Извлекаем studentId если в режиме админа
-  const studentId = adminViewMode ? location.pathname.split('/')[3] : undefined;
-  const navigationItems = getNavigationItems(!!adminViewMode, studentId);
+  // Определяем режим админа по URL (независимо от пропса adminViewMode)
+  const isAdminViewingStudent = location.pathname.startsWith('/admin/students/') &&
+                                 location.pathname.split('/').length > 3;
+  const studentIdFromUrl = isAdminViewingStudent ? location.pathname.split('/')[3] : undefined;
 
-  // Загружаем профиль студента для имени
+  // Извлекаем studentId из URL или из adminViewMode
+  const studentId = studentIdFromUrl || (adminViewMode ? location.pathname.split('/')[3] : undefined);
+  const navigationItems = getNavigationItems(isAdminViewingStudent, studentId);
+
+  // Получаем кэшированные данные студента если есть
+  const cachedStudentData = studentIdFromUrl
+    ? queryClient.getQueryData<{first_name: string; last_name: string; middle_name?: string}>(['student-profile-admin-view', studentIdFromUrl])
+    : null;
+
+  // Загружаем профиль просматриваемого студента (для админа)
+  const { data: studentProfile } = useQuery({
+    queryKey: ['student-profile-admin-view', studentIdFromUrl],
+    queryFn: async () => {
+      if (!studentIdFromUrl) return null;
+      const { data } = await supabase
+        .from('profiles')
+        .select('first_name, last_name, middle_name')
+        .eq('id', studentIdFromUrl)
+        .single();
+      return data;
+    },
+    enabled: isAdminViewingStudent && !!studentIdFromUrl,
+    initialData: cachedStudentData,
+    staleTime: Infinity,
+    gcTime: 1000 * 60 * 60,
+    refetchOnMount: false,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
+  });
+
+  // Загружаем профиль текущего студента (для обычного студента)
   const { data: profile } = useQuery({
     queryKey: ['student-profile', user?.id],
     queryFn: async () => {
@@ -79,15 +111,28 @@ export default function Layout({ children, adminViewMode }: LayoutProps) {
         .single();
       return data;
     },
-    enabled: !!user?.id && !adminViewMode,
+    enabled: !!user?.id && !isAdminViewingStudent,
   });
 
-  // Получаем имя студента (если админ просматривает - берём имя из adminViewMode)
-  const studentName = adminViewMode
-    ? adminViewMode.studentName
+  // Получаем имя студента для кнопки профиля (одинаково для студента и админа)
+  const studentName = isAdminViewingStudent
+    ? (studentProfile
+        ? [studentProfile.first_name, studentProfile.last_name].filter(Boolean).join(' ') || 'Студент'
+        : (cachedStudentData
+            ? [cachedStudentData.first_name, cachedStudentData.last_name].filter(Boolean).join(' ') || 'Студент'
+            : 'Загрузка...'))
     : (profile?.first_name && profile?.last_name
         ? `${profile.first_name} ${profile.last_name}`
         : profile?.first_name || user?.email?.split('@')[0] || 'Студент');
+
+  // Полное ФИО для административного баннера
+  const studentFullName = isAdminViewingStudent
+    ? (studentProfile
+        ? [studentProfile.last_name, studentProfile.first_name, studentProfile.middle_name].filter(Boolean).join(' ') || 'Студент'
+        : (cachedStudentData
+            ? [cachedStudentData.last_name, cachedStudentData.first_name, cachedStudentData.middle_name].filter(Boolean).join(' ') || 'Студент'
+            : 'Загрузка...'))
+    : studentName;
 
   useEffect(() => {
     if (!loading && !user) {
@@ -97,20 +142,20 @@ export default function Layout({ children, adminViewMode }: LayoutProps) {
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-background to-secondary flex flex-col">
-      {/* Admin View Banner */}
-      {adminViewMode && (
+      {/* Admin View Banner - показывается сразу при определении режима админа по URL */}
+      {isAdminViewingStudent && (
         <div className="bg-accent/20 border-b border-accent/30 py-3 px-4">
           <div className="max-w-7xl mx-auto flex items-center justify-between">
             <div className="flex items-center gap-2">
               <Shield className="h-4 w-4 text-accent" />
               <span className="text-sm font-medium">
-                Вы просматриваете личный кабинет студента: <span className="font-bold">{adminViewMode.studentName}</span>
+                Вы просматриваете личный кабинет студента: <span className="font-bold">{studentFullName}</span>
               </span>
             </div>
-            <Button 
-              variant="outline" 
+            <Button
+              variant="outline"
               size="sm"
-              onClick={adminViewMode.onBackToAdmin}
+              onClick={() => navigate('/admin/students')}
               className="border-accent/50 hover:bg-accent/10"
             >
               Вернуться в админку
