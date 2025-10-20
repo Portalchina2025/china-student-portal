@@ -1,49 +1,77 @@
+import { useState, useEffect } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { 
-  Users, 
-  FileText, 
-  Clock, 
-  CheckCircle, 
+import {
+  Users,
+  FileText,
+  Clock,
+  CheckCircle,
   AlertCircle,
   TrendingUp,
   Eye,
-  Edit
+  Edit,
+  University,
+  Download,
+  XCircle
 } from "lucide-react";
 import AdminLayout from "@/components/AdminLayout";
+import { getApplicationStatusInfo, APPLICATION_STATUS_MAP } from "@/lib/applicationStatus";
+import { supabase } from "@/integrations/supabase/client";
 
 export default function AdminDashboard() {
-  const stats = [
+  const [stats, setStats] = useState([
     {
-      title: "Всего студентов",
-      value: "156",
-      change: "+12",
-      icon: Users,
+      title: "На рассмотрении",
+      value: "0",
+      status: "pending" as const,
+      icon: APPLICATION_STATUS_MAP.pending.icon,
       color: "text-blue-600"
     },
     {
-      title: "Активные заявки",
-      value: "43",
-      change: "+5",
-      icon: FileText,
-      color: "text-orange-600"
-    },
-    {
-      title: "На рассмотрении",
-      value: "28",
-      change: "-3",
-      icon: Clock,
-      color: "text-yellow-600"
-    },
-    {
-      title: "Принятые",
-      value: "85",
-      change: "+8",
-      icon: CheckCircle,
+      title: "Предварительное зачисление",
+      value: "0",
+      status: "preliminary_admission" as const,
+      icon: APPLICATION_STATUS_MAP.preliminary_admission.icon,
       color: "text-green-600"
+    },
+    {
+      title: "Приглашение получено",
+      value: "0",
+      status: "invitation_received" as const,
+      icon: APPLICATION_STATUS_MAP.invitation_received.icon,
+      color: "text-green-600"
+    },
+    {
+      title: "Заявка отклонена",
+      value: "0",
+      status: "rejected" as const,
+      icon: APPLICATION_STATUS_MAP.rejected.icon,
+      color: "text-red-600"
     }
-  ];
+  ]);
+
+  useEffect(() => {
+    fetchStatistics();
+  }, []);
+
+  const fetchStatistics = async () => {
+    const { data: applications } = await supabase
+      .from('applications')
+      .select('status');
+
+    if (applications) {
+      const statusCounts = applications.reduce((acc, app) => {
+        acc[app.status] = (acc[app.status] || 0) + 1;
+        return acc;
+      }, {} as Record<string, number>);
+
+      setStats(prev => prev.map(stat => ({
+        ...stat,
+        value: String(statusCounts[stat.status] || 0)
+      })));
+    }
+  };
 
   const recentApplications = [
     {
@@ -69,14 +97,6 @@ export default function AdminDashboard() {
     }
   ];
 
-  const getStatusBadge = (status: string) => {
-    const variants = {
-      pending: { variant: "secondary" as const, label: "Ожидает" },
-      approved: { variant: "default" as const, label: "Принято" },
-      review: { variant: "outline" as const, label: "На проверке" }
-    };
-    return variants[status as keyof typeof variants] || variants.pending;
-  };
 
   return (
     <AdminLayout currentPage="dashboard">
@@ -129,8 +149,8 @@ export default function AdminDashboard() {
                       <p className="text-xs text-muted-foreground">{app.date}</p>
                     </div>
                     <div className="flex items-center space-x-2">
-                      <Badge {...getStatusBadge(app.status)}>
-                        {getStatusBadge(app.status).label}
+                      <Badge variant={getApplicationStatusInfo(app.status).variant}>
+                        {getApplicationStatusInfo(app.status).label}
                       </Badge>
                       <div className="flex space-x-1">
                         <Button size="sm" variant="ghost">

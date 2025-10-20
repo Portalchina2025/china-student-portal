@@ -600,11 +600,11 @@ export type Database = {
     Enums: {
       application_status:
         | "pending"
-        | "review"
-        | "approved"
-        | "rejected"
-        | "documents_received"
+        | "documents_requested"
         | "documents_accepted"
+        | "preliminary_admission"
+        | "invitation_received"
+        | "rejected"
       document_type:
         | "passport"
         | "certificate"

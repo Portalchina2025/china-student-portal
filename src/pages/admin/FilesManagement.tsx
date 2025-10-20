@@ -13,7 +13,7 @@ import {
 } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { Plus, Search, FileText, Download, Trash2, Edit, Upload as UploadIcon } from "lucide-react";
+import { Plus, Search, FileText, Download, Trash2, Edit, Upload as UploadIcon, ChevronUp, ChevronDown } from "lucide-react";
 import {
   Select,
   SelectContent,
@@ -75,6 +75,8 @@ export default function FilesManagement() {
   const [selectedCategory, setSelectedCategory] = useState<string>("all");
   const [isUploadDialogOpen, setIsUploadDialogOpen] = useState(false);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [sortBy, setSortBy] = useState<"name" | "category" | "size" | "downloads">("name");
+  const [sortOrder, setSortOrder] = useState<"asc" | "desc">("asc");
   const [formData, setFormData] = useState({
     name: "",
     description: "",
@@ -282,271 +284,383 @@ export default function FilesManagement() {
     });
   };
 
-  // Filtering
-  const filteredFiles = files.filter((file) => {
-    const matchesSearch =
-      file.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      (file.description &&
-        file.description.toLowerCase().includes(searchQuery.toLowerCase()));
-    const matchesCategory =
-      selectedCategory === "all" || file.category === selectedCategory;
-    return matchesSearch && matchesCategory;
-  });
+  const handleSortClick = (field: "name" | "category" | "size" | "downloads") => {
+    if (sortBy === field) {
+      // Toggle between asc, desc, and off
+      if (sortOrder === "asc") {
+        setSortOrder("desc");
+      } else if (sortOrder === "desc") {
+        // Turn off sorting - go back to default (name asc)
+        if (field !== "name") {
+          setSortBy("name");
+          setSortOrder("asc");
+        } else {
+          setSortOrder("asc");
+        }
+      }
+    } else {
+      setSortBy(field);
+      setSortOrder("asc");
+    }
+  };
+
+  // Filtering and sorting
+  const filteredFiles = files
+    .filter((file) => {
+      const matchesSearch =
+        file.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        (file.description &&
+          file.description.toLowerCase().includes(searchQuery.toLowerCase()));
+      const matchesCategory =
+        selectedCategory === "all" || file.category === selectedCategory;
+      return matchesSearch && matchesCategory;
+    })
+    .sort((a, b) => {
+      let compareResult = 0;
+      if (sortBy === "name") {
+        compareResult = a.name.localeCompare(b.name);
+      } else if (sortBy === "category") {
+        compareResult = (a.category || "").localeCompare(b.category || "");
+      } else if (sortBy === "size") {
+        compareResult = (a.file_size || 0) - (b.file_size || 0);
+      } else if (sortBy === "downloads") {
+        compareResult = (a.downloads || 0) - (b.downloads || 0);
+      }
+      return sortOrder === "asc" ? compareResult : -compareResult;
+    });
 
   return (
     <AdminLayout currentPage="files">
-      <div className="space-y-6">
-        <div className="flex items-center justify-between">
-          <div>
-            <h1 className="text-3xl font-bold">Полезные файлы</h1>
-            <p className="text-muted-foreground">
-              Управление базой файлов ({files.length})
-            </p>
-          </div>
-          <Dialog open={isUploadDialogOpen} onOpenChange={setIsUploadDialogOpen}>
-            <DialogTrigger asChild>
-              <Button>
-                <Plus className="h-4 w-4 mr-2" />
-                Загрузить файл
-              </Button>
-            </DialogTrigger>
-            <DialogContent>
-              <DialogHeader>
-                <DialogTitle>Новый файл</DialogTitle>
-              </DialogHeader>
-              <div className="space-y-4">
-                <div>
-                  <Label>Название файла *</Label>
-                  <Input
-                    placeholder="Введите название"
-                    value={formData.name}
-                    onChange={(e) =>
-                      setFormData({ ...formData, name: e.target.value })
-                    }
-                  />
-                </div>
-                <div>
-                  <Label>Описание</Label>
-                  <Textarea
-                    placeholder="Краткое описание файла"
-                    rows={3}
-                    value={formData.description}
-                    onChange={(e) =>
-                      setFormData({ ...formData, description: e.target.value })
-                    }
-                  />
-                </div>
-                <div>
-                  <Label>Категория *</Label>
-                  <Select
-                    value={formData.category}
-                    onValueChange={(v) =>
-                      setFormData({ ...formData, category: v })
-                    }
-                  >
-                    <SelectTrigger>
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {CATEGORIES.filter((cat) => cat.value !== "all").map((cat) => (
-                        <SelectItem key={cat.value} value={cat.value}>
-                          {cat.label}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-                <div className="flex items-center space-x-2">
-                  <Checkbox
-                    id="important"
-                    checked={formData.isImportant}
-                    onCheckedChange={(checked) =>
-                      setFormData({ ...formData, isImportant: !!checked })
-                    }
-                  />
-                  <label
-                    htmlFor="important"
-                    className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
-                  >
-                    Отметить как важный
-                  </label>
-                </div>
-                <div>
-                  <Label>Файл *</Label>
-                  <Input
-                    type="file"
-                    onChange={(e) => setSelectedFile(e.target.files?.[0] || null)}
-                    accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.mp4,.mov"
-                  />
-                  {selectedFile && (
-                    <p className="text-sm text-muted-foreground mt-1">
-                      Выбран: {selectedFile.name} (
-                      {formatFileSize(selectedFile.size)})
-                    </p>
-                  )}
-                </div>
-
-                {/* Progress bar */}
-                {isUploading && progress && (
-                  <div className="space-y-2">
-                    <Progress value={progress.percentage} />
-                    <p className="text-sm text-muted-foreground text-center">
-                      Загрузка: {progress.percentage.toFixed(0)}%
-                    </p>
-                  </div>
-                )}
-
-                {/* Upload error */}
-                {uploadError && (
-                  <p className="text-sm text-destructive">{uploadError}</p>
-                )}
-
-                <Button
-                  className="w-full"
-                  onClick={handleSubmit}
-                  disabled={!selectedFile || !formData.name || isUploading}
-                >
-                  {isUploading ? "Загрузка..." : "Загрузить файл"}
+      <div className="flex flex-col gap-6">
+        {/* Header section with filters */}
+        <div className="space-y-6">
+          <div className="flex gap-4">
+            <Dialog open={isUploadDialogOpen} onOpenChange={setIsUploadDialogOpen}>
+              <DialogTrigger asChild>
+                <Button className="bg-accent hover:bg-accent/90 text-white">
+                  <Plus className="h-4 w-4 mr-2" />
+                  Загрузить файл
                 </Button>
-              </div>
-            </DialogContent>
-          </Dialog>
-        </div>
+              </DialogTrigger>
+              <DialogContent>
+                <DialogHeader>
+                  <DialogTitle>Новый файл</DialogTitle>
+                </DialogHeader>
+                <div className="space-y-4">
+                  <div>
+                    <Label>Название файла *</Label>
+                    <Input
+                      placeholder="Введите название"
+                      value={formData.name}
+                      onChange={(e) =>
+                        setFormData({ ...formData, name: e.target.value })
+                      }
+                    />
+                  </div>
+                  <div>
+                    <Label>Описание</Label>
+                    <Textarea
+                      placeholder="Краткое описание файла"
+                      rows={3}
+                      value={formData.description}
+                      onChange={(e) =>
+                        setFormData({ ...formData, description: e.target.value })
+                      }
+                    />
+                  </div>
+                  <div>
+                    <Label>Категория *</Label>
+                    <Select
+                      value={formData.category}
+                      onValueChange={(v) =>
+                        setFormData({ ...formData, category: v })
+                      }
+                    >
+                      <SelectTrigger>
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {CATEGORIES.filter((cat) => cat.value !== "all").map((cat) => (
+                          <SelectItem key={cat.value} value={cat.value}>
+                            {cat.label}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="flex items-center space-x-2">
+                    <Checkbox
+                      id="important"
+                      checked={formData.isImportant}
+                      onCheckedChange={(checked) =>
+                        setFormData({ ...formData, isImportant: !!checked })
+                      }
+                    />
+                    <label
+                      htmlFor="important"
+                      className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
+                    >
+                      Отметить как важный
+                    </label>
+                  </div>
+                  <div>
+                    <Label>Файл *</Label>
+                    <Input
+                      type="file"
+                      onChange={(e) => setSelectedFile(e.target.files?.[0] || null)}
+                      accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.mp4,.mov"
+                    />
+                    {selectedFile && (
+                      <p className="text-sm text-muted-foreground mt-1">
+                        Выбран: {selectedFile.name} (
+                        {formatFileSize(selectedFile.size)})
+                      </p>
+                    )}
+                  </div>
 
-        {/* Filters */}
-        <div className="flex gap-4">
-          <div className="relative flex-1">
-            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-            <Input
-              placeholder="Поиск файлов..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="pl-10"
-            />
+                  {/* Progress bar */}
+                  {isUploading && progress && (
+                    <div className="space-y-2">
+                      <Progress value={progress.percentage} />
+                      <p className="text-sm text-muted-foreground text-center">
+                        Загрузка: {progress.percentage.toFixed(0)}%
+                      </p>
+                    </div>
+                  )}
+
+                  {/* Upload error */}
+                  {uploadError && (
+                    <p className="text-sm text-destructive">{uploadError}</p>
+                  )}
+
+                  <Button
+                    className="w-full bg-accent hover:bg-accent/90 text-white"
+                    onClick={handleSubmit}
+                    disabled={!selectedFile || !formData.name || isUploading}
+                  >
+                    {isUploading ? "Загрузка..." : "Загрузить файл"}
+                  </Button>
+                </div>
+              </DialogContent>
+            </Dialog>
+
+            <div className="relative flex-1">
+              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+              <Input
+                placeholder="Поиск файлов..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="pl-10 bg-white"
+              />
+            </div>
+
+            <Select value={selectedCategory} onValueChange={setSelectedCategory}>
+              <SelectTrigger className="w-[200px] bg-white">
+                <SelectValue placeholder="Категория" />
+              </SelectTrigger>
+              <SelectContent>
+                {CATEGORIES.map((cat) => (
+                  <SelectItem key={cat.value} value={cat.value}>
+                    {cat.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </div>
-          <Select value={selectedCategory} onValueChange={setSelectedCategory}>
-            <SelectTrigger className="w-[200px]">
-              <SelectValue placeholder="Категория" />
-            </SelectTrigger>
-            <SelectContent>
-              {CATEGORIES.map((cat) => (
-                <SelectItem key={cat.value} value={cat.value}>
-                  {cat.label}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
         </div>
 
+        {/* List section */}
         {isLoading ? (
-          <div className="text-center py-12">
-            <p className="text-muted-foreground">Загрузка...</p>
+          <div className="flex items-center justify-center py-12">
+            <div className="text-muted-foreground">Загрузка файлов...</div>
           </div>
         ) : (
-          <div className="grid gap-4">
-            {filteredFiles.length === 0 ? (
-              <Card>
-                <CardContent className="py-12 text-center">
-                  <p className="text-muted-foreground">Файлы не найдены</p>
-                </CardContent>
-              </Card>
-            ) : (
-              filteredFiles.map((file) => (
-                <Card key={file.id}>
-                  <CardHeader>
-                    <div className="flex items-start justify-between">
-                      <div className="flex items-start space-x-4">
-                        <div className="w-12 h-12 bg-accent/10 rounded-lg flex items-center justify-center flex-shrink-0">
-                          <FileText className="h-6 w-6 text-accent" />
-                        </div>
-                        <div className="flex-1">
-                          <div className="flex items-center gap-2">
-                            <CardTitle className="text-lg">
-                              {file.name}
-                            </CardTitle>
-                            {file.is_important && (
-                              <Badge variant="destructive">Важно</Badge>
-                            )}
-                            {!file.is_active && (
-                              <Badge variant="secondary">Неактивен</Badge>
-                            )}
-                          </div>
-                          {file.description && (
-                            <p className="text-sm text-muted-foreground mt-1">
-                              {file.description}
-                            </p>
-                          )}
-                          <div className="flex items-center gap-4 mt-2 text-xs text-muted-foreground">
-                            <span>
-                              Категория:{" "}
-                              {CATEGORIES.find((c) => c.value === file.category)
-                                ?.label || file.category}
-                            </span>
-                            <span>{formatFileSize(file.file_size || 0)}</span>
-                            <span>Скачиваний: {file.downloads}</span>
-                            <span>
-                              {new Date(file.created_at).toLocaleDateString(
-                                "ru-RU"
-                              )}
-                            </span>
-                          </div>
-                        </div>
-                      </div>
-                      <div className="flex space-x-2">
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => downloadMutation.mutate(file)}
-                          disabled={isDownloading}
-                        >
-                          <Download className="h-4 w-4" />
-                        </Button>
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => setEditingFile(file)}
-                        >
-                          <Edit className="h-4 w-4" />
-                        </Button>
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => setReplacingFile(file)}
-                        >
-                          <UploadIcon className="h-4 w-4" />
-                        </Button>
-                        <AlertDialog>
-                          <AlertDialogTrigger asChild>
-                            <Button variant="ghost" size="sm">
-                              <Trash2 className="h-4 w-4 text-destructive" />
-                            </Button>
-                          </AlertDialogTrigger>
-                          <AlertDialogContent>
-                            <AlertDialogHeader>
-                              <AlertDialogTitle>Удалить файл?</AlertDialogTitle>
-                              <AlertDialogDescription>
-                                Файл <strong>{file.name}</strong> будет удален
-                                навсегда. Это действие нельзя отменить.
-                              </AlertDialogDescription>
-                            </AlertDialogHeader>
-                            <AlertDialogFooter>
-                              <AlertDialogCancel>Отмена</AlertDialogCancel>
-                              <AlertDialogAction
-                                onClick={() => deleteMutation.mutate(file)}
-                                className="bg-destructive hover:bg-destructive/90"
-                                disabled={isDeleting}
-                              >
-                                Удалить
-                              </AlertDialogAction>
-                            </AlertDialogFooter>
-                          </AlertDialogContent>
-                        </AlertDialog>
-                      </div>
-                    </div>
-                  </CardHeader>
-                </Card>
-              ))
+          <div className="border rounded-lg overflow-hidden flex flex-col" style={{height: "calc(100vh - 240px)", gap: 0}}>
+            {/* Header */}
+            {filteredFiles.length > 0 && (
+              <div className="grid gap-4 px-4 py-2 text-xs font-bold text-foreground uppercase tracking-wider border-b bg-background" style={{gridTemplateColumns: "2fr 1fr 0.8fr 0.8fr 2fr", flexShrink: 0}}>
+                <button
+                  onClick={() => handleSortClick("name")}
+                  className="flex items-center gap-1 hover:text-foreground transition-colors cursor-pointer text-left"
+                >
+                  Название
+                  <div className="w-3 h-3">
+                    {sortBy === "name" ? (
+                      sortOrder === "asc" ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />
+                    ) : (
+                      <ChevronUp className="h-3 w-3 opacity-30" />
+                    )}
+                  </div>
+                </button>
+                <button
+                  onClick={() => handleSortClick("category")}
+                  className="flex items-center gap-1 hover:text-foreground transition-colors cursor-pointer text-left"
+                >
+                  Категория
+                  <div className="w-3 h-3">
+                    {sortBy === "category" ? (
+                      sortOrder === "asc" ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />
+                    ) : (
+                      <ChevronUp className="h-3 w-3 opacity-30" />
+                    )}
+                  </div>
+                </button>
+                <button
+                  onClick={() => handleSortClick("size")}
+                  className="flex items-center gap-1 hover:text-foreground transition-colors cursor-pointer text-left"
+                >
+                  Размер
+                  <div className="w-3 h-3">
+                    {sortBy === "size" ? (
+                      sortOrder === "asc" ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />
+                    ) : (
+                      <ChevronUp className="h-3 w-3 opacity-30" />
+                    )}
+                  </div>
+                </button>
+                <button
+                  onClick={() => handleSortClick("downloads")}
+                  className="flex items-center gap-1 hover:text-foreground transition-colors cursor-pointer text-left"
+                >
+                  Скачивания
+                  <div className="w-3 h-3">
+                    {sortBy === "downloads" ? (
+                      sortOrder === "asc" ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />
+                    ) : (
+                      <ChevronUp className="h-3 w-3 opacity-30" />
+                    )}
+                  </div>
+                </button>
+                <div className="text-left">Действия</div>
+              </div>
             )}
+
+            {/* List Container */}
+            <div className="flex-1 overflow-y-auto">
+              {filteredFiles.length === 0 ? (
+                <div className="flex items-center justify-center h-full">
+                  <div className="text-center py-12">
+                    <div className="text-lg font-medium mb-2">Файлы не найдены</div>
+                    <p className="text-sm text-muted-foreground">Попробуйте изменить фильтры или загрузите новый файл</p>
+                  </div>
+                </div>
+              ) : (
+                <div className="space-y-2 p-2">
+                  {filteredFiles.map((file) => (
+                    <Card
+                      key={file.id}
+                      className="p-0 hover:shadow-md transition-all duration-200 hover:border-primary/20"
+                    >
+                      <div
+                        className="grid gap-4 p-4 items-center"
+                        style={{gridTemplateColumns: "2fr 1fr 0.8fr 0.8fr 2fr"}}
+                      >
+                        {/* Название */}
+                        <div className="flex items-center gap-3 min-w-0">
+                          <div className="w-10 h-10 bg-accent/10 rounded-lg flex items-center justify-center flex-shrink-0">
+                            <FileText className="h-5 w-5 text-accent" />
+                          </div>
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-2">
+                              <p className="font-medium text-sm leading-tight truncate" title={file.name}>
+                                {file.name}
+                              </p>
+                              {file.is_important && (
+                                <Badge variant="destructive" className="text-xs">Важно</Badge>
+                              )}
+                              {!file.is_active && (
+                                <Badge variant="secondary" className="text-xs">Неактивен</Badge>
+                              )}
+                            </div>
+                            {file.description && (
+                              <p className="text-xs text-muted-foreground truncate" title={file.description}>
+                                {file.description}
+                              </p>
+                            )}
+                          </div>
+                        </div>
+
+                        {/* Категория */}
+                        <div>
+                          <Badge variant="outline" className="text-xs">
+                            {CATEGORIES.find((c) => c.value === file.category)?.label || file.category}
+                          </Badge>
+                        </div>
+
+                        {/* Размер */}
+                        <div className="text-sm text-muted-foreground">
+                          {formatFileSize(file.file_size || 0)}
+                        </div>
+
+                        {/* Скачивания */}
+                        <div className="text-sm text-muted-foreground">
+                          {file.downloads || 0}
+                        </div>
+
+                        {/* Действия */}
+                        <div className="flex items-center justify-end gap-1">
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => downloadMutation.mutate(file)}
+                            disabled={isDownloading}
+                            title="Скачать"
+                          >
+                            <Download className="h-4 w-4" />
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => setEditingFile(file)}
+                            title="Редактировать"
+                          >
+                            <Edit className="h-4 w-4" />
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => setReplacingFile(file)}
+                            title="Заменить файл"
+                          >
+                            <UploadIcon className="h-4 w-4" />
+                          </Button>
+                          <AlertDialog>
+                            <AlertDialogTrigger asChild>
+                              <Button variant="ghost" size="sm" title="Удалить">
+                                <Trash2 className="h-4 w-4 text-destructive" />
+                              </Button>
+                            </AlertDialogTrigger>
+                            <AlertDialogContent>
+                              <AlertDialogHeader>
+                                <AlertDialogTitle>Удалить файл?</AlertDialogTitle>
+                                <AlertDialogDescription>
+                                  Файл <strong>{file.name}</strong> будет удален навсегда. Это действие нельзя отменить.
+                                </AlertDialogDescription>
+                              </AlertDialogHeader>
+                              <AlertDialogFooter>
+                                <AlertDialogCancel>Отмена</AlertDialogCancel>
+                                <AlertDialogAction
+                                  onClick={() => deleteMutation.mutate(file)}
+                                  className="bg-destructive hover:bg-destructive/90"
+                                  disabled={isDeleting}
+                                >
+                                  Удалить
+                                </AlertDialogAction>
+                              </AlertDialogFooter>
+                            </AlertDialogContent>
+                          </AlertDialog>
+                        </div>
+                      </div>
+                    </Card>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {/* Footer info - always at bottom */}
+            <div className="text-xs text-muted-foreground text-center py-2 border-t bg-background" style={{flexShrink: 0}}>
+              Показано {filteredFiles.length} из {files.length} файлов
+            </div>
           </div>
         )}
       </div>

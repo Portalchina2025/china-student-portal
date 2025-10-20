@@ -218,133 +218,122 @@ export default function Universities() {
       <div className="flex flex-col gap-6">
         {/* Header section */}
         <div className="space-y-6">
-          <div className="flex items-center justify-between">
-            <div>
-              <h1 className="text-3xl font-bold">Университеты</h1>
-              <p className="text-muted-foreground">
-                Управление базой университетов ({universities.length})
-              </p>
-            </div>
-            <div className="flex gap-2">
-              <Button variant="outline" onClick={() => navigate('/admin/universities/import')}>
-                <Upload className="h-4 w-4 mr-2" />
-                Массовый импорт
-              </Button>
-              <Dialog open={isDialogOpen} onOpenChange={(open) => {
-                setIsDialogOpen(open);
-                if (!open) resetForm();
-              }}>
-                <DialogTrigger asChild>
-                  <Button>
-                    <Plus className="h-4 w-4 mr-2" />
-                    Добавить университет
-                  </Button>
-                </DialogTrigger>
-                <DialogContent className="max-w-2xl">
-                  <DialogHeader>
-                    <DialogTitle>
-                      {editingUniversity ? "Редактировать университет" : "Новый университет"}
-                    </DialogTitle>
-                  </DialogHeader>
-                  <div className="space-y-4 max-h-[60vh] overflow-y-auto">
-                    <div>
-                      <Label>Название (EN) *</Label>
-                      <Input
-                        value={formData.name_en}
-                        onChange={(e) => setFormData({ ...formData, name_en: e.target.value })}
-                        placeholder="Beijing Language and Culture University"
-                      />
-                    </div>
-                    <div>
-                      <Label>Город</Label>
-                      <Input
-                        value={formData.city}
-                        onChange={(e) => setFormData({ ...formData, city: e.target.value })}
-                        placeholder="Пекин"
-                      />
-                    </div>
-                    <div>
-                      <Label>О вузе / преимущества</Label>
-                      <Textarea
-                        value={formData.university_description}
-                        onChange={(e) => setFormData({ ...formData, university_description: e.target.value })}
-                        placeholder="Описание университета"
-                        rows={3}
-                      />
-                    </div>
-                    <div>
-                      <Label>Общежитие для иностранных студентов</Label>
-                      <Textarea
-                        value={formData.dormitory_description}
-                        onChange={(e) => setFormData({ ...formData, dormitory_description: e.target.value })}
-                        placeholder="Описание общежития"
-                        rows={2}
-                      />
-                    </div>
-                    <div>
-                      <Label>Типы комнат / варианты</Label>
-                      <Input
-                        value={formData.rooms}
-                        onChange={(e) => setFormData({ ...formData, rooms: e.target.value })}
-                        placeholder="Одноместные и двухместные комнаты"
-                      />
-                    </div>
-                    <div>
-                      <Label>Опции комнат</Label>
-                      <Input
-                        value={formData.room_options}
-                        onChange={(e) => setFormData({ ...formData, room_options: e.target.value })}
-                        placeholder="С ванной"
-                      />
-                    </div>
-                    <div className="flex gap-2 pt-4 items-center">
-                      <Button className="flex-1" onClick={handleSubmit}>
-                        {editingUniversity ? "Сохранить изменения" : "Создать университет"}
-                      </Button>
-                      {editingUniversity && (
-                        <Button
-                          variant="destructive"
-                          size="sm"
-                          onClick={() => {
-                            if (confirm("Удалить университет?")) {
-                              handleDelete(editingUniversity.id);
-                              setIsDialogOpen(false);
-                            }
-                          }}
-                        >
-                          <Trash2 className="h-3 w-3" />
-                        </Button>
-                      )}
-                    </div>
-                  </div>
-                </DialogContent>
-              </Dialog>
-            </div>
-          </div>
-
           <div className="flex gap-4">
-          <div className="relative flex-1">
-            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-            <Input
-              placeholder="Поиск по названию или городу..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="pl-10"
-            />
-          </div>
-          <Select value={filterCity} onValueChange={setFilterCity}>
-            <SelectTrigger className="w-[200px]">
-              <SelectValue placeholder="Город" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">Все города</SelectItem>
-              {cities.map((city) => (
-                <SelectItem key={city} value={city!}>
-                  {city}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+            <Button variant="outline" onClick={() => navigate('/admin/universities/import')} className="bg-white">
+              <Upload className="h-4 w-4 mr-2" />
+              Массовый импорт
+            </Button>
+            <Dialog open={isDialogOpen} onOpenChange={(open) => {
+              setIsDialogOpen(open);
+              if (!open) resetForm();
+            }}>
+              <DialogTrigger asChild>
+                <Button className="bg-accent hover:bg-accent/90 text-white">
+                  <Plus className="h-4 w-4 mr-2" />
+                  Добавить университет
+                </Button>
+              </DialogTrigger>
+              <DialogContent className="max-w-2xl">
+                <DialogHeader>
+                  <DialogTitle>
+                    {editingUniversity ? "Редактировать университет" : "Новый университет"}
+                  </DialogTitle>
+                </DialogHeader>
+                <div className="space-y-4 max-h-[60vh] overflow-y-auto">
+                  <div>
+                    <Label>Название (EN) *</Label>
+                    <Input
+                      value={formData.name_en}
+                      onChange={(e) => setFormData({ ...formData, name_en: e.target.value })}
+                      placeholder="Beijing Language and Culture University"
+                    />
+                  </div>
+                  <div>
+                    <Label>Город</Label>
+                    <Input
+                      value={formData.city}
+                      onChange={(e) => setFormData({ ...formData, city: e.target.value })}
+                      placeholder="Пекин"
+                    />
+                  </div>
+                  <div>
+                    <Label>О вузе / преимущества</Label>
+                    <Textarea
+                      value={formData.university_description}
+                      onChange={(e) => setFormData({ ...formData, university_description: e.target.value })}
+                      placeholder="Описание университета"
+                      rows={3}
+                    />
+                  </div>
+                  <div>
+                    <Label>Общежитие для иностранных студентов</Label>
+                    <Textarea
+                      value={formData.dormitory_description}
+                      onChange={(e) => setFormData({ ...formData, dormitory_description: e.target.value })}
+                      placeholder="Описание общежития"
+                      rows={2}
+                    />
+                  </div>
+                  <div>
+                    <Label>Типы комнат / варианты</Label>
+                    <Input
+                      value={formData.rooms}
+                      onChange={(e) => setFormData({ ...formData, rooms: e.target.value })}
+                      placeholder="Одноместные и двухместные комнаты"
+                    />
+                  </div>
+                  <div>
+                    <Label>Опции комнат</Label>
+                    <Input
+                      value={formData.room_options}
+                      onChange={(e) => setFormData({ ...formData, room_options: e.target.value })}
+                      placeholder="С ванной"
+                    />
+                  </div>
+                  <div className="flex gap-2 pt-4 items-center">
+                    <Button className="flex-1 bg-accent hover:bg-accent/90 text-white" onClick={handleSubmit}>
+                      {editingUniversity ? "Сохранить изменения" : "Создать университет"}
+                    </Button>
+                    {editingUniversity && (
+                      <Button
+                        variant="destructive"
+                        size="sm"
+                        onClick={() => {
+                          if (confirm("Удалить университет?")) {
+                            handleDelete(editingUniversity.id);
+                            setIsDialogOpen(false);
+                          }
+                        }}
+                      >
+                        <Trash2 className="h-3 w-3" />
+                      </Button>
+                    )}
+                  </div>
+                </div>
+              </DialogContent>
+            </Dialog>
+            <div className="relative flex-1">
+              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+              <Input
+                placeholder="Поиск по названию или городу..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="pl-10 bg-white"
+              />
+            </div>
+            <Select value={filterCity} onValueChange={setFilterCity}>
+              <SelectTrigger className="w-[200px] bg-white">
+                <SelectValue placeholder="Город" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">Все города</SelectItem>
+                {cities.map((city) => (
+                  <SelectItem key={city} value={city!}>
+                    {city}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </div>
         </div>
 
@@ -473,12 +462,10 @@ export default function Universities() {
               )}
             </div>
 
-            {/* Footer info */}
-            {filteredUniversities.length > 0 && (
-              <div className="text-xs text-muted-foreground text-center py-2 border-t bg-background" style={{flexShrink: 0}}>
-                Показано {filteredUniversities.length} из {universities.length} университетов
-              </div>
-            )}
+            {/* Footer info - always at bottom */}
+            <div className="text-xs text-muted-foreground text-center py-2 border-t bg-background" style={{flexShrink: 0}}>
+              Показано {filteredUniversities.length} из {universities.length} университетов
+            </div>
           </div>
         )}
       </div>

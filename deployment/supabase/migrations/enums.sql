@@ -1,7 +1,14 @@
 -- Enum types used across the database
 -- Must be created before tables that reference them
 
-CREATE TYPE application_status AS ENUM ('pending', 'review', 'approved', 'rejected', 'documents_received', 'documents_accepted');
+CREATE TYPE application_status AS ENUM (
+  'pending',                 -- На рассмотрении
+  'documents_requested',     -- Запрос доп. документов
+  'documents_accepted',      -- Документы приняты
+  'preliminary_admission',   -- Предварительное зачисление
+  'invitation_received',     -- Приглашение получено
+  'rejected'                 -- Заявка отклонена
+);
 CREATE TYPE notification_type AS ENUM ('application_update', 'document_request', 'visa_update', 'general');
 CREATE TYPE document_type AS ENUM (
   'passport',           -- Загран. паспорт
