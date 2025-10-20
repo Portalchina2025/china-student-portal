@@ -37,12 +37,12 @@ export default function AdminLayout({ children, currentPage = '' }: AdminLayoutP
 
   const navigation = [
     { name: "Панель управления", href: "/admin", icon: LayoutDashboard, key: "dashboard" },
-    { name: "Студенты", href: "/admin/students", icon: Users, key: "students" },
-    { name: "Администраторы", href: "/admin/admins", icon: Shield, key: "admins" },
-    { name: "Университеты", href: "/admin/universities", icon: Settings, key: "universities" },
     { name: "Заявки", href: "/admin/applications", icon: FileText, key: "applications" },
-    { name: "Виза", href: "/admin/visa", icon: FileText, key: "visa" },
+    { name: "Студенты", href: "/admin/students", icon: Users, key: "students" },
+    { name: "Университеты", href: "/admin/universities", icon: Settings, key: "universities" },
+    { name: "Администраторы", href: "/admin/admins", icon: Shield, key: "admins" },
     { name: "Полезные файлы", href: "/admin/files", icon: FileText, key: "files" },
+    { name: "Виза", href: "/admin/visa", icon: FileText, key: "visa" },
     { name: "Обмен валюты", href: "/admin/currency", icon: Settings, key: "currency" },
   ];
 
