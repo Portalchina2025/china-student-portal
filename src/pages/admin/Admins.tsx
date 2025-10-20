@@ -14,17 +14,6 @@ import { Plus, Trash2, Mail, User } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { Badge } from "@/components/ui/badge";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from "@/components/ui/alert-dialog";
 import { DataTable, Column } from "@/components/DataTable";
 
 interface Admin {
@@ -275,43 +264,26 @@ export default function Admins() {
                     }
                   />
                 </div>
-                <div className="flex gap-2 pt-4">
+                <div className="flex gap-2 pt-4 items-center">
                   <Button
                     onClick={handleSaveAdmin}
                     className="flex-1 bg-accent hover:bg-accent/90 text-white"
                   >
                     Сохранить изменения
                   </Button>
-                  <AlertDialog>
-                    <AlertDialogTrigger asChild>
-                      <Button variant="destructive" className="flex-1">
-                        <Trash2 className="h-4 w-4 mr-2" />
-                        Удалить администратора
-                      </Button>
-                    </AlertDialogTrigger>
-                    <AlertDialogContent>
-                      <AlertDialogHeader>
-                        <AlertDialogTitle>Удалить администратора?</AlertDialogTitle>
-                        <AlertDialogDescription>
-                          Это действие нельзя отменить. Учетная запись{" "}
-                          <strong>{selectedAdmin.email}</strong> будет удалена навсегда.
-                        </AlertDialogDescription>
-                      </AlertDialogHeader>
-                      <AlertDialogFooter>
-                        <AlertDialogCancel>Отмена</AlertDialogCancel>
-                        <AlertDialogAction
-                          onClick={() => {
-                            handleDeleteAdmin(selectedAdmin.id);
-                            setIsEditDialogOpen(false);
-                            setSelectedAdmin(null);
-                          }}
-                          className="bg-destructive hover:bg-destructive/90"
-                        >
-                          Удалить
-                        </AlertDialogAction>
-                      </AlertDialogFooter>
-                    </AlertDialogContent>
-                  </AlertDialog>
+                  <Button
+                    variant="destructive"
+                    size="sm"
+                    onClick={() => {
+                      if (confirm(`Удалить администратора ${selectedAdmin.email}?`)) {
+                        handleDeleteAdmin(selectedAdmin.id);
+                        setIsEditDialogOpen(false);
+                        setSelectedAdmin(null);
+                      }
+                    }}
+                  >
+                    <Trash2 className="h-3 w-3" />
+                  </Button>
                 </div>
               </div>
             )}

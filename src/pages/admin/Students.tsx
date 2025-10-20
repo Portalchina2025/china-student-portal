@@ -942,25 +942,26 @@ export default function AdminStudents() {
                 </Card>
               </div>
 
-              {/* Кнопки действий - зафиксированы внизу */}
-              <div className="flex gap-2 pt-4 pb-2 border-t bg-background">
+              {/* Кнопки действий */}
+              <div className="flex gap-2 pt-4 items-center">
+                <Button
+                  className="flex-1 bg-accent hover:bg-accent/90 text-white"
+                  onClick={handleSave}
+                  disabled={!hasChanges()}
+                >
+                  Сохранить изменения
+                </Button>
                 <Button
                   variant="destructive"
+                  size="sm"
                   onClick={() => {
-                    const confirmText = `Вы уверены, что хотите удалить студента ${selectedStudent.last_name} ${selectedStudent.first_name}? Это действие необратимо.`;
+                    const confirmText = `Удалить студента ${selectedStudent.last_name} ${selectedStudent.first_name}?`;
                     if (window.confirm(confirmText)) {
                       handleDeleteStudent(selectedStudent.id);
                     }
                   }}
                 >
-                  Удалить студента
-                </Button>
-                <Button
-                  className="flex-1"
-                  onClick={handleSave}
-                  disabled={!hasChanges()}
-                >
-                  Сохранить изменения
+                  <Trash2 className="h-3 w-3" />
                 </Button>
               </div>
               </>

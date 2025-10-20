@@ -71,7 +71,6 @@ export default function Layout({ children, adminViewMode }: LayoutProps) {
 
   // Извлекаем studentId из URL или из adminViewMode
   const studentId = studentIdFromUrl || (adminViewMode ? location.pathname.split('/')[3] : undefined);
-  const navigationItems = getNavigationItems(isAdminViewingStudent, studentId);
 
   // Получаем кэшированные данные студента если есть
   const cachedStudentData = studentIdFromUrl
@@ -85,7 +84,7 @@ export default function Layout({ children, adminViewMode }: LayoutProps) {
       if (!studentIdFromUrl) return null;
       const { data } = await supabase
         .from('profiles')
-        .select('first_name, last_name, middle_name')
+        .select('first_name, last_name, middle_name, dormitory_enabled, transfer_enabled')
         .eq('id', studentIdFromUrl)
         .single();
       return data;
@@ -106,12 +105,28 @@ export default function Layout({ children, adminViewMode }: LayoutProps) {
       if (!user?.id) return null;
       const { data } = await supabase
         .from('profiles')
-        .select('first_name, last_name')
+        .select('first_name, last_name, dormitory_enabled, transfer_enabled')
         .eq('id', user.id)
         .single();
       return data;
     },
     enabled: !!user?.id && !isAdminViewingStudent,
+  });
+
+  // Определяем текущий профиль в зависимости от режима
+  const currentProfile = isAdminViewingStudent ? studentProfile : profile;
+
+  // Получаем все пункты меню и фильтруем их по доступным услугам
+  const allNavigationItems = getNavigationItems(isAdminViewingStudent, studentId);
+  const navigationItems = allNavigationItems.filter(item => {
+    // Показываем все кроме Общежитие и Трансфер, если услуги отключены
+    if (item.id === 'dormitory' && currentProfile && !currentProfile.dormitory_enabled) {
+      return false;
+    }
+    if (item.id === 'transfer' && currentProfile && !currentProfile.transfer_enabled) {
+      return false;
+    }
+    return true;
   });
 
   // Получаем имя студента для кнопки профиля (одинаково для студента и админа)

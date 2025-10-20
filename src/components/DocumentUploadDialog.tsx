@@ -147,7 +147,7 @@ export function DocumentUploadDialog({
               (documentType === "other" && !documentName) ||
               uploading
             }
-            className="w-full"
+            className="w-full bg-accent hover:bg-accent/90 text-white"
           >
             <Upload className="h-4 w-4 mr-2" />
             {uploading

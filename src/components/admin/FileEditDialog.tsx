@@ -184,7 +184,7 @@ export default function FileEditDialog({
               Файл активен (доступен студентам)
             </label>
           </div>
-          <div className="flex gap-2">
+          <div className="flex gap-2 pt-4">
             <Button
               variant="outline"
               className="flex-1"
@@ -194,7 +194,7 @@ export default function FileEditDialog({
               Отмена
             </Button>
             <Button
-              className="flex-1"
+              className="flex-1 bg-accent hover:bg-accent/90 text-white"
               onClick={handleSave}
               disabled={isSaving || !formData.name.trim()}
             >

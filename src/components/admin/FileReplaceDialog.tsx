@@ -192,7 +192,7 @@ export default function FileReplaceDialog({
             </Alert>
           )}
 
-          <div className="flex gap-2">
+          <div className="flex gap-2 pt-4">
             <Button
               variant="outline"
               className="flex-1"
@@ -202,7 +202,7 @@ export default function FileReplaceDialog({
               Отмена
             </Button>
             <Button
-              className="flex-1"
+              className="flex-1 bg-accent hover:bg-accent/90 text-white"
               onClick={handleReplace}
               disabled={!newFile || isReplacing}
             >
