@@ -15,7 +15,8 @@ import {
   University,
   Download,
   XCircle,
-  ArrowRight
+  ArrowRight,
+  Plane
 } from "lucide-react";
 import AdminLayout from "@/components/AdminLayout";
 import { getApplicationStatusInfo, APPLICATION_STATUS_MAP } from "@/lib/applicationStatus";
@@ -38,6 +39,14 @@ type Student = Tables<"profiles"> & {
   _count?: {
     applications: number;
   };
+};
+
+type VisaRequest = Tables<"visa_requests"> & {
+  profile?: {
+    first_name: string;
+    last_name: string;
+    email: string;
+  } | null;
 };
 
 export default function AdminDashboard() {
@@ -74,6 +83,7 @@ export default function AdminDashboard() {
   ]);
   const [recentApplications, setRecentApplications] = useState<Application[]>([]);
   const [recentStudents, setRecentStudents] = useState<Student[]>([]);
+  const [visaRequestsFirstStep, setVisaRequestsFirstStep] = useState<VisaRequest[]>([]);
   const [selectedApplication, setSelectedApplication] = useState<Application | null>(null);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
 
@@ -81,6 +91,7 @@ export default function AdminDashboard() {
     fetchStatistics();
     fetchRecentApplications();
     fetchRecentStudents();
+    fetchVisaRequestsFirstStep();
   }, []);
 
   const fetchStatistics = async () => {
@@ -164,6 +175,26 @@ export default function AdminDashboard() {
     }
   };
 
+  const fetchVisaRequestsFirstStep = async () => {
+    const { data } = await supabase
+      .from('visa_requests')
+      .select(`
+        *,
+        profile:profiles!visa_requests_student_id_fkey (
+          first_name,
+          last_name,
+          email
+        )
+      `)
+      .eq('current_step', 1)
+      .order('created_at', { ascending: false })
+      .limit(5);
+
+    if (data) {
+      setVisaRequestsFirstStep(data as VisaRequest[]);
+    }
+  };
+
   const handleApplicationClick = (app: Application) => {
     setSelectedApplication(app);
     setIsDialogOpen(true);
@@ -171,6 +202,10 @@ export default function AdminDashboard() {
 
   const handleStudentClick = (studentId: string) => {
     navigate(`/admin/students/${studentId}`);
+  };
+
+  const handleVisaRequestClick = () => {
+    navigate('/admin/visa');
   };
 
   const handleDialogClose = () => {
@@ -212,7 +247,7 @@ export default function AdminDashboard() {
           ))}
         </div>
 
-        <div className="grid lg:grid-cols-2 gap-6">
+        <div className="grid lg:grid-cols-3 gap-6">
           {/* Recent Students */}
           <Card>
             <CardHeader>
@@ -222,7 +257,7 @@ export default function AdminDashboard() {
               </CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="space-y-4">
+              <div className="space-y-2">
                 {recentStudents.length === 0 ? (
                   <p className="text-sm text-muted-foreground text-center py-8">Студентов пока нет</p>
                 ) : (
@@ -234,24 +269,22 @@ export default function AdminDashboard() {
                       return (
                         <div
                           key={student.id}
-                          className="flex items-center justify-between p-3 rounded-lg border cursor-pointer hover:shadow-md transition-all duration-200 hover:border-primary/20"
+                          className="p-2 rounded-lg border cursor-pointer hover:shadow-md transition-all duration-200 hover:border-primary/20"
                           onClick={() => handleStudentClick(student.id)}
                         >
-                          <div className="flex-1">
-                            <p className="font-medium">{studentName}</p>
-                            <p className="text-sm text-muted-foreground">{student.email}</p>
-                            <p className="text-xs text-muted-foreground">{date}</p>
-                          </div>
+                          <p className="text-sm font-medium truncate">{studentName}</p>
+                          <p className="text-xs text-muted-foreground truncate">{student.email}</p>
+                          <p className="text-xs text-muted-foreground">{date}</p>
                         </div>
                       );
                     })}
                     <Button
                       variant="outline"
-                      className="w-full justify-center"
+                      className="w-full justify-center text-sm"
                       onClick={() => navigate('/admin/students')}
                     >
                       Посмотреть всех
-                      <ArrowRight className="h-4 w-4 ml-2" />
+                      <ArrowRight className="h-3 w-3 ml-2" />
                     </Button>
                   </>
                 )}
@@ -268,7 +301,7 @@ export default function AdminDashboard() {
               </CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="space-y-4">
+              <div className="space-y-2">
                 {recentApplications.length === 0 ? (
                   <p className="text-sm text-muted-foreground text-center py-8">Заявок пока нет</p>
                 ) : (
@@ -283,16 +316,14 @@ export default function AdminDashboard() {
                       return (
                         <div
                           key={app.id}
-                          className="flex items-center justify-between p-3 rounded-lg border cursor-pointer hover:shadow-md transition-all duration-200 hover:border-primary/20"
+                          className="p-2 rounded-lg border cursor-pointer hover:shadow-md transition-all duration-200 hover:border-primary/20"
                           onClick={() => handleApplicationClick(app)}
                         >
-                          <div className="flex-1">
-                            <p className="font-medium">{studentName}</p>
-                            <p className="text-sm text-muted-foreground">{universityName}</p>
-                            <p className="text-xs text-muted-foreground">{date}</p>
-                          </div>
-                          <div className="flex items-center space-x-2">
-                            <Badge variant={getApplicationStatusInfo(app.status).variant}>
+                          <p className="text-sm font-medium truncate">{studentName}</p>
+                          <p className="text-xs text-muted-foreground truncate">{universityName}</p>
+                          <div className="flex items-center justify-between gap-2 mt-1">
+                            <p className="text-xs text-muted-foreground truncate min-w-0">{date}</p>
+                            <Badge variant={getApplicationStatusInfo(app.status).variant} className="whitespace-nowrap flex-shrink-0">
                               {getApplicationStatusInfo(app.status).label}
                             </Badge>
                           </div>
@@ -301,11 +332,63 @@ export default function AdminDashboard() {
                     })}
                     <Button
                       variant="outline"
-                      className="w-full justify-center"
+                      className="w-full justify-center text-sm"
                       onClick={() => navigate('/admin/applications')}
                     >
                       Посмотреть все
-                      <ArrowRight className="h-4 w-4 ml-2" />
+                      <ArrowRight className="h-3 w-3 ml-2" />
+                    </Button>
+                  </>
+                )}
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Visa Requests */}
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center space-x-2">
+                <Plane className="h-5 w-5" />
+                <span>Заявки на визу</span>
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-2">
+                {visaRequestsFirstStep.length === 0 ? (
+                  <p className="text-sm text-muted-foreground text-center py-8">Заявок на визу нет</p>
+                ) : (
+                  <>
+                    {visaRequestsFirstStep.map((request) => {
+                      const studentName = request.profile
+                        ? `${request.profile.last_name} ${request.profile.first_name}`
+                        : 'Неизвестный студент';
+                      const date = new Date(request.created_at).toLocaleDateString('ru-RU');
+                      const departureDate = new Date(request.preferred_date).toLocaleDateString('ru-RU');
+
+                      return (
+                        <div
+                          key={request.id}
+                          className="p-2 rounded-lg border cursor-pointer hover:shadow-md transition-all duration-200 hover:border-primary/20"
+                          onClick={handleVisaRequestClick}
+                        >
+                          <p className="text-sm font-medium truncate">{studentName}</p>
+                          <p className="text-xs text-muted-foreground truncate">{request.city}</p>
+                          <div className="flex items-center justify-between gap-2 mt-1">
+                            <p className="text-xs text-muted-foreground truncate min-w-0">{departureDate} • {date}</p>
+                            <Badge variant="default" className="bg-yellow-500 whitespace-nowrap flex-shrink-0">
+                              Сбор документов
+                            </Badge>
+                          </div>
+                        </div>
+                      );
+                    })}
+                    <Button
+                      variant="outline"
+                      className="w-full justify-center text-sm"
+                      onClick={handleVisaRequestClick}
+                    >
+                      Посмотреть все
+                      <ArrowRight className="h-3 w-3 ml-2" />
                     </Button>
                   </>
                 )}
