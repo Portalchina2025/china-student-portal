@@ -36,76 +36,102 @@ ON CONFLICT (id) DO UPDATE SET
 -- STORAGE POLICIES FOR 'documents' BUCKET
 -- ============================================================================
 
--- Students can SELECT (download) only their own documents
--- File path structure: documents/{user_id}/{filename}
-CREATE POLICY "Students can view their own documents" ON storage.objects
+DO $$ BEGIN
+  CREATE POLICY "Students can view their own documents"
+  ON storage.objects
   FOR SELECT
   USING (
     bucket_id = 'documents'
     AND (storage.foldername(name))[1] = auth.uid()::text
   );
+EXCEPTION WHEN duplicate_object THEN null;
+END $$;
 
--- Admins can SELECT all documents
-CREATE POLICY "Admins can view all documents" ON storage.objects
+DO $$ BEGIN
+  CREATE POLICY "Admins can view all documents"
+  ON storage.objects
   FOR SELECT
   USING (
     bucket_id = 'documents'
     AND public.is_admin(auth.uid())
   );
+EXCEPTION WHEN duplicate_object THEN null;
+END $$;
 
--- Admins can INSERT documents
-CREATE POLICY "Admins can upload documents" ON storage.objects
+DO $$ BEGIN
+  CREATE POLICY "Admins can upload documents"
+  ON storage.objects
   FOR INSERT
   WITH CHECK (
     bucket_id = 'documents'
     AND public.is_admin(auth.uid())
   );
+EXCEPTION WHEN duplicate_object THEN null;
+END $$;
 
--- Admins can UPDATE documents
-CREATE POLICY "Admins can update documents storage" ON storage.objects
+DO $$ BEGIN
+  CREATE POLICY "Admins can update documents storage"
+  ON storage.objects
   FOR UPDATE
   USING (
     bucket_id = 'documents'
     AND public.is_admin(auth.uid())
   );
+EXCEPTION WHEN duplicate_object THEN null;
+END $$;
 
--- Admins can DELETE documents
-CREATE POLICY "Admins can delete documents storage" ON storage.objects
+DO $$ BEGIN
+  CREATE POLICY "Admins can delete documents storage"
+  ON storage.objects
   FOR DELETE
   USING (
     bucket_id = 'documents'
     AND public.is_admin(auth.uid())
   );
+EXCEPTION WHEN duplicate_object THEN null;
+END $$;
 
 -- ============================================================================
 -- STORAGE POLICIES FOR 'useful-files' BUCKET
 -- ============================================================================
 
--- Everyone (including students) can SELECT (download) useful files
-CREATE POLICY "Everyone can view useful files storage" ON storage.objects
+DO $$ BEGIN
+  CREATE POLICY "Everyone can view useful files storage"
+  ON storage.objects
   FOR SELECT
   USING (bucket_id = 'useful-files');
+EXCEPTION WHEN duplicate_object THEN null;
+END $$;
 
--- Admins can INSERT useful files
-CREATE POLICY "Admins can upload useful files storage" ON storage.objects
+DO $$ BEGIN
+  CREATE POLICY "Admins can upload useful files storage"
+  ON storage.objects
   FOR INSERT
   WITH CHECK (
     bucket_id = 'useful-files'
     AND public.is_admin(auth.uid())
   );
+EXCEPTION WHEN duplicate_object THEN null;
+END $$;
 
--- Admins can UPDATE useful files
-CREATE POLICY "Admins can update useful files storage" ON storage.objects
+DO $$ BEGIN
+  CREATE POLICY "Admins can update useful files storage"
+  ON storage.objects
   FOR UPDATE
   USING (
     bucket_id = 'useful-files'
     AND public.is_admin(auth.uid())
   );
+EXCEPTION WHEN duplicate_object THEN null;
+END $$;
 
--- Admins can DELETE useful files
-CREATE POLICY "Admins can delete useful files storage" ON storage.objects
+DO $$ BEGIN
+  CREATE POLICY "Admins can delete useful files storage"
+  ON storage.objects
   FOR DELETE
   USING (
     bucket_id = 'useful-files'
     AND public.is_admin(auth.uid())
   );
+EXCEPTION WHEN duplicate_object THEN null;
+END $$;

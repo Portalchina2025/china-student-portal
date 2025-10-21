@@ -1,5 +1,4 @@
 -- Applications table: Student applications to universities
--- Target state with all fields
 
 CREATE TABLE IF NOT EXISTS public.applications (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -20,11 +19,26 @@ CREATE TABLE IF NOT EXISTS public.applications (
 ALTER TABLE public.applications ENABLE ROW LEVEL SECURITY;
 
 -- RLS Policies
-CREATE POLICY "Users can view their own applications" ON public.applications FOR SELECT USING (auth.uid() = student_id);
-CREATE POLICY "Admins can view all applications" ON public.applications FOR SELECT USING (public.is_admin(auth.uid()));
-CREATE POLICY "Admins can manage applications" ON public.applications FOR ALL USING (public.is_admin(auth.uid()));
+DO $$ BEGIN
+  CREATE POLICY "Users can view their own applications" ON public.applications FOR SELECT USING (auth.uid() = student_id);
+EXCEPTION
+  WHEN duplicate_object THEN null;
+END $$;
+
+DO $$ BEGIN
+  CREATE POLICY "Admins can view all applications" ON public.applications FOR SELECT USING (public.is_admin(auth.uid()));
+EXCEPTION
+  WHEN duplicate_object THEN null;
+END $$;
+
+DO $$ BEGIN
+  CREATE POLICY "Admins can manage applications" ON public.applications FOR ALL USING (public.is_admin(auth.uid()));
+EXCEPTION
+  WHEN duplicate_object THEN null;
+END $$;
 
 -- Trigger for updated_at
+DROP TRIGGER IF EXISTS update_applications_updated_at ON public.applications;
 CREATE TRIGGER update_applications_updated_at
   BEFORE UPDATE ON public.applications
   FOR EACH ROW
