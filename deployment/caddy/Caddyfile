@@ -13,7 +13,11 @@
 
 # Supabase API (Kong Gateway)
 {$SUPABASE_HOSTNAME} {
-    reverse_proxy localhost:8000
+    reverse_proxy localhost:8000 {
+        # Support WebSocket for Supabase Realtime
+        header_up Upgrade {http.request.header.Upgrade}
+        header_up Connection {http.request.header.Connection}
+    }
 }
 
 # Grafana
@@ -24,4 +28,9 @@
 # Postgresus (PostgreSQL Backups UI)
 {$POSTGRESUS_HOSTNAME} {
     reverse_proxy localhost:4005
+}
+
+# GlitchTip (Error Tracking)
+glitchtip.app-dev.portalchina.ru {
+    reverse_proxy localhost:8090
 }

@@ -51,6 +51,9 @@ services:
       - ./dashboards:/etc/grafana/dashboards
     ports:
       - "3000:3000"
+    networks:
+      - default
+      - supabase_default
     depends_on:
       - prometheus
 
@@ -67,3 +70,7 @@ volumes:
   prometheus-data:
   grafana-data:
   postgresus-data:
+
+networks:
+  supabase_default:
+    external: true

@@ -1,5 +1,4 @@
 import { useState, useEffect, useRef } from "react";
-import Layout from "@/components/Layout";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -74,20 +73,17 @@ export default function Applications() {
 
   if (loading) {
     return (
-      <Layout adminViewMode={adminViewMode || undefined}>
-        <div className="flex items-center justify-center min-h-[400px]">
-          <div className="text-center">
-            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto"></div>
-            <p className="mt-4 text-muted-foreground">Загрузка заявок...</p>
-          </div>
+      <div className="flex items-center justify-center min-h-[400px]">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto"></div>
+          <p className="mt-4 text-muted-foreground">Загрузка заявок...</p>
         </div>
-      </Layout>
+      </div>
     );
   }
 
   return (
-    <Layout adminViewMode={adminViewMode || undefined}>
-      <div className="max-w-6xl mx-auto space-y-6">
+    <div className="max-w-6xl mx-auto space-y-6">
         {/* Header */}
         <div className="flex items-center justify-between">
           <div>
@@ -329,6 +325,5 @@ export default function Applications() {
           </>
         )}
       </div>
-    </Layout>
   );
 }

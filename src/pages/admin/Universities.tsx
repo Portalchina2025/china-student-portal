@@ -1,5 +1,4 @@
 import { useState, useEffect } from "react";
-import AdminLayout from "@/components/AdminLayout";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -239,7 +238,7 @@ export default function Universities() {
   };
 
   return (
-    <AdminLayout currentPage="universities">
+    
       <div className="flex flex-col gap-6">
         {/* Header section */}
         <div className="space-y-6">
@@ -526,6 +525,6 @@ export default function Universities() {
           </div>
         )}
       </div>
-    </AdminLayout>
+    
   );
 }

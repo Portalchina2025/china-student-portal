@@ -1,7 +1,6 @@
 import { useState, useEffect } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import AdminLayout from "@/components/AdminLayout";
 import { supabase } from "@/integrations/supabase/client";
 import { DataTable, Column } from "@/components/DataTable";
 
@@ -193,7 +192,7 @@ export default function ActivityHistory() {
   };
 
   return (
-    <AdminLayout currentPage="activity">
+    
       <div className="space-y-6">
         {/* Header */}
         <div>
@@ -258,6 +257,6 @@ export default function ActivityHistory() {
           />
         )}
       </div>
-    </AdminLayout>
+    
   );
 }

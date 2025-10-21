@@ -1,5 +1,4 @@
 import { useState, useEffect } from "react";
-import AdminLayout from "@/components/AdminLayout";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -325,7 +324,7 @@ export default function VisaManagement() {
   };
 
   return (
-    <AdminLayout currentPage="visa">
+    
       <div className="space-y-6">
         {/* Edit Dialog */}
         <Dialog open={isEditDialogOpen} onOpenChange={setIsEditDialogOpen}>
@@ -571,6 +570,6 @@ export default function VisaManagement() {
           getRowKey={(request) => request.id}
         />
       </div>
-    </AdminLayout>
+    
   );
 }

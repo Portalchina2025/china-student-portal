@@ -26,7 +26,6 @@ import {
   Trash2,
   Upload,
 } from "lucide-react";
-import AdminLayout from "@/components/AdminLayout";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { getApplicationStatusInfo, getProgressByStatus } from "@/lib/applicationStatus";
@@ -497,7 +496,7 @@ export default function AdminApplications() {
     });
 
   return (
-    <AdminLayout currentPage="applications">
+    
       <div className="flex flex-col gap-6">
         {/* Header section with filters */}
         <div className="space-y-6">
@@ -1013,6 +1012,6 @@ export default function AdminApplications() {
           </div>
         )}
       </div>
-    </AdminLayout>
+    
   );
 }

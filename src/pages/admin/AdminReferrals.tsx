@@ -16,7 +16,6 @@ import {
   ChevronDown,
   Users,
 } from "lucide-react";
-import AdminLayout from "@/components/AdminLayout";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { EDIT_DIALOG_STYLES } from "@/styles/editDialogStyles";
@@ -157,16 +156,16 @@ export default function AdminReferrals() {
 
   if (loading) {
     return (
-      <AdminLayout>
+      
         <div className="flex items-center justify-center h-64">
           <div className="text-muted-foreground">Загрузка...</div>
         </div>
-      </AdminLayout>
+      
     );
   }
 
   return (
-    <AdminLayout>
+    
       <div className="space-y-6">
         {/* Filters and Search */}
         <div className="flex gap-4 items-center">
@@ -334,6 +333,6 @@ export default function AdminReferrals() {
           </DialogContent>
         </Dialog>
       </div>
-    </AdminLayout>
+    
   );
 }

@@ -1,0 +1,103 @@
+# GlitchTip - Open source error tracking (Sentry alternative)
+# https://glitchtip.com/documentation/install
+
+services:
+  redis:
+    image: redis:7-alpine
+    container_name: glitchtip-redis
+    restart: unless-stopped
+    networks:
+      - sentry_network
+    volumes:
+      - redis-data:/data
+
+  web:
+    image: glitchtip/glitchtip:latest
+    container_name: glitchtip-web
+    restart: unless-stopped
+    depends_on:
+      - redis
+    ports:
+      - "8090:8080"
+    networks:
+      - sentry_network
+      - supabase_default
+    environment:
+      # Database (используем Supabase PostgreSQL)
+      DATABASE_URL: ${GLITCHTIP_DATABASE_URL}
+
+      # Redis
+      REDIS_URL: redis://redis:6379
+
+      # Secret key (генерируем случайный)
+      SECRET_KEY: ${GLITCHTIP_SECRET_KEY}
+
+      # Email (используем тот же SMTP что и для уведомлений)
+      EMAIL_BACKEND: django.core.mail.backends.smtp.EmailBackend
+      EMAIL_HOST: smtp.resend.com
+      EMAIL_PORT: 587
+      EMAIL_HOST_USER: resend
+      EMAIL_HOST_PASSWORD: ${RESEND_API_KEY}
+      EMAIL_USE_TLS: "True"
+      DEFAULT_FROM_EMAIL: noreply@portalchina.ru
+
+      # App settings
+      GLITCHTIP_DOMAIN: https://sentry-dev.portalchina.ru
+      ENABLE_ORGANIZATION_CREATION: "False"
+      ENABLE_USER_REGISTRATION: "False"
+
+      # Performance
+      CELERY_WORKER_AUTOSCALE: "1,3"
+      CELERY_WORKER_MAX_TASKS_PER_CHILD: 10000
+
+    volumes:
+      - uploads:/code/uploads
+
+  worker:
+    image: glitchtip/glitchtip:latest
+    container_name: glitchtip-worker
+    restart: unless-stopped
+    depends_on:
+      - redis
+    command: celery -A glitchtip worker -l INFO
+    networks:
+      - sentry_network
+      - supabase_default
+    environment:
+      DATABASE_URL: ${GLITCHTIP_DATABASE_URL}
+      REDIS_URL: redis://redis:6379
+      SECRET_KEY: ${GLITCHTIP_SECRET_KEY}
+      CELERY_WORKER_AUTOSCALE: "1,3"
+      CELERY_WORKER_MAX_TASKS_PER_CHILD: 10000
+    volumes:
+      - uploads:/code/uploads
+
+  beat:
+    image: glitchtip/glitchtip:latest
+    container_name: glitchtip-beat
+    restart: unless-stopped
+    depends_on:
+      - redis
+    command: celery -A glitchtip beat -l INFO
+    networks:
+      - sentry_network
+      - supabase_default
+    environment:
+      DATABASE_URL: ${GLITCHTIP_DATABASE_URL}
+      REDIS_URL: redis://redis:6379
+      SECRET_KEY: ${GLITCHTIP_SECRET_KEY}
+    volumes:
+      - uploads:/code/uploads
+
+volumes:
+  redis-data:
+    driver: local
+  uploads:
+    driver: local
+
+networks:
+  sentry_network:
+    name: sentry_network
+    driver: bridge
+  supabase_default:
+    external: true

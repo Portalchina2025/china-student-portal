@@ -2,7 +2,6 @@ import { useState, useEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { Plus, Eye, Check, Upload, Download, Trash2, User, Mail as MailIcon, Phone as PhoneIcon, MapPin as MapPinIcon, Calendar, FileText, Plane, Settings as SettingsIcon, GraduationCap, University as UniversityIcon, MessageSquare, Banknote } from "lucide-react";
 import { useNavigate } from "react-router-dom";
-import AdminLayout from "@/components/AdminLayout";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { DataTable, Column } from "@/components/DataTable";
@@ -754,7 +753,7 @@ export default function AdminStudents() {
   };
 
   return (
-    <AdminLayout currentPage="students">
+    
       <div className="flex flex-col gap-6">
         {/* Edit Student Dialog */}
         <Dialog open={isEditDialogOpen} onOpenChange={handleDialogClose}>
@@ -1658,6 +1657,6 @@ export default function AdminStudents() {
           getRowKey={(student) => student.id}
         />
       </div>
-    </AdminLayout>
+    
   );
 }

@@ -25,7 +25,6 @@ import {
   Trash2,
   Building2,
 } from "lucide-react";
-import AdminLayout from "@/components/AdminLayout";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { EDIT_DIALOG_STYLES } from "@/styles/editDialogStyles";
@@ -314,7 +313,7 @@ export default function AdminDormitories() {
     });
 
   return (
-    <AdminLayout currentPage="dormitories">
+    
       <div className="flex flex-col gap-6">
         {/* Header section with filters */}
         <div className="space-y-6">
@@ -753,6 +752,6 @@ export default function AdminDormitories() {
           </div>
         )}
       </div>
-    </AdminLayout>
+    
   );
 }

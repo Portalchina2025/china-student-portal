@@ -1,4 +1,3 @@
-import Layout from "@/components/Layout";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -60,24 +59,24 @@ export default function Profile() {
 
   if (profileLoading) {
     return (
-      <Layout adminViewMode={adminViewMode || undefined}>
+      
         <div className="flex items-center justify-center min-h-[400px]">
           <div className="text-center">
             <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto"></div>
             <p className="mt-4 text-muted-foreground">Загрузка профиля...</p>
           </div>
         </div>
-      </Layout>
+      
     );
   }
 
   if (!profile) {
     return (
-      <Layout adminViewMode={adminViewMode || undefined}>
+      
         <div className="text-center py-12">
           <p className="text-muted-foreground">Профиль не найден</p>
         </div>
-      </Layout>
+      
     );
   }
 
@@ -99,7 +98,7 @@ export default function Profile() {
   };
 
   return (
-    <Layout adminViewMode={adminViewMode || undefined}>
+    
       <div className="max-w-6xl mx-auto space-y-6">
         {/* Header */}
         <div className="flex items-center justify-between">
@@ -336,6 +335,6 @@ export default function Profile() {
           </CardContent>
         </Card>
       </div>
-    </Layout>
+    
   );
 }
