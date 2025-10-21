@@ -7,6 +7,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { NotificationBell } from "@/components/NotificationBell";
+import HelpBlock from "@/components/HelpBlock";
 import {
   User,
   FileText,
@@ -289,7 +290,14 @@ export default function Layout({ children, adminViewMode }: LayoutProps) {
 
         {/* Main content */}
         <main className="flex-1 p-4 md:p-6">
-          {children}
+          <div className="space-y-6">
+            {children}
+            {!isAdminViewingStudent && (
+              <div className="max-w-6xl mx-auto">
+                <HelpBlock />
+              </div>
+            )}
+          </div>
         </main>
       </div>
     </div>
