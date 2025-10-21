@@ -101,9 +101,9 @@ export default function UniversityImport() {
   };
 
   const downloadTemplate = () => {
-    const template = `university_id,name_en,city,university_description,dormitory_description,rooms,room_options
-1,Beijing Language and Culture University,Пекин,Самый ориентированный на иностранцев вуз Китая,Несколько международных общежитий,Одноместные и двухместные комнаты,С ванной
-2,Peking University,Пекин,Престижный национальный университет,Общежития для иностранных студентов,Двух- и трёхместные,Есть интернет`;
+    const template = `university_id,name_en,city,university_description,dormitory_description
+1,Beijing Language and Culture University,Пекин,Самый ориентированный на иностранцев вуз Китая,Несколько международных общежитий
+2,Peking University,Пекин,Престижный национальный университет,Общежития для иностранных студентов`;
 
     const blob = new Blob([template], { type: 'text/csv;charset=utf-8;' });
     const link = document.createElement('a');
@@ -177,14 +177,6 @@ export default function UniversityImport() {
                         <span className="bg-secondary px-3 py-1.5 rounded font-mono text-sm font-semibold">dormitory_description</span>
                         <span className="text-sm">описание общежития</span>
                       </div>
-                      <div className="flex items-center gap-2">
-                        <span className="bg-secondary px-3 py-1.5 rounded font-mono text-sm font-semibold">rooms</span>
-                        <span className="text-sm">типы комнат</span>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <span className="bg-secondary px-3 py-1.5 rounded font-mono text-sm font-semibold">room_options</span>
-                        <span className="text-sm">опции комнат</span>
-                      </div>
                     </div>
                   </AlertDescription>
                 </Alert>
@@ -231,8 +223,6 @@ export default function UniversityImport() {
                           <TableHead>Город</TableHead>
                           <TableHead>О вузе</TableHead>
                           <TableHead>Общежитие</TableHead>
-                          <TableHead>Комнаты</TableHead>
-                          <TableHead>Опции</TableHead>
                         </TableRow>
                       </TableHeader>
                       <TableBody>
@@ -243,8 +233,6 @@ export default function UniversityImport() {
                             <TableCell className="text-xs">{row.city || '-'}</TableCell>
                             <TableCell className="text-xs max-w-[150px] truncate">{row.university_description?.substring(0, 30) || '-'}</TableCell>
                             <TableCell className="text-xs max-w-[150px] truncate">{row.dormitory_description?.substring(0, 30) || '-'}</TableCell>
-                            <TableCell className="text-xs max-w-[120px] truncate">{row.rooms || '-'}</TableCell>
-                            <TableCell className="text-xs max-w-[120px] truncate">{row.room_options || '-'}</TableCell>
                           </TableRow>
                         ))}
                       </TableBody>

@@ -30,7 +30,8 @@ import {
   Trash2,
   Calendar,
   MapPin,
-  Settings
+  Settings,
+  UserPlus
 } from "lucide-react";
 import AdminLayout from "@/components/AdminLayout";
 import { getApplicationStatusInfo, APPLICATION_STATUS_MAP } from "@/lib/applicationStatus";
@@ -148,6 +149,8 @@ type TransferRequest = Tables<"transfer_requests"> & {
   } | null;
 };
 
+type ReferralRequest = Tables<"partnership_requests">;
+
 export default function AdminDashboard() {
   const navigate = useNavigate();
   const { toast } = useToast();
@@ -186,9 +189,12 @@ export default function AdminDashboard() {
   const [visaRequestsFirstStep, setVisaRequestsFirstStep] = useState<VisaRequest[]>([]);
   const [dormitoryRequestsPending, setDormitoryRequestsPending] = useState<DormitoryRequest[]>([]);
   const [transferRequestsPending, setTransferRequestsPending] = useState<TransferRequest[]>([]);
+  const [referralRequestsPending, setReferralRequestsPending] = useState<ReferralRequest[]>([]);
   const [totalApplicationsCount, setTotalApplicationsCount] = useState(0);
   const [totalVisaRequestsCount, setTotalVisaRequestsCount] = useState(0);
   const [totalDormitoryRequestsCount, setTotalDormitoryRequestsCount] = useState(0);
+  const [totalTransferRequestsCount, setTotalTransferRequestsCount] = useState(0);
+  const [totalReferralRequestsCount, setTotalReferralRequestsCount] = useState(0);
   const [selectedApplication, setSelectedApplication] = useState<Application | null>(null);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [selectedDormitoryRequest, setSelectedDormitoryRequest] = useState<DormitoryRequest | null>(null);
@@ -214,6 +220,7 @@ export default function AdminDashboard() {
     fetchVisaRequestsFirstStep();
     fetchDormitoryRequestsPending();
     fetchTransferRequestsPending();
+    fetchReferralRequestsPending();
   }, []);
 
   const fetchStatistics = async () => {
@@ -414,6 +421,14 @@ export default function AdminDashboard() {
   };
 
   const fetchTransferRequestsPending = async () => {
+    // Подсчет общего количества заявок на трансфер в статусе pending
+    const { count } = await supabase
+      .from('transfer_requests')
+      .select('*', { count: 'exact', head: true })
+      .eq('status', 'pending');
+
+    setTotalTransferRequestsCount(count || 0);
+
     const { data } = await supabase
       .from('transfer_requests')
       .select(`
@@ -427,10 +442,31 @@ export default function AdminDashboard() {
       `)
       .eq('status', 'pending')
       .order('created_at', { ascending: false })
-      .limit(5);
+      .limit(3);
 
     if (data) {
       setTransferRequestsPending(data as TransferRequest[]);
+    }
+  };
+
+  const fetchReferralRequestsPending = async () => {
+    // Подсчет общего количества реферальных заявок в статусе pending
+    const { count } = await supabase
+      .from('partnership_requests')
+      .select('*', { count: 'exact', head: true })
+      .eq('status', 'pending');
+
+    setTotalReferralRequestsCount(count || 0);
+
+    const { data } = await supabase
+      .from('partnership_requests')
+      .select('*')
+      .eq('status', 'pending')
+      .order('created_at', { ascending: false })
+      .limit(3);
+
+    if (data) {
+      setReferralRequestsPending(data as ReferralRequest[]);
     }
   };
 
@@ -731,7 +767,7 @@ export default function AdminDashboard() {
           </Card>
         </div>
 
-        {/* Нижний ряд блоков */}
+        {/* Средний ряд блоков */}
         <div className="grid lg:grid-cols-2 gap-6">
           {/* Dormitory Requests */}
           <Card>
@@ -821,14 +857,72 @@ export default function AdminDashboard() {
                         </div>
                       );
                     })}
-                    <Button
-                      variant="outline"
-                      className="w-full justify-center text-sm"
-                      onClick={() => navigate('/admin/transfers')}
-                    >
-                      Посмотреть все
-                      <ArrowRight className="h-3 w-3 ml-2" />
-                    </Button>
+                    {totalTransferRequestsCount > 3 && (
+                      <Button
+                        variant="outline"
+                        className="w-full justify-center text-sm"
+                        onClick={() => navigate('/admin/transfers')}
+                      >
+                        Посмотреть все
+                        <ArrowRight className="h-3 w-3 ml-2" />
+                      </Button>
+                    )}
+                  </>
+                )}
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+
+        {/* Третий ряд блоков */}
+        <div className="grid lg:grid-cols-2 gap-6">
+          {/* Referral Requests */}
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center space-x-2">
+                <UserPlus className="h-5 w-5" />
+                <span>Заявки из рефералки</span>
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-2">
+                {referralRequestsPending.length === 0 ? (
+                  <p className="text-sm text-muted-foreground text-center py-8">Реферальных заявок нет</p>
+                ) : (
+                  <>
+                    {referralRequestsPending.map((request) => {
+                      const date = new Date(request.created_at).toLocaleDateString('ru-RU');
+                      const referralInfo = `${request.telegram || '?'} → ${request.friend_telegram || '?'}`;
+
+                      return (
+                        <div
+                          key={request.id}
+                          className="p-2 rounded-lg border cursor-pointer hover:shadow-md transition-all duration-200 hover:border-primary/20"
+                          onClick={() => navigate('/admin/referrals')}
+                        >
+                          <p className="text-sm font-medium truncate">{referralInfo}</p>
+                          <p className="text-xs text-muted-foreground truncate">
+                            {request.phone || '—'} • {request.friend_phone || '—'}
+                          </p>
+                          <div className="flex items-center justify-between gap-2 mt-1">
+                            <p className="text-xs text-muted-foreground truncate min-w-0">{date}</p>
+                            <Badge variant="secondary" className="whitespace-nowrap flex-shrink-0">
+                              Ожидает
+                            </Badge>
+                          </div>
+                        </div>
+                      );
+                    })}
+                    {totalReferralRequestsCount > 3 && (
+                      <Button
+                        variant="outline"
+                        className="w-full justify-center text-sm"
+                        onClick={() => navigate('/admin/referrals')}
+                      >
+                        Посмотреть все
+                        <ArrowRight className="h-3 w-3 ml-2" />
+                      </Button>
+                    )}
                   </>
                 )}
               </div>

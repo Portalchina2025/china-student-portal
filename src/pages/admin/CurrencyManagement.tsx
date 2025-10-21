@@ -3,22 +3,36 @@ import AdminLayout from "@/components/AdminLayout";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
-import { Upload, FileText } from "lucide-react";
 
 export default function CurrencyManagement() {
   const { toast } = useToast();
-  const [content, setContent] = useState("");
   const [telegramContact, setTelegramContact] = useState("");
+  const [selectedCategoryId, setSelectedCategoryId] = useState("");
+  const [categories, setCategories] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
+    fetchCategories();
     fetchCurrencyInfo();
   }, []);
+
+  const fetchCategories = async () => {
+    const { data, error } = await supabase
+      .from('file_categories')
+      .select('*')
+      .order('display_order');
+
+    if (error) {
+      toast({ title: "Ошибка", description: error.message, variant: "destructive" });
+    } else {
+      setCategories(data || []);
+    }
+  };
 
   const fetchCurrencyInfo = async () => {
     const { data, error } = await supabase
@@ -29,15 +43,15 @@ export default function CurrencyManagement() {
     if (error && error.code !== 'PGRST116') {
       toast({ title: "Ошибка", description: error.message, variant: "destructive" });
     } else if (data) {
-      setContent(data.content);
       setTelegramContact(data.telegram_contact || '');
+      setSelectedCategoryId(data.file_category_id || '');
     }
     setLoading(false);
   };
 
   const handleSave = async () => {
     setSaving(true);
-    
+
     const { data: existing } = await supabase
       .from('currency_exchange_info')
       .select('id')
@@ -47,13 +61,19 @@ export default function CurrencyManagement() {
     if (existing) {
       const result = await supabase
         .from('currency_exchange_info')
-        .update({ content, telegram_contact: telegramContact })
+        .update({
+          telegram_contact: telegramContact,
+          file_category_id: selectedCategoryId || null
+        })
         .eq('id', existing.id);
       error = result.error;
     } else {
       const result = await supabase
         .from('currency_exchange_info')
-        .insert({ content, telegram_contact: telegramContact });
+        .insert({
+          telegram_contact: telegramContact,
+          file_category_id: selectedCategoryId || null
+        });
       error = result.error;
     }
 
@@ -78,49 +98,46 @@ export default function CurrencyManagement() {
       <div className="space-y-6">
         <div>
           <h1 className="text-3xl font-bold">Обмен валюты</h1>
-          <p className="text-muted-foreground">Редактирование информации об обмене валюты</p>
+          <p className="text-muted-foreground">Настройки страницы обмена валюты</p>
         </div>
 
         <Card>
           <CardHeader>
-            <CardTitle>Информация об обмене</CardTitle>
+            <CardTitle>Настройки</CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
             <div>
-              <Label>Общее описание услуги</Label>
-              <Textarea
-                placeholder="Описание процесса обмена валюты"
-                rows={5}
-                value={content}
-                onChange={(e) => setContent(e.target.value)}
-              />
-            </div>
-            
-            <div>
-              <Label>Инструкция про карты и способы оплаты</Label>
-              <div className="border-2 border-dashed rounded-lg p-6 text-center">
-                <Upload className="h-8 w-8 mx-auto mb-2 text-muted-foreground" />
-                <p className="text-sm text-muted-foreground mb-2">
-                  Загрузите файл инструкции
-                </p>
-                <Input type="file" className="hidden" id="currency-file" />
-                <Button variant="outline" size="sm" asChild>
-                  <label htmlFor="currency-file">Выбрать файл</label>
-                </Button>
-              </div>
-              <div className="mt-2 flex items-center space-x-2 text-sm text-muted-foreground">
-                <FileText className="h-4 w-4" />
-                <span>Файлы будут доступны после загрузки в Supabase Storage</span>
-              </div>
-            </div>
-
-            <div>
-              <Label>Telegram контакт обменника</Label>
-              <Input 
-                placeholder="@username" 
+              <Label>Ссылка на Telegram обменника</Label>
+              <Input
+                placeholder="https://t.me/username"
                 value={telegramContact}
                 onChange={(e) => setTelegramContact(e.target.value)}
               />
+              <p className="text-xs text-muted-foreground mt-1">
+                Укажите полную ссылку на Telegram (например: https://t.me/username)
+              </p>
+            </div>
+
+            <div>
+              <Label>Категория файлов для "Полезные материалы"</Label>
+              <Select
+                value={selectedCategoryId}
+                onValueChange={setSelectedCategoryId}
+              >
+                <SelectTrigger>
+                  <SelectValue placeholder="Выберите категорию" />
+                </SelectTrigger>
+                <SelectContent>
+                  {categories.map((category) => (
+                    <SelectItem key={category.id} value={category.id}>
+                      {category.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <p className="text-xs text-muted-foreground mt-1">
+                Файлы из этой категории будут отображаться в разделе "Полезные материалы" на странице обмена валюты
+              </p>
             </div>
 
             <Button onClick={handleSave} disabled={saving}>

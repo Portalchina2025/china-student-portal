@@ -23,6 +23,7 @@ import UniversityImport from "./pages/admin/UniversityImport";
 import AdminApplications from "./pages/admin/AdminApplications";
 import AdminDormitories from "./pages/admin/AdminDormitories";
 import AdminTransfers from "./pages/admin/AdminTransfers";
+import AdminReferrals from "./pages/admin/AdminReferrals";
 import VisaManagement from "./pages/admin/VisaManagement";
 import FilesManagement from "./pages/admin/FilesManagement";
 import CurrencyManagement from "./pages/admin/CurrencyManagement";
@@ -74,6 +75,7 @@ const App = () => (
           <Route path="/admin/applications" element={<AuthGuard requiredRole="admin"><AdminApplications /></AuthGuard>} />
           <Route path="/admin/dormitories" element={<AuthGuard requiredRole="admin"><AdminDormitories /></AuthGuard>} />
           <Route path="/admin/transfers" element={<AuthGuard requiredRole="admin"><AdminTransfers /></AuthGuard>} />
+          <Route path="/admin/referrals" element={<AuthGuard requiredRole="admin"><AdminReferrals /></AuthGuard>} />
           <Route path="/admin/visa" element={<AuthGuard requiredRole="admin"><VisaManagement /></AuthGuard>} />
           <Route path="/admin/files" element={<AuthGuard requiredRole="admin"><FilesManagement /></AuthGuard>} />
           <Route path="/admin/currency" element={<AuthGuard requiredRole="admin"><CurrencyManagement /></AuthGuard>} />
