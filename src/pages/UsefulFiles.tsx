@@ -10,8 +10,7 @@ import {
   Download,
   FileText,
   Search,
-  Filter,
-  Clock
+  Filter
 } from "lucide-react";
 import { useUsefulFiles } from "@/hooks/useUsefulFiles";
 import { useAdminViewMode } from "@/hooks/useAdminViewMode";
@@ -21,12 +20,6 @@ import type { Tables } from "@/integrations/supabase/types";
 type FileCategory = Tables<"file_categories">;
 
 const getFileIcon = () => <FileText className="h-8 w-8 text-accent" />;
-
-const formatFileSize = (bytes: number | null) => {
-  if (!bytes) return 'N/A';
-  const mb = bytes / (1024 * 1024);
-  return `${mb.toFixed(2)} MB`;
-};
 
 const formatDate = (dateString: string) => {
   return new Date(dateString).toLocaleDateString('ru-RU', {
@@ -92,7 +85,7 @@ export default function UsefulFiles() {
         {/* Header */}
         <div className="flex flex-col md:flex-row md:items-center justify-between space-y-4 md:space-y-0">
           <div>
-            <h1 className="text-3xl font-bold text-foreground">Полезные файлы</h1>
+            <h1 className="text-lg font-bold text-foreground">Полезные файлы</h1>
             <p className="text-muted-foreground mt-1">
               База знаний и материалы для успешного обучения в Китае
             </p>
@@ -120,7 +113,7 @@ export default function UsefulFiles() {
             {/* Categories */}
             <Card>
               <CardHeader className="pb-3">
-                <CardTitle className="flex items-center space-x-2 text-base">
+                <CardTitle className="flex items-center space-x-2">
                   <Filter className="h-4 w-4" />
                   <span>Категории</span>
                 </CardTitle>
@@ -174,16 +167,15 @@ export default function UsefulFiles() {
                             {getFileIcon()}
                           </div>
                           <div className="flex-1 min-w-0">
-                            <h3 className="font-semibold text-foreground truncate">
+                            <h3 className="font-semibold text-foreground truncate text-sm">
                               {file.name}
                             </h3>
                             <p className="text-sm text-muted-foreground mt-1">
                               {file.description}
                             </p>
                             <div className="flex items-center space-x-4 mt-2 text-xs text-muted-foreground">
-                              <span>{formatFileSize(file.file_size)}</span>
+                              <span>Дата загрузки: {formatDate(file.created_at)}</span>
                               <span>Скачано: {file.downloads}</span>
-                              <span>{formatDate(file.created_at)}</span>
                             </div>
                           </div>
                           <Button 
@@ -215,7 +207,7 @@ export default function UsefulFiles() {
                       </p>
                     ) : (
                       regularFiles.map((file) => (
-                        <div 
+                        <div
                           key={file.id}
                           className="flex items-center space-x-4 p-4 border rounded-lg hover:bg-secondary/30 transition-colors"
                         >
@@ -223,33 +215,25 @@ export default function UsefulFiles() {
                             {getFileIcon()}
                           </div>
                           <div className="flex-1 min-w-0">
-                            <div className="flex items-start justify-between">
-                              <div className="flex-1 min-w-0 mr-4">
-                                <h3 className="font-semibold text-foreground">
-                                  {file.name}
-                                </h3>
-                                <p className="text-sm text-muted-foreground mt-1">
-                                  {file.description}
-                                </p>
-                              </div>
-                              <Button 
-                                variant="outline" 
-                                size="sm"
-                                onClick={() => downloadFile(file)}
-                              >
-                                <Download className="h-4 w-4 mr-1" />
-                                Скачать
-                              </Button>
-                            </div>
-                            <div className="flex items-center space-x-4 mt-3 text-xs text-muted-foreground">
-                              <div className="flex items-center space-x-1">
-                                <Clock className="h-3 w-3" />
-                                <span>{formatDate(file.created_at)}</span>
-                              </div>
-                              <span>{formatFileSize(file.file_size)}</span>
+                            <h3 className="font-semibold text-foreground text-sm">
+                              {file.name}
+                            </h3>
+                            <p className="text-sm text-muted-foreground mt-1">
+                              {file.description}
+                            </p>
+                            <div className="flex items-center space-x-4 mt-2 text-xs text-muted-foreground">
+                              <span>Дата загрузки: {formatDate(file.created_at)}</span>
                               <span>Скачано: {file.downloads}</span>
                             </div>
                           </div>
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => downloadFile(file)}
+                          >
+                            <Download className="h-4 w-4 mr-1" />
+                            Скачать
+                          </Button>
                         </div>
                       ))
                     )}

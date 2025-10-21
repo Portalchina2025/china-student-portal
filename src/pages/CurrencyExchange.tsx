@@ -150,7 +150,7 @@ export default function CurrencyExchange() {
       <div className="max-w-6xl mx-auto space-y-6">
         {/* Header */}
         <div className="text-center space-y-2">
-          <h1 className="text-3xl font-bold text-foreground">Обмен денежных средств</h1>
+          <h1 className="text-lg font-bold text-foreground">Обмен денежных средств</h1>
           <p className="text-muted-foreground">
             Все о платежных системах и обмене валют в Китае
           </p>
@@ -179,7 +179,7 @@ export default function CurrencyExchange() {
                   <div className="flex items-start justify-between mb-3">
                     <div className="flex-1">
                       <div className="flex items-center space-x-2 mb-1">
-                        <h3 className="font-semibold text-foreground">{method.name}</h3>
+                        <h3 className="font-semibold text-foreground text-sm">{method.name}</h3>
                         {method.recommended && (
                           <Badge variant="default" className="text-xs">Рекомендуется</Badge>
                         )}
@@ -266,7 +266,7 @@ export default function CurrencyExchange() {
 
                 <div className="space-y-3">
                   <div className="p-4 bg-accent/5 rounded-lg border border-accent/20">
-                    <h4 className="font-medium text-accent mb-3">Наши преимущества:</h4>
+                    <h4 className="font-medium text-accent mb-3 text-sm">Наши преимущества:</h4>
                     <ul className="text-sm space-y-2">
                       <li className="flex items-start space-x-2">
                         <span className="text-accent mt-0.5">•</span>
@@ -308,7 +308,7 @@ export default function CurrencyExchange() {
                 <div className="grid grid-cols-2 gap-4">
                   <div className="space-y-3">
                     <div className="p-3 bg-green-50 rounded-lg border border-green-200 dark:bg-green-950/20 dark:border-green-800">
-                      <h4 className="font-medium text-green-800 dark:text-green-200 mb-1">Выгодно</h4>
+                      <h4 className="font-medium text-green-800 dark:text-green-200 mb-1 text-sm">Выгодно</h4>
                       <ul className="text-sm text-green-700 dark:text-green-300 space-y-1">
                         <li>• Банки Китая (лучший курс)</li>
                         <li>• Официальные обменники</li>
@@ -319,7 +319,7 @@ export default function CurrencyExchange() {
 
                   <div className="space-y-3">
                     <div className="p-3 bg-red-50 rounded-lg border border-red-200 dark:bg-red-950/20 dark:border-red-800">
-                      <h4 className="font-medium text-red-800 dark:text-red-200 mb-1">Избегать</h4>
+                      <h4 className="font-medium text-red-800 dark:text-red-200 mb-1 text-sm">Избегать</h4>
                       <ul className="text-sm text-red-700 dark:text-red-300 space-y-1">
                         <li>• Уличные обменники</li>
                         <li>• Отели (плохой курс)</li>
@@ -333,7 +333,7 @@ export default function CurrencyExchange() {
                   <div className="flex items-start space-x-3">
                     <AlertCircle className="h-5 w-5 text-accent mt-0.5" />
                     <div>
-                      <h4 className="font-medium text-accent mb-1">Важно помнить</h4>
+                      <h4 className="font-medium text-accent mb-1 text-sm">Важно помнить</h4>
                       <ul className="text-sm text-muted-foreground space-y-1">
                         <li>• В Китае практически безналичная экономика</li>
                         <li>• Наличные нужны только в редких случаях</li>

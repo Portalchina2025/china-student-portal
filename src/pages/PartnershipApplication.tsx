@@ -49,7 +49,7 @@ export default function PartnershipApplication() {
       <div className="max-w-4xl mx-auto space-y-6">
         {/* Header */}
         <div className="text-center space-y-2">
-          <h1 className="text-3xl font-bold text-foreground">Приведи друга</h1>
+          <h1 className="text-lg font-bold text-foreground">Приведи друга</h1>
           <p className="text-muted-foreground">
             Порекомендуйте наши услуги другу и получите вознаграждение
           </p>
@@ -66,7 +66,7 @@ export default function PartnershipApplication() {
           <CardContent className="space-y-6">
             {/* Your Contacts */}
             <div className="space-y-4">
-              <h3 className="text-lg font-semibold">Ваши контакты</h3>
+              <h3 className="text-sm font-semibold">Ваши контакты</h3>
 
               <div className="grid md:grid-cols-2 gap-4">
                 <div className="space-y-2">
@@ -93,7 +93,7 @@ export default function PartnershipApplication() {
 
             {/* Friend Contact Information */}
             <div className="space-y-4">
-              <h3 className="text-lg font-semibold">Контактная информация друга</h3>
+              <h3 className="text-sm font-semibold">Контактная информация друга</h3>
 
               <div className="grid md:grid-cols-2 gap-4">
                 <div className="space-y-2">

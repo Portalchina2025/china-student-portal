@@ -91,7 +91,7 @@ export default function Applications() {
         {/* Header */}
         <div className="flex items-center justify-between">
           <div>
-            <h1 className="text-3xl font-bold text-foreground">Заявки в университеты</h1>
+            <h1 className="text-lg font-bold text-foreground">Заявки в университеты</h1>
             <p className="text-muted-foreground mt-1">Отслеживание статуса ваших заявок</p>
           </div>
           <Badge variant="outline" className="px-3 py-1">

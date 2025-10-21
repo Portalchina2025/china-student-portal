@@ -204,7 +204,7 @@ export default function Visa() {
       <div className="max-w-6xl mx-auto space-y-6">
         {/* Header */}
         <div className="text-center space-y-2">
-          <h1 className="text-3xl font-bold text-foreground">Оформление визы</h1>
+          <h1 className="text-lg font-bold text-foreground">Оформление визы</h1>
           <p className="text-muted-foreground">
             Полная инструкция по получению студенческой визы в Китай
           </p>
