@@ -7,6 +7,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { DataTable, Column } from "@/components/DataTable";
 import { Mail, Phone } from "lucide-react";
+import { recordAdminStudentActivity } from "@/lib/adminActivity";
+import { logAdminActivity } from "@/lib/activityLog";
 import {
   Dialog,
   DialogContent,
@@ -194,6 +196,18 @@ export default function AdminStudents() {
 
       if (error) throw error;
 
+      // Record admin activity for creating student
+      if (data?.user_id) {
+        await recordAdminStudentActivity(data.user_id, 'create');
+        await logAdminActivity({
+          actionType: 'create',
+          entityType: 'student',
+          entityId: data.user_id,
+          entityName: `${newStudent.last_name} ${newStudent.first_name}`,
+          details: { email: newStudent.email },
+        });
+      }
+
       toast({
         title: "Успешно",
         description: "Студент создан, учетные данные отправлены на email",
@@ -322,8 +336,9 @@ export default function AdminStudents() {
             size="sm"
             variant="ghost"
             className="h-8 w-8 p-0 text-accent hover:text-accent hover:bg-accent/10"
-            onClick={(e) => {
+            onClick={async (e) => {
               e.stopPropagation();
+              await recordAdminStudentActivity(student.id, 'view');
               navigate(`/admin/students/${student.id}`);
             }}
             title="Открыть личный кабинет студента"
@@ -374,6 +389,15 @@ export default function AdminStudents() {
 
       if (error) throw error;
 
+      // Record admin activity
+      await recordAdminStudentActivity(selectedStudent.id, 'edit');
+      await logAdminActivity({
+        actionType: 'edit',
+        entityType: 'student',
+        entityId: selectedStudent.id,
+        entityName: `${selectedStudent.last_name} ${selectedStudent.first_name}`,
+      });
+
       toast({ title: "Успешно", description: "Профиль обновлен" });
       setOriginalStudent({ ...selectedStudent });
       fetchStudents();
@@ -388,12 +412,24 @@ export default function AdminStudents() {
 
   const handleDeleteStudent = async (studentId: string) => {
     try {
+      // Get student name before deletion
+      const student = students.find(s => s.id === studentId);
+      const studentName = student ? `${student.last_name} ${student.first_name}` : 'Неизвестный студент';
+
       const { error } = await supabase
         .from("profiles")
         .delete()
         .eq("id", studentId);
 
       if (error) throw error;
+
+      // Log deletion
+      await logAdminActivity({
+        actionType: 'delete',
+        entityType: 'student',
+        entityId: studentId,
+        entityName: studentName,
+      });
 
       toast({
         title: "Успешно",
@@ -498,6 +534,7 @@ export default function AdminStudents() {
                                 last_name: e.target.value,
                               })
                             }
+                            className="bg-muted/50"
                           />
                         </div>
 
@@ -514,6 +551,7 @@ export default function AdminStudents() {
                                 first_name: e.target.value,
                               })
                             }
+                            className="bg-muted/50"
                           />
                         </div>
 
@@ -530,6 +568,7 @@ export default function AdminStudents() {
                                 middle_name: e.target.value,
                               })
                             }
+                            className="bg-muted/50"
                           />
                         </div>
                       </div>
@@ -551,7 +590,7 @@ export default function AdminStudents() {
                                   email: e.target.value,
                                 })
                               }
-                              className="pl-10"
+                              className="pl-10 bg-muted/50"
                             />
                           </div>
                         </div>
@@ -571,7 +610,7 @@ export default function AdminStudents() {
                                   phone: e.target.value,
                                 })
                               }
-                              className="pl-10"
+                              className="pl-10 bg-muted/50"
                             />
                           </div>
                         </div>
@@ -592,7 +631,7 @@ export default function AdminStudents() {
                                     city: e.target.value,
                                   })
                                 }
-                                className="pl-10"
+                                className="pl-10 bg-muted/50"
                               />
                             </div>
                           </div>
@@ -613,7 +652,7 @@ export default function AdminStudents() {
                                     birth_date: e.target.value,
                                   })
                                 }
-                                className="pl-10"
+                                className="pl-10 bg-muted/50"
                               />
                             </div>
                           </div>
@@ -641,7 +680,7 @@ export default function AdminStudents() {
                               comment: e.target.value,
                             })
                           }
-                          className="w-full min-h-[120px] px-3 py-2 text-sm rounded-md border border-input bg-background resize-none"
+                          className="w-full min-h-[120px] px-3 py-2 text-sm rounded-md border border-input bg-muted/50 resize-none"
                         />
                       </div>
 

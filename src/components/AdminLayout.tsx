@@ -19,7 +19,8 @@ import {
   LogOut,
   Menu,
   X,
-  Shield
+  Shield,
+  History
 } from "lucide-react";
 
 interface AdminLayoutProps {
@@ -44,6 +45,7 @@ export default function AdminLayout({ children, currentPage = '' }: AdminLayoutP
     { name: "Полезные файлы", href: "/admin/files", icon: FileText, key: "files" },
     { name: "Виза", href: "/admin/visa", icon: FileText, key: "visa" },
     { name: "Обмен валюты", href: "/admin/currency", icon: Settings, key: "currency" },
+    { name: "История действий", href: "/admin/activity", icon: History, key: "activity" },
   ];
 
   const handleLogout = async () => {

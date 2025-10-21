@@ -12,10 +12,12 @@ import {
 } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { Plus, Search, Trash2, Upload, ChevronUp, ChevronDown } from "lucide-react";
+import { Plus, Search, Trash2, Upload, ChevronUp, ChevronDown, University as UniversityIcon, FileText, Building2 } from "lucide-react";
+import { EDIT_DIALOG_STYLES } from "@/styles/editDialogStyles";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
+import { logAdminActivity } from "@/lib/activityLog";
 import {
   Select,
   SelectContent,
@@ -97,6 +99,16 @@ export default function Universities() {
           .eq("id", editingUniversity.id);
 
         if (error) throw error;
+
+        // Log edit activity
+        await logAdminActivity({
+          actionType: 'edit',
+          entityType: 'university',
+          entityId: editingUniversity.id,
+          entityName: formData.name_en,
+          details: { city: formData.city },
+        });
+
         toast({ title: "Университет обновлен" });
       } else {
         // Generate next university_id
@@ -107,7 +119,7 @@ export default function Universities() {
 
         const newUniversityId = (maxId + 1).toString();
 
-        const { error } = await supabase.from("universities").insert({
+        const { data, error } = await supabase.from("universities").insert({
           university_id: newUniversityId,
           name_en: formData.name_en,
           city: formData.city || null,
@@ -115,9 +127,21 @@ export default function Universities() {
           dormitory_description: formData.dormitory_description || null,
           rooms: formData.rooms || null,
           room_options: formData.room_options || null,
-        });
+        }).select().single();
 
         if (error) throw error;
+
+        // Log create activity
+        if (data) {
+          await logAdminActivity({
+            actionType: 'create',
+            entityType: 'university',
+            entityId: data.id,
+            entityName: formData.name_en,
+            details: { city: formData.city, university_id: newUniversityId },
+          });
+        }
+
         toast({ title: "Университет создан" });
       }
 
@@ -137,9 +161,22 @@ export default function Universities() {
     if (!confirm("Удалить университет?")) return;
 
     try {
+      // Get university name before deletion
+      const university = universities.find(u => u.id === id);
+      const universityName = university?.name_en || 'Неизвестный университет';
+
       const { error } = await supabase.from("universities").delete().eq("id", id);
 
       if (error) throw error;
+
+      // Log deletion
+      await logAdminActivity({
+        actionType: 'delete',
+        entityType: 'university',
+        entityId: id,
+        entityName: universityName,
+      });
+
       toast({ title: "Университет удален" });
       fetchUniversities();
     } catch (error: any) {
@@ -233,82 +270,142 @@ export default function Universities() {
                   Добавить университет
                 </Button>
               </DialogTrigger>
-              <DialogContent className="max-w-2xl">
+              <DialogContent className={EDIT_DIALOG_STYLES.dialogContent}>
                 <DialogHeader>
                   <DialogTitle>
                     {editingUniversity ? "Редактировать университет" : "Новый университет"}
                   </DialogTitle>
                 </DialogHeader>
-                <div className="space-y-4 max-h-[60vh] overflow-y-auto">
-                  <div>
-                    <Label>Название (EN) *</Label>
-                    <Input
-                      value={formData.name_en}
-                      onChange={(e) => setFormData({ ...formData, name_en: e.target.value })}
-                      placeholder="Beijing Language and Culture University"
-                    />
-                  </div>
-                  <div>
-                    <Label>Город</Label>
-                    <Input
-                      value={formData.city}
-                      onChange={(e) => setFormData({ ...formData, city: e.target.value })}
-                      placeholder="Пекин"
-                    />
-                  </div>
-                  <div>
-                    <Label>О вузе / преимущества</Label>
-                    <Textarea
-                      value={formData.university_description}
-                      onChange={(e) => setFormData({ ...formData, university_description: e.target.value })}
-                      placeholder="Описание университета"
-                      rows={3}
-                    />
-                  </div>
-                  <div>
-                    <Label>Общежитие для иностранных студентов</Label>
-                    <Textarea
-                      value={formData.dormitory_description}
-                      onChange={(e) => setFormData({ ...formData, dormitory_description: e.target.value })}
-                      placeholder="Описание общежития"
-                      rows={2}
-                    />
-                  </div>
-                  <div>
-                    <Label>Типы комнат / варианты</Label>
-                    <Input
-                      value={formData.rooms}
-                      onChange={(e) => setFormData({ ...formData, rooms: e.target.value })}
-                      placeholder="Одноместные и двухместные комнаты"
-                    />
-                  </div>
-                  <div>
-                    <Label>Опции комнат</Label>
-                    <Input
-                      value={formData.room_options}
-                      onChange={(e) => setFormData({ ...formData, room_options: e.target.value })}
-                      placeholder="С ванной"
-                    />
-                  </div>
-                  <div className="flex gap-2 pt-4 items-center">
-                    <Button className="flex-1 bg-primary hover:bg-primary/90 text-white" onClick={handleSubmit}>
-                      {editingUniversity ? "Сохранить изменения" : "Создать университет"}
+
+                {/* Прокручиваемая область с карточками */}
+                <div className={EDIT_DIALOG_STYLES.scrollableArea}>
+
+                  {/* КАРТОЧКА 1: Основная информация */}
+                  <Card className={EDIT_DIALOG_STYLES.card}>
+                    <CardHeader className={EDIT_DIALOG_STYLES.cardHeader}>
+                      <CardTitle className={EDIT_DIALOG_STYLES.cardTitleIcon}>
+                        <UniversityIcon className={EDIT_DIALOG_STYLES.icon} />
+                        <span>Основная информация</span>
+                      </CardTitle>
+                    </CardHeader>
+                    <CardContent>
+                      <div className={EDIT_DIALOG_STYLES.gridTwoColumns}>
+                        {/* Название (EN) */}
+                        <div className={EDIT_DIALOG_STYLES.fieldWrapper}>
+                          <Label className={EDIT_DIALOG_STYLES.label}>Название (EN) *</Label>
+                          <Input
+                            value={formData.name_en}
+                            onChange={(e) => setFormData({ ...formData, name_en: e.target.value })}
+                            placeholder="Beijing Language and Culture University"
+                            className={EDIT_DIALOG_STYLES.input}
+                          />
+                        </div>
+
+                        {/* Город */}
+                        <div className={EDIT_DIALOG_STYLES.fieldWrapper}>
+                          <Label className={EDIT_DIALOG_STYLES.label}>Город</Label>
+                          <Input
+                            value={formData.city}
+                            onChange={(e) => setFormData({ ...formData, city: e.target.value })}
+                            placeholder="Пекин"
+                            className={EDIT_DIALOG_STYLES.input}
+                          />
+                        </div>
+                      </div>
+                    </CardContent>
+                  </Card>
+
+                  {/* КАРТОЧКА 2: Описание университета */}
+                  <Card className={EDIT_DIALOG_STYLES.card}>
+                    <CardHeader className={EDIT_DIALOG_STYLES.cardHeader}>
+                      <CardTitle className={EDIT_DIALOG_STYLES.cardTitleIcon}>
+                        <FileText className={EDIT_DIALOG_STYLES.icon} />
+                        <span>Описание университета</span>
+                      </CardTitle>
+                    </CardHeader>
+                    <CardContent>
+                      <div className={EDIT_DIALOG_STYLES.fieldWrapper}>
+                        <Label className={EDIT_DIALOG_STYLES.label}>О вузе / преимущества</Label>
+                        <textarea
+                          value={formData.university_description}
+                          onChange={(e) => setFormData({ ...formData, university_description: e.target.value })}
+                          placeholder="Описание университета, его преимущества и особенности..."
+                          className={EDIT_DIALOG_STYLES.textarea}
+                        />
+                      </div>
+                    </CardContent>
+                  </Card>
+
+                  {/* КАРТОЧКА 3: Информация об общежитии */}
+                  <Card className={EDIT_DIALOG_STYLES.card}>
+                    <CardHeader className={EDIT_DIALOG_STYLES.cardHeader}>
+                      <CardTitle className={EDIT_DIALOG_STYLES.cardTitleIcon}>
+                        <Building2 className={EDIT_DIALOG_STYLES.icon} />
+                        <span>Информация об общежитии</span>
+                      </CardTitle>
+                    </CardHeader>
+                    <CardContent>
+                      <div className={EDIT_DIALOG_STYLES.verticalStack}>
+                        {/* Описание общежития */}
+                        <div className={EDIT_DIALOG_STYLES.fieldWrapper}>
+                          <Label className={EDIT_DIALOG_STYLES.label}>Общежитие для иностранных студентов</Label>
+                          <textarea
+                            value={formData.dormitory_description}
+                            onChange={(e) => setFormData({ ...formData, dormitory_description: e.target.value })}
+                            placeholder="Описание общежития для иностранных студентов..."
+                            className={EDIT_DIALOG_STYLES.textarea}
+                          />
+                        </div>
+
+                        {/* Типы комнат и опции в одной строке */}
+                        <div className={EDIT_DIALOG_STYLES.gridTwoColumns}>
+                          {/* Типы комнат */}
+                          <div className={EDIT_DIALOG_STYLES.fieldWrapper}>
+                            <Label className={EDIT_DIALOG_STYLES.label}>Типы комнат / варианты</Label>
+                            <Input
+                              value={formData.rooms}
+                              onChange={(e) => setFormData({ ...formData, rooms: e.target.value })}
+                              placeholder="Одноместные и двухместные"
+                              className={EDIT_DIALOG_STYLES.input}
+                            />
+                          </div>
+
+                          {/* Опции комнат */}
+                          <div className={EDIT_DIALOG_STYLES.fieldWrapper}>
+                            <Label className={EDIT_DIALOG_STYLES.label}>Опции комнат</Label>
+                            <Input
+                              value={formData.room_options}
+                              onChange={(e) => setFormData({ ...formData, room_options: e.target.value })}
+                              placeholder="С ванной"
+                              className={EDIT_DIALOG_STYLES.input}
+                            />
+                          </div>
+                        </div>
+                      </div>
+                    </CardContent>
+                  </Card>
+                </div>
+
+                {/* Кнопки действий */}
+                <div className={EDIT_DIALOG_STYLES.actionButtons}>
+                  <Button className={EDIT_DIALOG_STYLES.primaryButton} onClick={handleSubmit}>
+                    {editingUniversity ? "Сохранить изменения" : "Создать университет"}
+                  </Button>
+                  {editingUniversity && (
+                    <Button
+                      variant="destructive"
+                      size="sm"
+                      onClick={() => {
+                        if (confirm("Удалить университет?")) {
+                          handleDelete(editingUniversity.id);
+                          setIsDialogOpen(false);
+                        }
+                      }}
+                      title="Удалить университет"
+                    >
+                      <Trash2 className="h-3 w-3" />
                     </Button>
-                    {editingUniversity && (
-                      <Button
-                        variant="destructive"
-                        size="sm"
-                        onClick={() => {
-                          if (confirm("Удалить университет?")) {
-                            handleDelete(editingUniversity.id);
-                            setIsDialogOpen(false);
-                          }
-                        }}
-                      >
-                        <Trash2 className="h-3 w-3" />
-                      </Button>
-                    )}
-                  </div>
+                  )}
                 </div>
               </DialogContent>
             </Dialog>

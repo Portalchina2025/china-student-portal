@@ -15,6 +15,9 @@ import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { Badge } from "@/components/ui/badge";
 import { DataTable, Column } from "@/components/DataTable";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { EDIT_DIALOG_STYLES } from "@/styles/editDialogStyles";
+import { logAdminActivity } from "@/lib/activityLog";
 
 interface Admin {
   id: string;
@@ -78,11 +81,22 @@ export default function Admins() {
 
     setCreateLoading(true);
     try {
-      const { error } = await supabase.functions.invoke("create-admin", {
+      const { data, error } = await supabase.functions.invoke("create-admin", {
         body: newAdmin,
       });
 
       if (error) throw error;
+
+      // Log create activity
+      if (data?.user_id) {
+        await logAdminActivity({
+          actionType: 'create',
+          entityType: 'admin',
+          entityId: data.user_id,
+          entityName: `${newAdmin.last_name} ${newAdmin.first_name}`,
+          details: { email: newAdmin.email },
+        });
+      }
 
       toast({
         title: "Успешно",
@@ -105,9 +119,22 @@ export default function Admins() {
 
   const handleDeleteAdmin = async (adminId: string) => {
     try {
+      // Get admin info before deletion
+      const admin = admins.find(a => a.id === adminId);
+      const adminName = admin ? `${admin.last_name} ${admin.first_name}` : 'Неизвестный администратор';
+
       // Delete user from auth
       const { error: authError } = await supabase.auth.admin.deleteUser(adminId);
       if (authError) throw authError;
+
+      // Log deletion
+      await logAdminActivity({
+        actionType: 'delete',
+        entityType: 'admin',
+        entityId: adminId,
+        entityName: adminName,
+        details: admin ? { email: admin.email } : undefined,
+      });
 
       // Profile will be deleted automatically via cascade
       toast({
@@ -200,6 +227,15 @@ export default function Admins() {
 
       if (error) throw error;
 
+      // Log edit activity
+      await logAdminActivity({
+        actionType: 'edit',
+        entityType: 'admin',
+        entityId: selectedAdmin.id,
+        entityName: `${selectedAdmin.last_name} ${selectedAdmin.first_name}`,
+        details: { email: selectedAdmin.email },
+      });
+
       toast({ title: "Успешно", description: "Профиль администратора обновлен" });
       setIsEditDialogOpen(false);
       setSelectedAdmin(null);
@@ -218,56 +254,102 @@ export default function Admins() {
       <div className="flex flex-col gap-6">
         {/* Edit Admin Dialog */}
         <Dialog open={isEditDialogOpen} onOpenChange={setIsEditDialogOpen}>
-          <DialogContent>
+          <DialogContent className={EDIT_DIALOG_STYLES.dialogContent}>
             <DialogHeader>
               <DialogTitle>Профиль администратора</DialogTitle>
             </DialogHeader>
             {selectedAdmin && (
-              <div className="space-y-4">
-                <div>
-                  <Label>Email *</Label>
-                  <Input
-                    type="email"
-                    value={selectedAdmin.email}
-                    onChange={(e) =>
-                      setSelectedAdmin({ ...selectedAdmin, email: e.target.value })
-                    }
-                    required
-                  />
+              <>
+                {/* Прокручиваемая область с карточками */}
+                <div className={EDIT_DIALOG_STYLES.scrollableArea}>
+
+                  {/* КАРТОЧКА 1: Личные данные */}
+                  <Card className={EDIT_DIALOG_STYLES.card}>
+                    <CardHeader className={EDIT_DIALOG_STYLES.cardHeader}>
+                      <CardTitle className={EDIT_DIALOG_STYLES.cardTitleIcon}>
+                        <User className={EDIT_DIALOG_STYLES.icon} />
+                        <span>Личные данные</span>
+                      </CardTitle>
+                    </CardHeader>
+                    <CardContent>
+                      <div className={EDIT_DIALOG_STYLES.verticalStack}>
+                        {/* Первая строка: Фамилия и Имя */}
+                        <div className={EDIT_DIALOG_STYLES.gridTwoColumns}>
+                          {/* Фамилия */}
+                          <div className={EDIT_DIALOG_STYLES.fieldWrapper}>
+                            <Label className={EDIT_DIALOG_STYLES.label}>Фамилия *</Label>
+                            <Input
+                              value={selectedAdmin.last_name}
+                              onChange={(e) =>
+                                setSelectedAdmin({ ...selectedAdmin, last_name: e.target.value })
+                              }
+                              className={EDIT_DIALOG_STYLES.input}
+                              required
+                            />
+                          </div>
+
+                          {/* Имя */}
+                          <div className={EDIT_DIALOG_STYLES.fieldWrapper}>
+                            <Label className={EDIT_DIALOG_STYLES.label}>Имя *</Label>
+                            <Input
+                              value={selectedAdmin.first_name}
+                              onChange={(e) =>
+                                setSelectedAdmin({ ...selectedAdmin, first_name: e.target.value })
+                              }
+                              className={EDIT_DIALOG_STYLES.input}
+                              required
+                            />
+                          </div>
+                        </div>
+
+                        {/* Вторая строка: Отчество */}
+                        <div className={EDIT_DIALOG_STYLES.fieldWrapper}>
+                          <Label className={EDIT_DIALOG_STYLES.label}>Отчество</Label>
+                          <Input
+                            value={selectedAdmin.middle_name || ""}
+                            onChange={(e) =>
+                              setSelectedAdmin({ ...selectedAdmin, middle_name: e.target.value })
+                            }
+                            className={EDIT_DIALOG_STYLES.input}
+                          />
+                        </div>
+                      </div>
+                    </CardContent>
+                  </Card>
+
+                  {/* КАРТОЧКА 2: Контактные данные */}
+                  <Card className={EDIT_DIALOG_STYLES.card}>
+                    <CardHeader className={EDIT_DIALOG_STYLES.cardHeader}>
+                      <CardTitle className={EDIT_DIALOG_STYLES.cardTitleIcon}>
+                        <Mail className={EDIT_DIALOG_STYLES.icon} />
+                        <span>Контактные данные</span>
+                      </CardTitle>
+                    </CardHeader>
+                    <CardContent>
+                      <div className={EDIT_DIALOG_STYLES.fieldWrapper}>
+                        <Label className={EDIT_DIALOG_STYLES.label}>Email *</Label>
+                        <div className="relative">
+                          <Mail className={EDIT_DIALOG_STYLES.inputIcon} />
+                          <Input
+                            type="email"
+                            value={selectedAdmin.email}
+                            onChange={(e) =>
+                              setSelectedAdmin({ ...selectedAdmin, email: e.target.value })
+                            }
+                            className={EDIT_DIALOG_STYLES.inputWithIcon}
+                            required
+                          />
+                        </div>
+                      </div>
+                    </CardContent>
+                  </Card>
                 </div>
-                <div>
-                  <Label>Фамилия *</Label>
-                  <Input
-                    value={selectedAdmin.last_name}
-                    onChange={(e) =>
-                      setSelectedAdmin({ ...selectedAdmin, last_name: e.target.value })
-                    }
-                    required
-                  />
-                </div>
-                <div>
-                  <Label>Имя *</Label>
-                  <Input
-                    value={selectedAdmin.first_name}
-                    onChange={(e) =>
-                      setSelectedAdmin({ ...selectedAdmin, first_name: e.target.value })
-                    }
-                    required
-                  />
-                </div>
-                <div>
-                  <Label>Отчество</Label>
-                  <Input
-                    value={selectedAdmin.middle_name || ""}
-                    onChange={(e) =>
-                      setSelectedAdmin({ ...selectedAdmin, middle_name: e.target.value })
-                    }
-                  />
-                </div>
-                <div className="flex gap-2 pt-4 items-center">
+
+                {/* Кнопки действий */}
+                <div className={EDIT_DIALOG_STYLES.actionButtons}>
                   <Button
                     onClick={handleSaveAdmin}
-                    className="flex-1 bg-primary hover:bg-primary/90 text-white"
+                    className={EDIT_DIALOG_STYLES.primaryButton}
                   >
                     Сохранить изменения
                   </Button>
@@ -281,11 +363,12 @@ export default function Admins() {
                         setSelectedAdmin(null);
                       }
                     }}
+                    title="Удалить администратора"
                   >
                     <Trash2 className="h-3 w-3" />
                   </Button>
                 </div>
-              </div>
+              </>
             )}
           </DialogContent>
         </Dialog>

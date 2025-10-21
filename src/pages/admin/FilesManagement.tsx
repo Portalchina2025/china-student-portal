@@ -13,7 +13,7 @@ import {
 } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { Plus, Search, FileText, Download, Trash2, Edit, Upload as UploadIcon, ChevronUp, ChevronDown } from "lucide-react";
+import { Plus, Search, FileText, Download, Upload as UploadIcon, ChevronUp, ChevronDown } from "lucide-react";
 import {
   Select,
   SelectContent,
@@ -24,17 +24,6 @@ import {
 import { Checkbox } from "@/components/ui/checkbox";
 import { Progress } from "@/components/ui/progress";
 import { Badge } from "@/components/ui/badge";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from "@/components/ui/alert-dialog";
 import { useToast } from "@/hooks/use-toast";
 import { useFileUpload, useFileDownload, useFileDelete } from "@/shared/hooks";
 import { validateFile, formatFileSize, generateUniqueFileName } from "@/shared/lib/validation";
@@ -43,6 +32,7 @@ import { supabase } from "@/integrations/supabase/client";
 import type { Tables } from "@/integrations/supabase/types";
 import FileEditDialog from "@/components/admin/FileEditDialog";
 import FileReplaceDialog from "@/components/admin/FileReplaceDialog";
+import { logAdminActivity } from "@/lib/activityLog";
 
 type UsefulFile = Tables<"useful_files">;
 
@@ -91,7 +81,6 @@ export default function FilesManagement() {
   const queryClient = useQueryClient();
   const { upload, isUploading, progress, error: uploadError, reset: resetUpload } = useFileUpload();
   const { download, isDownloading } = useFileDownload();
-  const { deleteFile: deleteFromStorage, isDeleting } = useFileDelete();
 
   // Fetch all useful files
   const { data: files = [], isLoading } = useQuery({
@@ -163,7 +152,18 @@ export default function FilesManagement() {
 
       return result;
     },
-    onSuccess: () => {
+    onSuccess: async (_data, variables) => {
+      // Log upload activity
+      await logAdminActivity({
+        actionType: 'upload',
+        entityType: 'useful_file',
+        entityName: variables.name,
+        details: {
+          category: variables.category,
+          file_size: variables.file.size,
+        },
+      });
+
       toast({
         title: "Успешно",
         description: "Файл загружен",
@@ -216,39 +216,6 @@ export default function FilesManagement() {
     onError: (error: Error) => {
       toast({
         title: "Ошибка скачивания",
-        description: error.message,
-        variant: "destructive",
-      });
-    },
-  });
-
-  // Delete file mutation
-  const deleteMutation = useMutation({
-    mutationFn: async (file: UsefulFile) => {
-      // 1. Delete from S3
-      await deleteFromStorage({
-        bucket: file.s3_bucket as StorageBucket,
-        path: file.s3_key,
-      });
-
-      // 2. Delete from DB
-      const { error: dbError } = await supabase
-        .from("useful_files")
-        .delete()
-        .eq("id", file.id);
-
-      if (dbError) throw dbError;
-    },
-    onSuccess: () => {
-      toast({
-        title: "Успешно",
-        description: "Файл удален",
-      });
-      queryClient.invalidateQueries({ queryKey: ["useful-files"] });
-    },
-    onError: (error: Error) => {
-      toast({
-        title: "Ошибка удаления",
         description: error.message,
         variant: "destructive",
       });
@@ -478,7 +445,7 @@ export default function FilesManagement() {
           <div className="border rounded-lg overflow-hidden flex flex-col" style={{height: "calc(100vh - 240px)", gap: 0}}>
             {/* Header */}
             {filteredFiles.length > 0 && (
-              <div className="grid gap-4 px-4 py-2 text-xs font-bold text-foreground uppercase tracking-wider border-b bg-background" style={{gridTemplateColumns: "2fr 1fr 0.8fr 0.8fr 2fr", flexShrink: 0}}>
+              <div className="grid gap-4 px-4 py-2 text-xs font-bold text-foreground uppercase tracking-wider border-b bg-background" style={{gridTemplateColumns: "2.5fr 2fr 1fr 0.7fr 80px 120px", flexShrink: 0}}>
                 <button
                   onClick={() => handleSortClick("name")}
                   className="flex items-center gap-1 hover:text-foreground transition-colors cursor-pointer text-left"
@@ -492,9 +459,10 @@ export default function FilesManagement() {
                     )}
                   </div>
                 </button>
+                <div className="text-left">Описание</div>
                 <button
                   onClick={() => handleSortClick("category")}
-                  className="flex items-center gap-1 hover:text-foreground transition-colors cursor-pointer text-left"
+                  className="flex items-center justify-center gap-1 hover:text-foreground transition-colors cursor-pointer"
                 >
                   Категория
                   <div className="w-3 h-3">
@@ -507,7 +475,7 @@ export default function FilesManagement() {
                 </button>
                 <button
                   onClick={() => handleSortClick("size")}
-                  className="flex items-center gap-1 hover:text-foreground transition-colors cursor-pointer text-left"
+                  className="flex items-center justify-center gap-1 hover:text-foreground transition-colors cursor-pointer"
                 >
                   Размер
                   <div className="w-3 h-3">
@@ -520,7 +488,7 @@ export default function FilesManagement() {
                 </button>
                 <button
                   onClick={() => handleSortClick("downloads")}
-                  className="flex items-center gap-1 hover:text-foreground transition-colors cursor-pointer text-left"
+                  className="flex items-center justify-center gap-1 hover:text-foreground transition-colors cursor-pointer"
                 >
                   Скачивания
                   <div className="w-3 h-3">
@@ -531,7 +499,7 @@ export default function FilesManagement() {
                     )}
                   </div>
                 </button>
-                <div className="text-left">Действия</div>
+                <div></div>
               </div>
             )}
 
@@ -549,11 +517,12 @@ export default function FilesManagement() {
                   {filteredFiles.map((file) => (
                     <Card
                       key={file.id}
-                      className="p-0 hover:shadow-md transition-all duration-200 hover:border-primary/20"
+                      className="p-0 hover:shadow-md transition-all duration-200 hover:border-primary/20 cursor-pointer"
+                      onClick={() => setEditingFile(file)}
                     >
                       <div
                         className="grid gap-4 p-4 items-center"
-                        style={{gridTemplateColumns: "2fr 1fr 0.8fr 0.8fr 2fr"}}
+                        style={{gridTemplateColumns: "2.5fr 2fr 1fr 0.7fr 80px 120px"}}
                       >
                         {/* Название */}
                         <div className="flex items-center gap-3 min-w-0">
@@ -572,28 +541,34 @@ export default function FilesManagement() {
                                 <Badge variant="secondary" className="text-xs">Неактивен</Badge>
                               )}
                             </div>
-                            {file.description && (
-                              <p className="text-xs text-muted-foreground truncate" title={file.description}>
-                                {file.description}
-                              </p>
-                            )}
                           </div>
                         </div>
 
+                        {/* Описание */}
+                        <div className="min-w-0">
+                          {file.description ? (
+                            <p className="text-sm text-muted-foreground line-clamp-2" title={file.description}>
+                              {file.description}
+                            </p>
+                          ) : (
+                            <span className="text-xs text-muted-foreground/50">—</span>
+                          )}
+                        </div>
+
                         {/* Категория */}
-                        <div>
+                        <div className="flex justify-center">
                           <Badge variant="outline" className="text-xs">
                             {CATEGORIES.find((c) => c.value === file.category)?.label || file.category}
                           </Badge>
                         </div>
 
                         {/* Размер */}
-                        <div className="text-sm text-muted-foreground">
+                        <div className="text-sm text-muted-foreground text-center">
                           {formatFileSize(file.file_size || 0)}
                         </div>
 
                         {/* Скачивания */}
-                        <div className="text-sm text-muted-foreground">
+                        <div className="text-sm text-muted-foreground text-center">
                           {file.downloads || 0}
                         </div>
 
@@ -602,7 +577,10 @@ export default function FilesManagement() {
                           <Button
                             variant="ghost"
                             size="sm"
-                            onClick={() => downloadMutation.mutate(file)}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              downloadMutation.mutate(file);
+                            }}
                             disabled={isDownloading}
                             title="Скачать"
                           >
@@ -611,44 +589,14 @@ export default function FilesManagement() {
                           <Button
                             variant="ghost"
                             size="sm"
-                            onClick={() => setEditingFile(file)}
-                            title="Редактировать"
-                          >
-                            <Edit className="h-4 w-4" />
-                          </Button>
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => setReplacingFile(file)}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setReplacingFile(file);
+                            }}
                             title="Заменить файл"
                           >
                             <UploadIcon className="h-4 w-4" />
                           </Button>
-                          <AlertDialog>
-                            <AlertDialogTrigger asChild>
-                              <Button variant="ghost" size="sm" title="Удалить">
-                                <Trash2 className="h-4 w-4 text-destructive" />
-                              </Button>
-                            </AlertDialogTrigger>
-                            <AlertDialogContent>
-                              <AlertDialogHeader>
-                                <AlertDialogTitle>Удалить файл?</AlertDialogTitle>
-                                <AlertDialogDescription>
-                                  Файл <strong>{file.name}</strong> будет удален навсегда. Это действие нельзя отменить.
-                                </AlertDialogDescription>
-                              </AlertDialogHeader>
-                              <AlertDialogFooter>
-                                <AlertDialogCancel>Отмена</AlertDialogCancel>
-                                <AlertDialogAction
-                                  onClick={() => deleteMutation.mutate(file)}
-                                  className="bg-destructive hover:bg-destructive/90"
-                                  disabled={isDeleting}
-                                >
-                                  Удалить
-                                </AlertDialogAction>
-                              </AlertDialogFooter>
-                            </AlertDialogContent>
-                          </AlertDialog>
                         </div>
                       </div>
                     </Card>

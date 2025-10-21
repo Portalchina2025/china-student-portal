@@ -24,6 +24,7 @@ import AdminApplications from "./pages/admin/AdminApplications";
 import VisaManagement from "./pages/admin/VisaManagement";
 import FilesManagement from "./pages/admin/FilesManagement";
 import CurrencyManagement from "./pages/admin/CurrencyManagement";
+import ActivityHistory from "./pages/admin/ActivityHistory";
 import Dormitory from "./pages/Dormitory";
 import Transfer from "./pages/Transfer";
 import Profile from "./pages/Profile";
@@ -72,7 +73,8 @@ const App = () => (
           <Route path="/admin/visa" element={<AuthGuard requiredRole="admin"><VisaManagement /></AuthGuard>} />
           <Route path="/admin/files" element={<AuthGuard requiredRole="admin"><FilesManagement /></AuthGuard>} />
           <Route path="/admin/currency" element={<AuthGuard requiredRole="admin"><CurrencyManagement /></AuthGuard>} />
-          
+          <Route path="/admin/activity" element={<AuthGuard requiredRole="admin"><ActivityHistory /></AuthGuard>} />
+
           {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
           <Route path="*" element={<NotFound />} />
         </Routes>

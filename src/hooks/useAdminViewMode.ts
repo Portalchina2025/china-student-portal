@@ -2,6 +2,8 @@ import { useParams, useNavigate } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "./useAuth";
+import { recordAdminStudentActivity } from "@/lib/adminActivity";
+import { useEffect } from "react";
 
 type StudentProfile = {
   first_name: string;
@@ -60,6 +62,13 @@ export function useAdminViewMode() {
     : (cachedData
         ? [cachedData.first_name, cachedData.last_name].filter(Boolean).join(' ') || 'Студент'
         : 'Загрузка...');
+
+  // Record admin activity when viewing student page
+  useEffect(() => {
+    if (isAdminView && studentId) {
+      recordAdminStudentActivity(studentId, 'view');
+    }
+  }, [isAdminView, studentId]);
 
   // Функция для возврата в админку
   const onBackToAdmin = () => {

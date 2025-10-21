@@ -59,12 +59,12 @@ export type Database = {
           deadline: string | null
           id: string
           manager_comment: string | null
-          priority: string | null
           program: string
           progress: number | null
           status: Database["public"]["Enums"]["application_status"] | null
           student_id: string
           submitted_at: string | null
+          university_expenses: string | null
           university_id: string
           updated_at: string | null
         }
@@ -73,12 +73,12 @@ export type Database = {
           deadline?: string | null
           id?: string
           manager_comment?: string | null
-          priority?: string | null
           program: string
           progress?: number | null
           status?: Database["public"]["Enums"]["application_status"] | null
           student_id: string
           submitted_at?: string | null
+          university_expenses?: string | null
           university_id: string
           updated_at?: string | null
         }
@@ -87,12 +87,12 @@ export type Database = {
           deadline?: string | null
           id?: string
           manager_comment?: string | null
-          priority?: string | null
           program?: string
           progress?: number | null
           status?: Database["public"]["Enums"]["application_status"] | null
           student_id?: string
           submitted_at?: string | null
+          university_expenses?: string | null
           university_id?: string
           updated_at?: string | null
         }
@@ -608,12 +608,16 @@ export type Database = {
       document_type:
         | "passport"
         | "certificate"
+        | "study_reference"
+        | "criminal_record"
         | "photo"
         | "medical"
         | "motivation_letter"
         | "recommendation"
         | "language_cert"
+        | "portfolio"
         | "other"
+        | "invitation"
       notification_type:
         | "application_update"
         | "document_request"
@@ -758,12 +762,16 @@ export const Constants = {
       document_type: [
         "passport",
         "certificate",
+        "study_reference",
+        "criminal_record",
         "photo",
         "medical",
         "motivation_letter",
         "recommendation",
         "language_cert",
+        "portfolio",
         "other",
+        "invitation",
       ],
       notification_type: [
         "application_update",
