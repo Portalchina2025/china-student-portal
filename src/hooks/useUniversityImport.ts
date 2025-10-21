@@ -43,8 +43,6 @@ export function useUniversityImport() {
             city: row.city || null,
             university_description: row.university_description || null,
             dormitory_description: row.dormitory_description || null,
-            rooms: row.rooms || null,
-            room_options: row.room_options || null,
           };
 
           // Upsert using university_id as conflict target

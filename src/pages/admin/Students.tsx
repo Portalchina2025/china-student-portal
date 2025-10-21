@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
-import { Plus, Eye, Check, Upload, Download, Trash2, User, Mail as MailIcon, Phone as PhoneIcon, MapPin as MapPinIcon, Calendar, FileText } from "lucide-react";
+import { Plus, Eye, Check, Upload, Download, Trash2, User, Mail as MailIcon, Phone as PhoneIcon, MapPin as MapPinIcon, Calendar, FileText, Plane, Settings as SettingsIcon } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import AdminLayout from "@/components/AdminLayout";
 import { supabase } from "@/integrations/supabase/client";
@@ -22,6 +22,13 @@ import { useDocuments } from "@/hooks/useDocuments";
 import { DocumentUploadDialog } from "@/components/DocumentUploadDialog";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 
 const requiredDocuments = [
   { type: 'passport', label: "Загран. паспорт", multiple: false },
@@ -35,6 +42,23 @@ const requiredDocuments = [
   { type: 'motivation_letter', label: "Мотивационное письмо", multiple: false },
   { type: 'portfolio', label: "Портфолио", multiple: true }
 ];
+
+const VISA_STEPS = [
+  { value: 1, label: 'Сбор документов' },
+  { value: 2, label: 'Ожидание одобрения' },
+  { value: 3, label: 'Запрос доп. документов' },
+  { value: 4, label: 'Подача документов' },
+  { value: 5, label: 'Документы в посольстве' },
+  { value: 6, label: 'Паспорт получен' },
+];
+
+interface VisaRequest {
+  id: string;
+  city: string;
+  preferred_date: string;
+  current_step: number;
+  created_at: string;
+}
 
 interface Student {
   id: string;
@@ -67,6 +91,9 @@ export default function AdminStudents() {
   const [isUploadDialogOpen, setIsUploadDialogOpen] = useState(false);
   const [preselectedDocumentType, setPreselectedDocumentType] = useState<string>("");
   const menuRefs = useRef<{ [key: string]: HTMLDivElement | null }>({});
+  const [visaRequest, setVisaRequest] = useState<VisaRequest | null>(null);
+  const [visaFormData, setVisaFormData] = useState<{ city: string; preferred_date: string; current_step: number }>({ city: '', preferred_date: '', current_step: 1 });
+  const [studentVisas, setStudentVisas] = useState<Map<string, VisaRequest>>(new Map());
 
   // Create student form
   const [newStudent, setNewStudent] = useState({
@@ -94,8 +121,37 @@ export default function AdminStudents() {
   useEffect(() => {
     if (selectedStudent?.id) {
       fetchDocuments();
+      fetchVisaRequest();
     }
   }, [selectedStudent?.id]);
+
+  // Загрузка визовой заявки студента
+  const fetchVisaRequest = async () => {
+    if (!selectedStudent?.id) return;
+
+    try {
+      const { data, error } = await supabase
+        .from('visa_requests')
+        .select('*')
+        .eq('student_id', selectedStudent.id)
+        .single();
+
+      if (!error && data) {
+        setVisaRequest(data);
+        setVisaFormData({
+          city: data.city,
+          preferred_date: data.preferred_date,
+          current_step: data.current_step,
+        });
+      } else {
+        setVisaRequest(null);
+        setVisaFormData({ city: '', preferred_date: '', current_step: 1 });
+      }
+    } catch (error) {
+      setVisaRequest(null);
+      setVisaFormData({ city: '', preferred_date: '', current_step: 1 });
+    }
+  };
 
   // Обновление прогресса студента при изменении документов
   useEffect(() => {
@@ -151,6 +207,20 @@ export default function AdminStudents() {
         .select("user_id, document_type");
 
       if (documentsError) throw documentsError;
+
+      // Загружаем визовые заявки всех студентов
+      const { data: visaData, error: visaError } = await supabase
+        .from("visa_requests")
+        .select("student_id, id, city, preferred_date, current_step, created_at");
+
+      if (visaError) throw visaError;
+
+      // Создаем Map визовых заявок по student_id
+      const visaMap = new Map<string, VisaRequest>();
+      (visaData || []).forEach((visa) => {
+        visaMap.set(visa.student_id, visa);
+      });
+      setStudentVisas(visaMap);
 
       // Группируем документы по user_id
       const documentsByUser = (documentsData || []).reduce((acc, doc) => {
@@ -327,6 +397,36 @@ export default function AdminStudents() {
       ),
     },
     {
+      key: "visa",
+      label: "Заявка на визу",
+      width: "1.5fr",
+      sortable: true,
+      sortFn: (a, b) => {
+        const visaA = studentVisas.get(a.id);
+        const visaB = studentVisas.get(b.id);
+        if (!visaA && !visaB) return 0;
+        if (!visaA) return 1;
+        if (!visaB) return -1;
+        return visaA.current_step - visaB.current_step;
+      },
+      render: (student) => {
+        const visa = studentVisas.get(student.id);
+        if (!visa) return <div></div>;
+
+        const step = VISA_STEPS.find(s => s.value === visa.current_step);
+        const isCompleted = visa.current_step === 6;
+
+        return (
+          <Badge
+            variant="default"
+            className={`text-xs whitespace-nowrap ${isCompleted ? 'bg-green-500' : 'bg-yellow-500'}`}
+          >
+            {step?.label || 'Неизвестно'}
+          </Badge>
+        );
+      },
+    },
+    {
       key: "actions",
       label: "",
       width: "60px",
@@ -365,11 +465,11 @@ export default function AdminStudents() {
     );
   };
 
-
   const handleSave = async () => {
     if (!selectedStudent) return;
 
     try {
+      // Сохранение профиля студента
       const { error } = await supabase
         .from("profiles")
         .update({
@@ -388,6 +488,23 @@ export default function AdminStudents() {
         .eq("id", selectedStudent.id);
 
       if (error) throw error;
+
+      // Сохранение визовой заявки если она существует
+      if (visaRequest) {
+        const { error: visaError } = await supabase
+          .from('visa_requests')
+          .update({
+            city: visaFormData.city,
+            preferred_date: visaFormData.preferred_date,
+            current_step: visaFormData.current_step,
+          })
+          .eq('id', visaRequest.id);
+
+        if (visaError) throw visaError;
+
+        // Обновляем локальное состояние визы
+        setVisaRequest({ ...visaRequest, ...visaFormData });
+      }
 
       // Record admin activity
       await recordAdminStudentActivity(selectedStudent.id, 'edit');
@@ -452,7 +569,7 @@ export default function AdminStudents() {
   const hasChanges = () => {
     if (!selectedStudent || !originalStudent) return false;
 
-    return (
+    const profileChanged =
       selectedStudent.first_name !== originalStudent.first_name ||
       selectedStudent.last_name !== originalStudent.last_name ||
       selectedStudent.middle_name !== originalStudent.middle_name ||
@@ -463,8 +580,16 @@ export default function AdminStudents() {
       selectedStudent.birth_date !== originalStudent.birth_date ||
       selectedStudent.comment !== originalStudent.comment ||
       selectedStudent.transfer_enabled !== originalStudent.transfer_enabled ||
-      selectedStudent.dormitory_enabled !== originalStudent.dormitory_enabled
+      selectedStudent.dormitory_enabled !== originalStudent.dormitory_enabled;
+
+    // Проверка изменений визовой заявки
+    const visaChanged = visaRequest && (
+      visaFormData.city !== visaRequest.city ||
+      visaFormData.preferred_date !== visaRequest.preferred_date ||
+      visaFormData.current_step !== visaRequest.current_step
     );
+
+    return profileChanged || !!visaChanged;
   };
 
   // Обработка закрытия диалога
@@ -979,6 +1104,65 @@ export default function AdminStudents() {
                   )}
                   </CardContent>
                 </Card>
+
+                {/* Visa Request Card */}
+                {visaRequest && (
+                  <Card className="shadow-sm">
+                    <CardHeader className="pb-3">
+                      <CardTitle className="flex items-center space-x-2">
+                        <Plane className="h-5 w-5 text-accent" />
+                        <span>Заявка на визу</span>
+                      </CardTitle>
+                    </CardHeader>
+                    <CardContent>
+                      <div className="space-y-4">
+                        <div className="grid md:grid-cols-2 gap-4">
+                          <div className="space-y-2">
+                            <Label className="text-sm font-medium">Город подачи</Label>
+                            <Input
+                              value={visaFormData.city}
+                              onChange={(e) => setVisaFormData({ ...visaFormData, city: e.target.value })}
+                              className="bg-muted/50"
+                              placeholder="Город"
+                            />
+                          </div>
+
+                          <div className="space-y-2">
+                            <Label className="text-sm font-medium">Дата выезда</Label>
+                            <Input
+                              type="date"
+                              value={visaFormData.preferred_date}
+                              onChange={(e) => setVisaFormData({ ...visaFormData, preferred_date: e.target.value })}
+                              className="bg-muted/50"
+                            />
+                          </div>
+                        </div>
+
+                        <div className="space-y-2">
+                          <Label className="text-sm font-medium">Статус процесса оформления</Label>
+                          <Select
+                            value={visaFormData.current_step.toString()}
+                            onValueChange={(value) => setVisaFormData({ ...visaFormData, current_step: parseInt(value) })}
+                          >
+                            <SelectTrigger className="bg-muted/50">
+                              <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                              {VISA_STEPS.map((step) => (
+                                <SelectItem key={step.value} value={step.value.toString()}>
+                                  {step.value}. {step.label}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                          <p className="text-xs text-muted-foreground">
+                            Студент увидит актуальный статус процесса в своем личном кабинете
+                          </p>
+                        </div>
+                      </div>
+                    </CardContent>
+                  </Card>
+                )}
               </div>
 
               {/* Кнопки действий */}

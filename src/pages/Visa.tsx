@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import Layout from "@/components/Layout";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -13,62 +13,72 @@ import { useAdminViewMode } from "@/hooks/useAdminViewMode";
 import {
   Shield,
   CheckCircle,
-  FileText,
   Clock,
-  AlertTriangle,
+  Info,
   Download,
-  ExternalLink
+  FileText
 } from "lucide-react";
 
-const visaSteps = [
+interface VisaSettings {
+  cost: number;
+  processing_time: string;
+  included_services: string;
+  parent_visa_contact: string;
+  instruction_url: string;
+}
+
+const getVisaSteps = (currentStep: number) => [
   {
     step: 1,
-    title: "Подготовка документов",
-    description: "Сбор и подготовка всех необходимых документов",
-    status: "completed"
+    title: "Сбор документов",
+    description: "Сбор и подготовка всех необходимых документов на визу",
+    status: currentStep > 1 ? "completed" : currentStep === 1 ? "current" : "pending"
   },
   {
     step: 2,
-    title: "Заполнение анкеты",
-    description: "Заполнение визовой анкеты онлайн",
-    status: "current"
+    title: "Ожидание одобрения",
+    description: "Документы в электронном виде переданы в Посольство на рассмотрение",
+    status: currentStep > 2 ? "completed" : currentStep === 2 ? "current" : "pending"
   },
   {
     step: 3,
-    title: "Запись в консульство",
-    description: "Запись на подачу документов",
-    status: "pending"
+    title: "Запрос доп. документов",
+    description: "Ожидание предоставления дополнительных документов Посольству для визы",
+    status: currentStep > 3 ? "completed" : currentStep === 3 ? "current" : "pending"
   },
   {
     step: 4,
     title: "Подача документов",
-    description: "Подача документов в визовом центре",
-    status: "pending"
+    description: "Получено электронное подтверждение документов, требуется подать оригиналы документов в Посольство",
+    status: currentStep > 4 ? "completed" : currentStep === 4 ? "current" : "pending"
   },
   {
     step: 5,
-    title: "Получение визы",
-    description: "Получение готовой визы",
-    status: "pending"
+    title: "Документы в посольстве",
+    description: "Документы переданы в Посольство на рассмотрение",
+    status: currentStep > 5 ? "completed" : currentStep === 5 ? "current" : "pending"
+  },
+  {
+    step: 6,
+    title: "Паспорт получен",
+    description: "Загранпаспорт готов к получению",
+    status: currentStep >= 6 ? "completed" : "pending"
   }
-];
-
-const requiredDocuments = [
-  "Загранпаспорт (действительный не менее 6 месяцев)",
-  "Цветное фото 3,5x4,5 см на белом фоне",
-  "Заполненная анкета",
-  "Приглашение от китайского учебного заведения",
-  "Справка об отсутствии судимости",
-  "Медицинская справка",
-  "Справка о доходах (родителей)",
-  "Документы об образовании"
 ];
 
 const getStatusIcon = (status: string) => {
   switch (status) {
     case 'completed': return <CheckCircle className="h-5 w-5 text-green-500" />;
-    case 'current': return <Clock className="h-5 w-5 text-accent" />;
-    default: return <div className="w-5 h-5 rounded-full border-2 border-muted-foreground" />;
+    case 'current': return <Clock className="h-5 w-5 text-yellow-500" />;
+    default: return <div className="w-5 h-5 rounded-full border-2 border-gray-400" />;
+  }
+};
+
+const getStatusBadge = (status: string) => {
+  switch (status) {
+    case 'completed': return { variant: 'default' as const, label: 'Выполнено', className: 'bg-green-500' };
+    case 'current': return { variant: 'default' as const, label: 'В процессе', className: 'bg-yellow-500' };
+    default: return { variant: 'secondary' as const, label: 'Ожидание', className: 'bg-gray-400' };
   }
 };
 
@@ -79,8 +89,58 @@ export default function Visa() {
   const effectiveUserId = studentId || user?.id; // Используем studentId если админ, иначе текущего user
   const adminViewMode = useAdminViewMode();
   const [city, setCity] = useState("");
-  const [preferredDate, setPreferredDate] = useState("");
+  const [departureDate, setDepartureDate] = useState("");
   const [loading, setLoading] = useState(false);
+  const [hasVisaRequest, setHasVisaRequest] = useState(false);
+  const [currentStep, setCurrentStep] = useState(1);
+  const [visaSettings, setVisaSettings] = useState<VisaSettings>({
+    cost: 20000,
+    processing_time: '5-7 рабочих дней',
+    included_services: 'Включены сборы, подача и получение',
+    parent_visa_contact: '@admin',
+    instruction_url: ''
+  });
+
+  useEffect(() => {
+    fetchVisaSettings();
+    checkExistingRequest();
+  }, [effectiveUserId]);
+
+  const fetchVisaSettings = async () => {
+    try {
+      const { data, error } = await supabase
+        .from('visa_settings')
+        .select('*')
+        .limit(1)
+        .single();
+
+      if (error) throw error;
+      if (data) setVisaSettings(data);
+    } catch (error) {
+      console.error('Error fetching visa settings:', error);
+    }
+  };
+
+  const checkExistingRequest = async () => {
+    if (!effectiveUserId) return;
+
+    try {
+      const { data, error } = await supabase
+        .from('visa_requests')
+        .select('id, current_step')
+        .eq('student_id', effectiveUserId)
+        .limit(1)
+        .single();
+
+      if (!error && data) {
+        setHasVisaRequest(true);
+        setCurrentStep(data.current_step || 1);
+      }
+    } catch (error) {
+      // No request found - that's ok
+      setHasVisaRequest(false);
+    }
+  };
 
   const handleSubmit = async () => {
     if (!effectiveUserId) {
@@ -88,7 +148,12 @@ export default function Visa() {
       return;
     }
 
-    if (!city || !preferredDate) {
+    if (hasVisaRequest) {
+      toast({ title: "Информация", description: "Вы уже подали заявку на визу", variant: "default" });
+      return;
+    }
+
+    if (!city || !departureDate) {
       toast({ title: "Ошибка", description: "Заполните все поля", variant: "destructive" });
       return;
     }
@@ -97,7 +162,7 @@ export default function Visa() {
     const { error } = await supabase.from('visa_requests').insert({
       student_id: effectiveUserId,
       city,
-      preferred_date: preferredDate,
+      preferred_date: departureDate,
       visa_type: 'X1'
     });
 
@@ -106,8 +171,9 @@ export default function Visa() {
       toast({ title: "Ошибка", description: error.message, variant: "destructive" });
     } else {
       toast({ title: "Успешно", description: "Заявка на визу отправлена" });
+      setHasVisaRequest(true);
       setCity("");
-      setPreferredDate("");
+      setDepartureDate("");
     }
   };
 
@@ -122,163 +188,162 @@ export default function Visa() {
           </p>
         </div>
 
+        {/* Visa Center Application - Horizontal */}
         <div className="grid lg:grid-cols-3 gap-6">
-          {/* Visa Process Timeline */}
-          <div className="lg:col-span-2 space-y-6">
-            <Card>
+          <div className="lg:col-span-2">
+            <Card className="border-accent/20 h-full">
               <CardHeader>
-                <CardTitle className="flex items-center space-x-2">
-                  <Shield className="h-5 w-5 text-accent" />
-                  <span>Процесс оформления визы</span>
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                {visaSteps.map((step, index) => (
-                  <div key={step.step} className="flex items-start space-x-4">
-                    <div className="flex-shrink-0 flex flex-col items-center">
-                      {getStatusIcon(step.status)}
-                      {index < visaSteps.length - 1 && (
-                        <div className="w-0.5 h-8 bg-muted-foreground/20 mt-2" />
-                      )}
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-center space-x-3 mb-1">
-                        <h3 className="font-semibold text-foreground">
-                          Шаг {step.step}: {step.title}
-                        </h3>
-                        <Badge variant={
-                          step.status === 'completed' ? 'default' :
-                          step.status === 'current' ? 'destructive' : 'secondary'
-                        }>
-                          {step.status === 'completed' ? 'Выполнено' :
-                           step.status === 'current' ? 'В процессе' : 'Ожидание'}
-                        </Badge>
-                      </div>
-                      <p className="text-sm text-muted-foreground">{step.description}</p>
-                    </div>
-                  </div>
-                ))}
-              </CardContent>
-            </Card>
-
-            {/* Checklist */}
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center space-x-2">
-                  <FileText className="h-5 w-5 text-accent" />
-                  <span>Чек-лист документов</span>
-                </CardTitle>
+                <CardTitle className="text-accent">Заявка на получение студенческой визы</CardTitle>
               </CardHeader>
               <CardContent>
-                <div className="grid gap-3">
-                  {requiredDocuments.map((doc, index) => (
-                    <div key={index} className="flex items-center space-x-3 p-3 rounded-lg border bg-card/50">
-                      <div className="flex-shrink-0">
-                        <div className="w-5 h-5 rounded border-2 border-muted-foreground" />
-                      </div>
-                      <span className="text-sm">{doc}</span>
+                <div className="space-y-6 flex flex-col h-full">
+                  <p className="text-sm text-muted-foreground">
+                    Упростите процесс подачи документов - доверьте это нашим специалистам
+                  </p>
+
+                  <div className="grid md:grid-cols-2 gap-6 flex-1">
+                    <div className="space-y-2">
+                      <Label htmlFor="city" className="text-sm font-medium">Ваш город</Label>
+                      <Input
+                        id="city"
+                        placeholder="Выберите город подачи"
+                        value={city}
+                        onChange={(e) => setCity(e.target.value)}
+                      />
                     </div>
-                  ))}
-                </div>
-                
-                <div className="mt-4 p-4 bg-amber-50 rounded-lg border border-amber-200 dark:bg-amber-950/20 dark:border-amber-800">
-                  <div className="flex items-start space-x-3">
-                    <AlertTriangle className="h-5 w-5 text-amber-600 mt-0.5" />
-                    <div>
-                      <h4 className="font-medium text-amber-800 dark:text-amber-200">Важно!</h4>
-                      <p className="text-sm text-amber-700 dark:text-amber-300 mt-1">
-                        Все документы должны быть нотариально заверены и переведены на китайский язык
-                      </p>
+
+                    <div className="space-y-2">
+                      <Label htmlFor="departureDate" className="text-sm font-medium">Предполагаемая дата выезда</Label>
+                      <Input
+                        id="departureDate"
+                        type="date"
+                        value={departureDate}
+                        onChange={(e) => setDepartureDate(e.target.value)}
+                      />
                     </div>
                   </div>
+
+                  {/* Условия услуги */}
+                  <div className="space-y-2 pt-2 border-t">
+                    <div className="grid grid-cols-3 gap-4 text-sm">
+                      <div>
+                        <p className="text-muted-foreground text-xs">Стоимость услуги</p>
+                        <p className="font-semibold">{visaSettings.cost.toLocaleString('ru-RU')} ₽</p>
+                      </div>
+                      <div>
+                        <p className="text-muted-foreground text-xs">Срок оформления</p>
+                        <p className="font-semibold">{visaSettings.processing_time}</p>
+                      </div>
+                      <div>
+                        <p className="text-muted-foreground text-xs">Что включено</p>
+                        <p className="font-semibold">{visaSettings.included_services}</p>
+                      </div>
+                    </div>
+                  </div>
+
+                  <Button
+                    className="w-full bg-accent hover:bg-accent/90 text-accent-foreground mt-auto"
+                    onClick={handleSubmit}
+                    disabled={loading || hasVisaRequest}
+                  >
+                    {loading ? "Отправка..." : hasVisaRequest ? "Заявка подана, следите за процессом оформления" : "Подать заявку"}
+                  </Button>
                 </div>
               </CardContent>
             </Card>
           </div>
 
-          {/* Visa Center Application */}
-          <div className="space-y-6">
-            <Card className="border-accent/20">
+          {/* Right Column - Parent Visa & Instruction */}
+          <div className="flex flex-col gap-6">
+            {/* Parent Visa Info Card */}
+            <Card className="border-blue-200 bg-blue-50/50 dark:bg-blue-950/20 dark:border-blue-800">
               <CardHeader>
-                <CardTitle className="text-accent">Подача через визовый центр</CardTitle>
+                <CardTitle className="flex items-center gap-2 text-blue-900 dark:text-blue-100">
+                  <Info className="h-5 w-5" />
+                  <span>Виза для родителя</span>
+                </CardTitle>
               </CardHeader>
-              <CardContent className="space-y-4">
-                <p className="text-sm text-muted-foreground">
-                  Упростите процесс подачи документов - доверьте это нашим специалистам
+              <CardContent>
+                <p className="text-sm text-blue-800 dark:text-blue-200">
+                  Если с вами хочет поехать родитель и ему нужна виза - обращайтесь к{' '}
+                  <span className="font-semibold">{visaSettings.parent_visa_contact}</span>
                 </p>
-                
-                  <div className="space-y-3">
-                  <div className="space-y-2">
-                    <Label htmlFor="visaType" className="text-sm font-medium">Тип визы</Label>
-                    <Input 
-                      id="visaType" 
-                      value="X1 - Студенческая виза" 
-                      readOnly 
-                      className="bg-muted/50"
-                    />
-                  </div>
-                  
-                  <div className="space-y-2">
-                    <Label htmlFor="city" className="text-sm font-medium">Ваш город</Label>
-                    <Input 
-                      id="city" 
-                      placeholder="Выберите город подачи"
-                      value={city}
-                      onChange={(e) => setCity(e.target.value)}
-                    />
-                  </div>
-                  
-                  <div className="space-y-2">
-                    <Label htmlFor="preferredDate" className="text-sm font-medium">Предпочитаемая дата</Label>
-                    <Input 
-                      id="preferredDate" 
-                      type="date"
-                      value={preferredDate}
-                      onChange={(e) => setPreferredDate(e.target.value)}
-                    />
-                  </div>
-                </div>
-
-                <Button 
-                  className="w-full bg-accent hover:bg-accent/90 text-accent-foreground"
-                  onClick={handleSubmit}
-                  disabled={loading}
-                >
-                  {loading ? "Отправка..." : "Подать заявку"}
-                </Button>
-                
-                <div className="text-xs text-muted-foreground space-y-1">
-                  <p>• Стоимость услуги: 3000 руб</p>
-                  <p>• Срок оформления: 4-7 дней</p>
-                  <p>• Включена подача и получение</p>
-                </div>
               </CardContent>
             </Card>
 
-            {/* Useful Links */}
-            <Card>
+            {/* Instruction Card - выравнивается по низу */}
+            <Card className="border-green-200 bg-green-50/50 dark:bg-green-950/20 dark:border-green-800 mt-auto">
               <CardHeader>
-                <CardTitle>Полезные ссылки</CardTitle>
+                <CardTitle className="flex items-center gap-2 text-green-900 dark:text-green-100">
+                  <FileText className="h-5 w-5" />
+                  <span>Пошаговая инструкция</span>
+                </CardTitle>
               </CardHeader>
-              <CardContent className="space-y-3">
-                <Button variant="outline" className="w-full justify-between">
-                  <span>Официальный сайт визового центра</span>
-                  <ExternalLink className="h-4 w-4" />
-                </Button>
-                
-                <Button variant="outline" className="w-full justify-between">
-                  <span>Инструкция по заполнению анкеты</span>
-                  <Download className="h-4 w-4" />
-                </Button>
-                
-                <Button variant="outline" className="w-full justify-between">
-                  <span>Образец визовой анкеты</span>
-                  <FileText className="h-4 w-4" />
-                </Button>
+              <CardContent className="space-y-4">
+                <p className="text-sm text-green-800 dark:text-green-200">
+                  Инструкция по самостоятельной подаче документов на визу в Посольство
+                </p>
+                {visaSettings.instruction_url && (
+                  <Button
+                    variant="outline"
+                    className="w-full border-green-600 text-green-700 hover:bg-green-100 dark:border-green-700 dark:text-green-300 dark:hover:bg-green-900"
+                    onClick={() => window.open(visaSettings.instruction_url, '_blank')}
+                  >
+                    <Download className="h-4 w-4 mr-2" />
+                    Скачать инструкцию
+                  </Button>
+                )}
+                {!visaSettings.instruction_url && (
+                  <p className="text-xs text-green-700 dark:text-green-300">
+                    Инструкция скоро будет доступна
+                  </p>
+                )}
               </CardContent>
             </Card>
           </div>
         </div>
+
+        {/* Visa Process Timeline - показываем только если заявка подана */}
+        {hasVisaRequest && (
+          <div className="grid lg:grid-cols-3 gap-6">
+            <div className="lg:col-span-2">
+              <Card>
+                <CardHeader>
+                  <CardTitle className="flex items-center space-x-2">
+                    <Shield className="h-5 w-5 text-accent" />
+                    <span>Процесс оформления визы</span>
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  {getVisaSteps(currentStep).map((step, index) => (
+                    <div key={step.step} className="flex items-start space-x-4">
+                      <div className="flex-shrink-0 flex flex-col items-center">
+                        {getStatusIcon(step.status)}
+                        {index < getVisaSteps(currentStep).length - 1 && (
+                          <div className="w-0.5 h-8 bg-muted-foreground/20 mt-2" />
+                        )}
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center space-x-3 mb-1">
+                          <h3 className="font-semibold text-foreground">
+                            Шаг {step.step}: {step.title}
+                          </h3>
+                          <Badge
+                            variant={getStatusBadge(step.status).variant}
+                            className={getStatusBadge(step.status).className}
+                          >
+                            {getStatusBadge(step.status).label}
+                          </Badge>
+                        </div>
+                        <p className="text-sm text-muted-foreground">{step.description}</p>
+                      </div>
+                    </div>
+                  ))}
+                </CardContent>
+              </Card>
+            </div>
+          </div>
+        )}
       </div>
     </Layout>
   );

@@ -33,8 +33,6 @@ interface University {
   city?: string | null;
   university_description?: string | null;
   dormitory_description?: string | null;
-  rooms?: string | null;
-  room_options?: string | null;
 }
 
 export default function Universities() {
@@ -55,8 +53,6 @@ export default function Universities() {
     city: "",
     university_description: "",
     dormitory_description: "",
-    rooms: "",
-    room_options: "",
   });
 
   useEffect(() => {
@@ -93,8 +89,6 @@ export default function Universities() {
             city: formData.city || null,
             university_description: formData.university_description || null,
             dormitory_description: formData.dormitory_description || null,
-            rooms: formData.rooms || null,
-            room_options: formData.room_options || null,
           })
           .eq("id", editingUniversity.id);
 
@@ -125,8 +119,6 @@ export default function Universities() {
           city: formData.city || null,
           university_description: formData.university_description || null,
           dormitory_description: formData.dormitory_description || null,
-          rooms: formData.rooms || null,
-          room_options: formData.room_options || null,
         }).select().single();
 
         if (error) throw error;
@@ -195,8 +187,6 @@ export default function Universities() {
       city: university.city || "",
       university_description: university.university_description || "",
       dormitory_description: university.dormitory_description || "",
-      rooms: university.rooms || "",
-      room_options: university.room_options || "",
     });
     setIsDialogOpen(true);
   };
@@ -207,8 +197,6 @@ export default function Universities() {
       city: "",
       university_description: "",
       dormitory_description: "",
-      rooms: "",
-      room_options: "",
     });
     setEditingUniversity(null);
   };
@@ -345,42 +333,14 @@ export default function Universities() {
                       </CardTitle>
                     </CardHeader>
                     <CardContent>
-                      <div className={EDIT_DIALOG_STYLES.verticalStack}>
-                        {/* Описание общежития */}
-                        <div className={EDIT_DIALOG_STYLES.fieldWrapper}>
-                          <Label className={EDIT_DIALOG_STYLES.label}>Общежитие для иностранных студентов</Label>
-                          <textarea
-                            value={formData.dormitory_description}
-                            onChange={(e) => setFormData({ ...formData, dormitory_description: e.target.value })}
-                            placeholder="Описание общежития для иностранных студентов..."
-                            className={EDIT_DIALOG_STYLES.textarea}
-                          />
-                        </div>
-
-                        {/* Типы комнат и опции в одной строке */}
-                        <div className={EDIT_DIALOG_STYLES.gridTwoColumns}>
-                          {/* Типы комнат */}
-                          <div className={EDIT_DIALOG_STYLES.fieldWrapper}>
-                            <Label className={EDIT_DIALOG_STYLES.label}>Типы комнат / варианты</Label>
-                            <Input
-                              value={formData.rooms}
-                              onChange={(e) => setFormData({ ...formData, rooms: e.target.value })}
-                              placeholder="Одноместные и двухместные"
-                              className={EDIT_DIALOG_STYLES.input}
-                            />
-                          </div>
-
-                          {/* Опции комнат */}
-                          <div className={EDIT_DIALOG_STYLES.fieldWrapper}>
-                            <Label className={EDIT_DIALOG_STYLES.label}>Опции комнат</Label>
-                            <Input
-                              value={formData.room_options}
-                              onChange={(e) => setFormData({ ...formData, room_options: e.target.value })}
-                              placeholder="С ванной"
-                              className={EDIT_DIALOG_STYLES.input}
-                            />
-                          </div>
-                        </div>
+                      <div className={EDIT_DIALOG_STYLES.fieldWrapper}>
+                        <Label className={EDIT_DIALOG_STYLES.label}>Общежитие для иностранных студентов</Label>
+                        <textarea
+                          value={formData.dormitory_description}
+                          onChange={(e) => setFormData({ ...formData, dormitory_description: e.target.value })}
+                          placeholder="Описание общежития для иностранных студентов..."
+                          className={EDIT_DIALOG_STYLES.textarea}
+                        />
                       </div>
                     </CardContent>
                   </Card>

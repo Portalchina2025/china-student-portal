@@ -8,8 +8,6 @@ export interface UniversityImportRow {
   city?: string;
   university_description?: string;
   dormitory_description?: string;
-  rooms?: string;
-  room_options?: string;
 }
 
 export interface ParseResult {
@@ -124,9 +122,7 @@ export async function parseCSV(file: File): Promise<ParseResult> {
     { names: ['name_en'], field: 'name_en' },
     { names: ['city'], field: 'city' },
     { names: ['university_description'], field: 'university_description' },
-    { names: ['dormitory_description'], field: 'dormitory_description' },
-    { names: ['rooms'], field: 'rooms' },
-    { names: ['room_options'], field: 'room_options' }
+    { names: ['dormitory_description'], field: 'dormitory_description' }
   ];
 
   // First pass: exact matches
@@ -145,9 +141,7 @@ export async function parseCSV(file: File): Promise<ParseResult> {
     { names: ['университет', 'name', 'название'], field: 'name_en' },
     { names: ['город'], field: 'city' },
     { names: ['о вузе', 'university', 'description'], field: 'university_description' },
-    { names: ['общежитие', 'dormitory'], field: 'dormitory_description' },
-    { names: ['типы комнат', 'комнаты'], field: 'rooms' },
-    { names: ['опции комнат', 'опции'], field: 'room_options' }
+    { names: ['общежитие', 'dormitory'], field: 'dormitory_description' }
   ];
 
   for (const mapping of alternateNames) {
@@ -171,8 +165,6 @@ export async function parseCSV(file: File): Promise<ParseResult> {
         city: columnMap.city !== undefined ? values[columnMap.city]?.trim() : undefined,
         university_description: columnMap.university_description !== undefined ? values[columnMap.university_description]?.trim() : undefined,
         dormitory_description: columnMap.dormitory_description !== undefined ? values[columnMap.dormitory_description]?.trim() : undefined,
-        rooms: columnMap.rooms !== undefined ? values[columnMap.rooms]?.trim() : undefined,
-        room_options: columnMap.room_options !== undefined ? values[columnMap.room_options]?.trim() : undefined,
       };
 
       // Validate required fields
