@@ -104,7 +104,7 @@ export function DataTable<T>({
           {/* Заголовки колонок */}
           {sortedData.length > 0 && (
             <div
-              className="grid gap-4 px-4 py-3 text-sm font-bold text-foreground tracking-wider border-b bg-background items-center"
+              className="grid gap-4 px-4 py-3 mx-2 text-sm font-bold text-foreground tracking-wider border-b bg-background items-center"
               style={{ gridTemplateColumns, flexShrink: 0 }}
             >
               {columns.map((column) =>
@@ -112,21 +112,21 @@ export function DataTable<T>({
                   <button
                     key={column.key}
                     onClick={() => handleSortClick(column.key)}
-                    className={`min-w-0 hover:text-foreground transition-colors cursor-pointer text-left border-0 bg-transparent p-0 m-0 font-bold ${
+                    className={`min-w-0 text-left hover:text-foreground transition-colors cursor-pointer border-0 bg-transparent p-0 m-0 font-bold ${
                       sortBy === column.key ? "text-accent" : ""
                     }`}
                   >
                     {column.label}
                   </button>
                 ) : (
-                  <div key={column.key} className="min-w-0">{column.label}</div>
+                  <div key={column.key} className="min-w-0 text-left">{column.label}</div>
                 )
               )}
             </div>
           )}
 
           {/* Список данных */}
-          <div className="flex-1 overflow-y-auto">
+          <div className="flex-1 overflow-y-auto py-2">
             {sortedData.length === 0 ? (
               <div className="flex items-center justify-center h-full">
                 <div className="text-center py-12">
@@ -135,23 +135,23 @@ export function DataTable<T>({
                 </div>
               </div>
             ) : (
-              <div className="space-y-2 p-2">
+              <div className="space-y-2">
                 {sortedData.map((item) => (
                   <Card
                     key={getRowKey(item)}
-                    className={`p-0 hover:shadow-md transition-all duration-200 hover:border-primary/20 ${
+                    className={`p-0 mx-2 hover:shadow-md transition-all duration-200 hover:border-primary/20 ${
                       onRowClick ? "cursor-pointer" : ""
                     }`}
                     onClick={() => onRowClick?.(item)}
                   >
                     <div
-                      className="grid gap-4 p-4 items-center min-h-[60px]"
+                      className="grid gap-4 px-4 py-4 items-center min-h-[60px]"
                       style={{ gridTemplateColumns }}
                     >
                       {columns.map((column) => (
                         <div
                           key={column.key}
-                          className={`min-w-0 text-sm truncate ${sortBy === column.key ? "text-accent font-bold" : ""}`}
+                          className={`min-w-0 text-sm text-left whitespace-normal break-words ${sortBy === column.key ? "text-accent font-bold" : ""}`}
                         >
                           {column.render(item)}
                         </div>

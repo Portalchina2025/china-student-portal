@@ -378,7 +378,7 @@ export default function AdminStudents() {
       sortable: true,
       sortFn: (a, b) => (a.last_name || "").localeCompare(b.last_name || ""),
       render: (student) => (
-        <div className="text-sm truncate">
+        <div className="text-sm whitespace-normal break-words">
           {student.last_name || "—"}
         </div>
       ),
@@ -412,7 +412,7 @@ export default function AdminStudents() {
     {
       key: "phone",
       label: "Телефон",
-      width: "0.9fr",
+      width: "1.1fr",
       sortable: true,
       sortFn: (a, b) => (a.phone || "").localeCompare(b.phone || ""),
       render: (student) => student.phone || "—",
