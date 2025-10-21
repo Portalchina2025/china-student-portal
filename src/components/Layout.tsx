@@ -6,6 +6,7 @@ import { Card } from "@/components/ui/card";
 import { useAuth } from "@/hooks/useAuth";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { NotificationBell } from "@/components/NotificationBell";
 import {
   User,
   FileText,
@@ -196,19 +197,8 @@ export default function Layout({ children, adminViewMode }: LayoutProps) {
             </h1>
           </div>
           <div className="flex items-center space-x-2">
-            {/* Notifications */}
-            <Link to={adminViewMode && studentId ? `/admin/students/${studentId}/notifications` : "/notifications"}>
-              <Button
-                variant="ghost"
-                size="sm"
-                title="Уведомления"
-                className={cn(
-                  (location.pathname === '/notifications' || location.pathname.endsWith('/notifications')) && "bg-accent text-accent-foreground hover:bg-accent/90"
-                )}
-              >
-                <Bell className="h-4 w-4" />
-              </Button>
-            </Link>
+            {/* Notifications Bell */}
+            {!adminViewMode && <NotificationBell />}
 
             {/* Profile */}
             <Link to={adminViewMode && studentId ? `/admin/students/${studentId}/profile` : "/profile"}>

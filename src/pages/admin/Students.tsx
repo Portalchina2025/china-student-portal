@@ -10,6 +10,7 @@ import { Mail, Phone } from "lucide-react";
 import { recordAdminStudentActivity } from "@/lib/adminActivity";
 import { logAdminActivity } from "@/lib/activityLog";
 import { getApplicationStatusInfo, getProgressByStatus } from "@/lib/applicationStatus";
+import { getVisaNotification, getEntityLink } from "@/utils/notificationTemplates";
 import {
   Dialog,
   DialogContent,
@@ -596,6 +597,9 @@ export default function AdminStudents() {
 
       // Сохранение визовой заявки если она существует
       if (visaRequest) {
+        const oldStep = visaRequest.current_step;
+        const newStep = visaFormData.current_step;
+
         const { error: visaError } = await supabase
           .from('visa_requests')
           .update({
@@ -609,6 +613,28 @@ export default function AdminStudents() {
 
         // Обновляем локальное состояние визы
         setVisaRequest({ ...visaRequest, ...visaFormData });
+
+        // Send notification if visa step changed
+        if (oldStep !== newStep) {
+          const notification = getVisaNotification(newStep);
+          const link = getEntityLink("visa");
+
+          try {
+            await supabase.functions.invoke("send-notification", {
+              body: {
+                user_id: selectedStudent.id,
+                entity_type: "visa",
+                entity_id: visaRequest.id,
+                title: notification.title,
+                message: notification.message,
+                link: link,
+              },
+            });
+          } catch (notificationError) {
+            console.error("Failed to send visa notification:", notificationError);
+            // Don't block the update if notification fails
+          }
+        }
       }
 
       // Record admin activity

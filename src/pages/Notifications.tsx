@@ -3,11 +3,11 @@ import Layout from "@/components/Layout";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Bell, Check, CheckCheck } from "lucide-react";
+import { Bell, Check, CheckCheck, FileText, Plane, Building2, Car } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/use-toast";
-import { useParams } from "react-router-dom";
+import { useParams, useNavigate } from "react-router-dom";
 import { useAdminViewMode } from "@/hooks/useAdminViewMode";
 import {
   Select,
@@ -21,8 +21,10 @@ interface Notification {
   id: string;
   title: string;
   message: string;
-  type: string;
-  is_read: boolean;
+  entity_type: "application" | "visa" | "dormitory" | "transfer";
+  entity_id: string;
+  link: string;
+  read: boolean;
   created_at: string;
 }
 
@@ -32,6 +34,7 @@ export default function Notifications() {
   const [filter, setFilter] = useState<"all" | "unread" | "read">("all");
   const { user } = useAuth();
   const { toast } = useToast();
+  const navigate = useNavigate();
   const { studentId } = useParams(); // Для админа, который просматривает уведомления студента
   const effectiveUserId = studentId || user?.id; // Используем studentId если админ, иначе текущего user
   const adminViewMode = useAdminViewMode();
@@ -66,17 +69,24 @@ export default function Notifications() {
     }
   };
 
+  const handleNotificationClick = async (notification: Notification) => {
+    // Mark as read
+    if (!notification.read) {
+      await markAsRead(notification.id);
+    }
+  };
+
   const markAsRead = async (notificationId: string) => {
     try {
       const { error } = await supabase
         .from("notifications")
-        .update({ is_read: true })
+        .update({ read: true })
         .eq("id", notificationId);
 
       if (error) throw error;
 
       setNotifications((prev) =>
-        prev.map((n) => (n.id === notificationId ? { ...n, is_read: true } : n))
+        prev.map((n) => (n.id === notificationId ? { ...n, read: true } : n))
       );
     } catch (error: any) {
       toast({
@@ -93,9 +103,9 @@ export default function Notifications() {
     try {
       const { error } = await supabase
         .from("notifications")
-        .update({ is_read: true })
+        .update({ read: true })
         .eq("user_id", effectiveUserId)
-        .eq("is_read", false);
+        .eq("read", false);
 
       if (error) throw error;
 
@@ -110,23 +120,43 @@ export default function Notifications() {
     }
   };
 
-  const getNotificationTypeBadge = (type: string) => {
-    const types = {
-      info: { variant: "secondary" as const, label: "Инфо" },
-      warning: { variant: "default" as const, label: "Внимание" },
-      success: { variant: "outline" as const, label: "Успешно" },
-      error: { variant: "destructive" as const, label: "Ошибка" },
-    };
-    return types[type as keyof typeof types] || types.info;
+  const getEntityIcon = (entity_type: string) => {
+    switch (entity_type) {
+      case "application":
+        return <FileText className="h-5 w-5 text-accent" />;
+      case "visa":
+        return <Plane className="h-5 w-5 text-accent" />;
+      case "dormitory":
+        return <Building2 className="h-5 w-5 text-accent" />;
+      case "transfer":
+        return <Car className="h-5 w-5 text-accent" />;
+      default:
+        return <Bell className="h-5 w-5 text-accent" />;
+    }
+  };
+
+  const getEntityLabel = (entity_type: string) => {
+    switch (entity_type) {
+      case "application":
+        return "Заявка";
+      case "visa":
+        return "Виза";
+      case "dormitory":
+        return "Общежитие";
+      case "transfer":
+        return "Трансфер";
+      default:
+        return "Уведомление";
+    }
   };
 
   const filteredNotifications = notifications.filter((n) => {
-    if (filter === "unread") return !n.is_read;
-    if (filter === "read") return n.is_read;
+    if (filter === "unread") return !n.read;
+    if (filter === "read") return n.read;
     return true;
   });
 
-  const unreadCount = notifications.filter((n) => !n.is_read).length;
+  const unreadCount = notifications.filter((n) => !n.read).length;
 
   return (
     <Layout adminViewMode={adminViewMode || undefined}>
@@ -178,27 +208,28 @@ export default function Notifications() {
             {filteredNotifications.map((notification) => (
               <Card
                 key={notification.id}
-                className={`transition-colors ${
-                  !notification.is_read ? "border-l-4 border-l-accent bg-accent/5" : ""
+                className={`transition-colors cursor-pointer hover:shadow-md ${
+                  !notification.read ? "border-l-4 border-l-accent bg-accent/5" : ""
                 }`}
+                onClick={() => handleNotificationClick(notification)}
               >
                 <CardContent className="p-4">
                   <div className="flex items-start justify-between gap-4">
                     <div className="flex items-start gap-3 flex-1">
                       <div
                         className={`w-10 h-10 rounded-lg flex items-center justify-center ${
-                          !notification.is_read ? "bg-accent/10" : "bg-muted"
+                          !notification.read ? "bg-accent/10" : "bg-muted"
                         }`}
                       >
-                        <Bell className="h-5 w-5 text-accent" />
+                        {getEntityIcon(notification.entity_type)}
                       </div>
                       <div className="flex-1">
                         <div className="flex items-center gap-2 mb-1">
                           <h3 className="font-semibold">{notification.title}</h3>
-                          <Badge {...getNotificationTypeBadge(notification.type)}>
-                            {getNotificationTypeBadge(notification.type).label}
+                          <Badge variant="secondary">
+                            {getEntityLabel(notification.entity_type)}
                           </Badge>
-                          {!notification.is_read && (
+                          {!notification.read && (
                             <Badge variant="destructive" className="text-xs">Новое</Badge>
                           )}
                         </div>
@@ -208,11 +239,14 @@ export default function Notifications() {
                         </p>
                       </div>
                     </div>
-                    {!notification.is_read && (
+                    {!notification.read && (
                       <Button
                         variant="ghost"
                         size="sm"
-                        onClick={() => markAsRead(notification.id)}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          markAsRead(notification.id);
+                        }}
                       >
                         <Check className="h-4 w-4" />
                       </Button>

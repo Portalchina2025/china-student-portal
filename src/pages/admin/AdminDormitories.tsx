@@ -30,6 +30,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { EDIT_DIALOG_STYLES } from "@/styles/editDialogStyles";
 import { logAdminActivity } from "@/lib/activityLog";
+import { getDormitoryNotification, getEntityLink } from "@/utils/notificationTemplates";
 
 // Helper function to format full name
 const formatFullName = (student: any) => {
@@ -79,6 +80,7 @@ export default function AdminDormitories() {
   const [students, setStudents] = useState<any[]>([]);
   const [universities, setUniversities] = useState<any[]>([]);
   const [selectedRequest, setSelectedRequest] = useState<any>(null);
+  const [originalDormitoryStatus, setOriginalDormitoryStatus] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [showCreateDialog, setShowCreateDialog] = useState(false);
   const [newRequest, setNewRequest] = useState({
@@ -153,6 +155,26 @@ export default function AdminDormitories() {
         details: { room_type: newRequest.room_type },
       });
 
+      // Send notification about new dormitory request
+      const notification = getDormitoryNotification('pending');
+      const link = getEntityLink("dormitory");
+
+      try {
+        await supabase.functions.invoke("send-notification", {
+          body: {
+            user_id: newRequest.student_id,
+            entity_type: "dormitory",
+            entity_id: data.id,
+            title: notification.title,
+            message: notification.message,
+            link: link,
+          },
+        });
+      } catch (notificationError) {
+        console.error("Failed to send notification:", notificationError);
+        // Don't block the creation if notification fails
+      }
+
       toast({ title: "Успешно", description: "Заявка создана" });
       setShowCreateDialog(false);
       setNewRequest({ student_id: "", university_id: "", room_type: "", comment: "" });
@@ -189,6 +211,28 @@ export default function AdminDormitories() {
           room_type: selectedRequest.room_type,
         },
       });
+
+      // Send notification if status changed
+      if (originalDormitoryStatus && originalDormitoryStatus !== selectedRequest.status) {
+        const notification = getDormitoryNotification(selectedRequest.status);
+        const link = getEntityLink("dormitory");
+
+        try {
+          await supabase.functions.invoke("send-notification", {
+            body: {
+              user_id: selectedRequest.student_id,
+              entity_type: "dormitory",
+              entity_id: selectedRequest.id,
+              title: notification.title,
+              message: notification.message,
+              link: link,
+            },
+          });
+        } catch (notificationError) {
+          console.error("Failed to send dormitory notification:", notificationError);
+          // Don't block the update if notification fails
+        }
+      }
 
       toast({ title: "Успешно", description: "Заявка обновлена" });
       fetchData();
@@ -458,7 +502,10 @@ export default function AdminDormitories() {
                         <DialogTrigger asChild>
                           <Card
                             className="p-0 hover:shadow-md transition-all duration-200 hover:border-primary/20 cursor-pointer"
-                            onClick={() => setSelectedRequest(req)}
+                            onClick={() => {
+                              setSelectedRequest(req);
+                              setOriginalDormitoryStatus(req.status);
+                            }}
                           >
                             <div
                               className="grid gap-4 p-4 items-center"

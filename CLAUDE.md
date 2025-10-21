@@ -193,3 +193,4 @@ See [Infrastructure Documentation](docs/infra.md) for complete container managem
 2. **Client-side env vars:** Vite requires `VITE_` prefix for variables exposed to browser
 3. **Admin route access:** Admins cannot access student routes and vice versa (enforced by AuthGuard)
 4. **Edge Functions deployment:** Functions need secrets configured in Supabase dashboard or via CLI
+- пользуйся psql а не supabase cli

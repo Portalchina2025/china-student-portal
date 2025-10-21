@@ -30,6 +30,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { EDIT_DIALOG_STYLES } from "@/styles/editDialogStyles";
 import { logAdminActivity } from "@/lib/activityLog";
+import { getTransferNotification, getEntityLink } from "@/utils/notificationTemplates";
 
 // Helper function to format full name
 const formatFullName = (student: any) => {
@@ -78,6 +79,7 @@ export default function AdminTransfers() {
   const [students, setStudents] = useState<any[]>([]);
   const [universities, setUniversities] = useState<any[]>([]);
   const [selectedRequest, setSelectedRequest] = useState<any>(null);
+  const [originalTransferStatus, setOriginalTransferStatus] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [showCreateDialog, setShowCreateDialog] = useState(false);
   const [newRequest, setNewRequest] = useState({
@@ -163,6 +165,26 @@ export default function AdminTransfers() {
         },
       });
 
+      // Send notification about new transfer request
+      const notification = getTransferNotification('pending');
+      const link = getEntityLink("transfer");
+
+      try {
+        await supabase.functions.invoke("send-notification", {
+          body: {
+            user_id: newRequest.student_id,
+            entity_type: "transfer",
+            entity_id: data.id,
+            title: notification.title,
+            message: notification.message,
+            link: link,
+          },
+        });
+      } catch (notificationError) {
+        console.error("Failed to send transfer notification:", notificationError);
+        // Don't block the creation if notification fails
+      }
+
       toast({ title: "Успешно", description: "Заявка создана" });
       setShowCreateDialog(false);
       setNewRequest({
@@ -209,6 +231,28 @@ export default function AdminTransfers() {
           status: selectedRequest.status,
         },
       });
+
+      // Send notification if status changed
+      if (originalTransferStatus && originalTransferStatus !== selectedRequest.status) {
+        const notification = getTransferNotification(selectedRequest.status);
+        const link = getEntityLink("transfer");
+
+        try {
+          await supabase.functions.invoke("send-notification", {
+            body: {
+              user_id: selectedRequest.student_id,
+              entity_type: "transfer",
+              entity_id: selectedRequest.id,
+              title: notification.title,
+              message: notification.message,
+              link: link,
+            },
+          });
+        } catch (notificationError) {
+          console.error("Failed to send transfer notification:", notificationError);
+          // Don't block the update if notification fails
+        }
+      }
 
       toast({ title: "Успешно", description: "Заявка обновлена" });
       fetchData();
@@ -476,7 +520,10 @@ export default function AdminTransfers() {
                         <DialogTrigger asChild>
                           <Card
                             className="p-0 hover:shadow-md transition-all duration-200 hover:border-primary/20 cursor-pointer"
-                            onClick={() => setSelectedRequest(req)}
+                            onClick={() => {
+                              setSelectedRequest(req);
+                              setOriginalTransferStatus(req.status);
+                            }}
                           >
                             <div
                               className="grid gap-4 p-4 items-center"

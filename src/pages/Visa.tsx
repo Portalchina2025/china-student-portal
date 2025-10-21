@@ -18,6 +18,7 @@ import {
   Download,
   FileText
 } from "lucide-react";
+import { getVisaNotification, getEntityLink } from "@/utils/notificationTemplates";
 
 interface VisaSettings {
   cost: number;
@@ -159,17 +160,38 @@ export default function Visa() {
     }
 
     setLoading(true);
-    const { error } = await supabase.from('visa_requests').insert({
+    const { data, error } = await supabase.from('visa_requests').insert({
       student_id: effectiveUserId,
       city,
       preferred_date: departureDate,
-      visa_type: 'X1'
-    });
+      visa_type: 'X1',
+      current_step: 1
+    }).select('id').single();
 
     setLoading(false);
     if (error) {
       toast({ title: "Ошибка", description: error.message, variant: "destructive" });
     } else {
+      // Send notification about new visa request
+      const notification = getVisaNotification(1);
+      const link = getEntityLink("visa");
+
+      try {
+        await supabase.functions.invoke("send-notification", {
+          body: {
+            user_id: effectiveUserId,
+            entity_type: "visa",
+            entity_id: data.id,
+            title: notification.title,
+            message: notification.message,
+            link: link,
+          },
+        });
+      } catch (notificationError) {
+        console.error("Failed to send visa notification:", notificationError);
+        // Don't block the creation if notification fails
+      }
+
       toast({ title: "Успешно", description: "Заявка на визу отправлена" });
       setHasVisaRequest(true);
       setCity("");

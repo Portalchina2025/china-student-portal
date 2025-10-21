@@ -25,6 +25,7 @@ import { useToast } from "@/hooks/use-toast";
 import { useParams } from "react-router-dom";
 import { useAdminViewMode } from "@/hooks/useAdminViewMode";
 import { Building2, Plus } from "lucide-react";
+import { getDormitoryNotification, getEntityLink } from "@/utils/notificationTemplates";
 
 // Status info for dormitory requests
 const getDormitoryStatusInfo = (status: string) => {
@@ -131,16 +132,36 @@ export default function Dormitory() {
     }
 
     setLoading(true);
-    const { error } = await supabase.from('dormitory_requests').insert({
+    const { data, error } = await supabase.from('dormitory_requests').insert({
       student_id: effectiveUserId,
       university_id: selectedUniversity,
       comment
-    });
+    }).select().single();
 
     setLoading(false);
     if (error) {
       toast({ title: "Ошибка", description: error.message, variant: "destructive" });
     } else {
+      // Send notification about new dormitory request
+      const notification = getDormitoryNotification('pending');
+      const link = getEntityLink("dormitory");
+
+      try {
+        await supabase.functions.invoke("send-notification", {
+          body: {
+            user_id: effectiveUserId,
+            entity_type: "dormitory",
+            entity_id: data.id,
+            title: notification.title,
+            message: notification.message,
+            link: link,
+          },
+        });
+      } catch (notificationError) {
+        console.error("Failed to send notification:", notificationError);
+        // Don't block the creation if notification fails
+      }
+
       toast({ title: "Успешно", description: "Заявка на общежитие отправлена" });
       setSelectedUniversity("");
       setComment("");

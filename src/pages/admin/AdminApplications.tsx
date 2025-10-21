@@ -33,6 +33,7 @@ import { getApplicationStatusInfo, getProgressByStatus } from "@/lib/application
 import { EDIT_DIALOG_STYLES } from "@/styles/editDialogStyles";
 import { useDocuments } from "@/hooks/useDocuments";
 import { logAdminActivity } from "@/lib/activityLog";
+import { getApplicationNotification, getEntityLink } from "@/utils/notificationTemplates";
 
 // Helper function to format full name
 const formatFullName = (student: any) => {
@@ -52,6 +53,7 @@ export default function AdminApplications() {
   const [students, setStudents] = useState<any[]>([]);
   const [universities, setUniversities] = useState<any[]>([]);
   const [selectedApplication, setSelectedApplication] = useState<any>(null);
+  const [originalApplicationStatus, setOriginalApplicationStatus] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [showCreateDialog, setShowCreateDialog] = useState(false);
   const [newApplication, setNewApplication] = useState({
@@ -173,6 +175,26 @@ export default function AdminApplications() {
         details: { program: newApplication.program },
       });
 
+      // Send notification about new application
+      const notification = getApplicationNotification('pending', universityName);
+      const link = getEntityLink("application");
+
+      try {
+        await supabase.functions.invoke("send-notification", {
+          body: {
+            user_id: newApplication.student_id,
+            entity_type: "application",
+            entity_id: data.id,
+            title: notification.title,
+            message: notification.message,
+            link: link,
+          },
+        });
+      } catch (notificationError) {
+        console.error("Failed to send notification:", notificationError);
+        // Don't block the creation if notification fails
+      }
+
       toast({ title: "Успешно", description: "Заявка создана" });
       setShowCreateDialog(false);
       setNewApplication({ student_id: "", university_id: "", program: "" });
@@ -228,6 +250,28 @@ export default function AdminApplications() {
         },
       });
 
+      // Send notification if status changed
+      if (originalApplicationStatus && originalApplicationStatus !== selectedApplication.status) {
+        const notification = getApplicationNotification(selectedApplication.status, universityName);
+        const link = getEntityLink("application");
+
+        try {
+          await supabase.functions.invoke("send-notification", {
+            body: {
+              user_id: selectedApplication.student_id,
+              entity_type: "application",
+              entity_id: selectedApplication.id,
+              title: notification.title,
+              message: notification.message,
+              link: link,
+            },
+          });
+        } catch (notificationError) {
+          console.error("Failed to send notification:", notificationError);
+          // Don't block the update if notification fails
+        }
+      }
+
       toast({ title: "Успешно", description: "Заявка обновлена" });
       fetchData();
     }
@@ -239,26 +283,72 @@ export default function AdminApplications() {
     const studentName = app ? formatFullName(app.profile) : 'Неизвестный студент';
     const universityName = app?.university?.name_en || 'Неизвестный университет';
 
-    const { error } = await supabase
-      .from('applications')
-      .delete()
-      .eq('id', applicationId);
+    try {
+      // 1. Get all documents linked to this application
+      const { data: linkedDocs, error: fetchError } = await supabase
+        .from('application_documents')
+        .select('document_id, documents(id, s3_key, s3_bucket)')
+        .eq('application_id', applicationId);
 
-    if (error) {
-      toast({ title: "Ошибка", description: error.message, variant: "destructive" });
-    } else {
-      // Log delete activity
-      await logAdminActivity({
-        actionType: 'delete',
-        entityType: 'application',
-        entityId: applicationId,
-        entityName: `${studentName} → ${universityName}`,
-        details: app ? { program: app.program, status: app.status } : undefined,
+      if (fetchError) {
+        console.error('Failed to fetch linked documents:', fetchError);
+      }
+
+      // 2. Delete files from Storage
+      if (linkedDocs && linkedDocs.length > 0) {
+        for (const link of linkedDocs) {
+          const doc = link.documents as any;
+          if (doc?.s3_key && doc?.s3_bucket) {
+            const { error: storageError } = await supabase.storage
+              .from(doc.s3_bucket)
+              .remove([doc.s3_key]);
+
+            if (storageError) {
+              console.error('Failed to delete file from storage:', storageError);
+            }
+          }
+        }
+
+        // 3. Delete document records (CASCADE will delete application_documents links)
+        const documentIds = linkedDocs.map(link => link.document_id);
+        const { error: docsDeleteError } = await supabase
+          .from('documents')
+          .delete()
+          .in('id', documentIds);
+
+        if (docsDeleteError) {
+          console.error('Failed to delete documents:', docsDeleteError);
+        }
+      }
+
+      // 4. Delete the application itself (CASCADE will clean up application_documents)
+      const { error } = await supabase
+        .from('applications')
+        .delete()
+        .eq('id', applicationId);
+
+      if (error) {
+        toast({ title: "Ошибка", description: error.message, variant: "destructive" });
+      } else {
+        // Log delete activity
+        await logAdminActivity({
+          actionType: 'delete',
+          entityType: 'application',
+          entityId: applicationId,
+          entityName: `${studentName} → ${universityName}`,
+          details: app ? { program: app.program, status: app.status } : undefined,
+        });
+
+        toast({ title: "Успешно", description: "Заявка и связанные файлы удалены" });
+        setSelectedApplication(null);
+        fetchData();
+      }
+    } catch (error: any) {
+      toast({
+        title: "Ошибка",
+        description: error.message || "Не удалось удалить заявку",
+        variant: "destructive"
       });
-
-      toast({ title: "Успешно", description: "Заявка удалена" });
-      setSelectedApplication(null);
-      fetchData();
     }
   };
 
@@ -587,7 +677,10 @@ export default function AdminApplications() {
                         <DialogTrigger asChild>
                           <Card
                             className="p-0 hover:shadow-md transition-all duration-200 hover:border-primary/20 cursor-pointer"
-                            onClick={() => setSelectedApplication(app)}
+                            onClick={() => {
+                              setSelectedApplication(app);
+                              setOriginalApplicationStatus(app.status);
+                            }}
                           >
                             <div
                               className="grid gap-4 p-4 items-center"

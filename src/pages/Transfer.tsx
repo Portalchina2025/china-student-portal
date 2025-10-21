@@ -24,6 +24,7 @@ import { useToast } from "@/hooks/use-toast";
 import { useParams } from "react-router-dom";
 import { useAdminViewMode } from "@/hooks/useAdminViewMode";
 import { Car, Plus, MapPin } from "lucide-react";
+import { getTransferNotification, getEntityLink } from "@/utils/notificationTemplates";
 
 // Status info for transfer requests
 const getTransferStatusInfo = (status: string) => {
@@ -103,19 +104,39 @@ export default function Transfer() {
     }
 
     setLoading(true);
-    const { error } = await supabase.from('transfer_requests').insert({
+    const { data, error } = await supabase.from('transfer_requests').insert({
       student_id: effectiveUserId,
       university_city: universityCity,
       from_location: fromLocation,
       to_location: toLocation,
       preferred_date: preferredDate || null,
       comment
-    });
+    }).select().single();
 
     setLoading(false);
     if (error) {
       toast({ title: "Ошибка", description: error.message, variant: "destructive" });
     } else {
+      // Send notification about new transfer request
+      const notification = getTransferNotification('pending');
+      const link = getEntityLink("transfer");
+
+      try {
+        await supabase.functions.invoke("send-notification", {
+          body: {
+            user_id: effectiveUserId,
+            entity_type: "transfer",
+            entity_id: data.id,
+            title: notification.title,
+            message: notification.message,
+            link: link,
+          },
+        });
+      } catch (notificationError) {
+        console.error("Failed to send notification:", notificationError);
+        // Don't block the creation if notification fails
+      }
+
       toast({ title: "Успешно", description: "Заявка на трансфер отправлена" });
       setUniversityCity("");
       setFromLocation("");
