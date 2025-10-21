@@ -104,36 +104,24 @@ export function DataTable<T>({
           {/* Заголовки колонок */}
           {sortedData.length > 0 && (
             <div
-              className="grid gap-4 px-6 py-2 text-xs font-bold text-foreground uppercase tracking-wider border-b bg-background"
+              className="grid gap-4 px-4 py-3 text-sm font-bold text-foreground tracking-wider border-b bg-background items-center"
               style={{ gridTemplateColumns, flexShrink: 0 }}
             >
-              {columns.map((column) => (
-                <div key={column.key} className={sortBy === column.key ? "text-accent" : ""}>
-                  {column.sortable ? (
-                    <button
-                      onClick={() => handleSortClick(column.key)}
-                      className={`flex items-center gap-1 hover:text-foreground transition-colors cursor-pointer text-left ${
-                        sortBy === column.key ? "text-accent" : ""
-                      }`}
-                    >
-                      {column.label}
-                      <div className="w-3 h-3">
-                        {sortBy === column.key ? (
-                          sortOrder === "asc" ? (
-                            <ChevronUp className="h-3 w-3" />
-                          ) : (
-                            <ChevronDown className="h-3 w-3" />
-                          )
-                        ) : (
-                          <ChevronUp className="h-3 w-3 opacity-30" />
-                        )}
-                      </div>
-                    </button>
-                  ) : (
-                    <div className="text-left">{column.label}</div>
-                  )}
-                </div>
-              ))}
+              {columns.map((column) =>
+                column.sortable ? (
+                  <button
+                    key={column.key}
+                    onClick={() => handleSortClick(column.key)}
+                    className={`min-w-0 hover:text-foreground transition-colors cursor-pointer text-left border-0 bg-transparent p-0 m-0 font-bold ${
+                      sortBy === column.key ? "text-accent" : ""
+                    }`}
+                  >
+                    {column.label}
+                  </button>
+                ) : (
+                  <div key={column.key} className="min-w-0">{column.label}</div>
+                )
+              )}
             </div>
           )}
 
@@ -157,13 +145,13 @@ export function DataTable<T>({
                     onClick={() => onRowClick?.(item)}
                   >
                     <div
-                      className="grid gap-4 p-4 items-center"
+                      className="grid gap-4 p-4 items-center min-h-[60px]"
                       style={{ gridTemplateColumns }}
                     >
                       {columns.map((column) => (
                         <div
                           key={column.key}
-                          className={`min-w-0 ${sortBy === column.key ? "text-accent font-bold" : ""}`}
+                          className={`min-w-0 text-sm truncate ${sortBy === column.key ? "text-accent font-bold" : ""}`}
                         >
                           {column.render(item)}
                         </div>

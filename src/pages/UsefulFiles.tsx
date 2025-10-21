@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import Layout from "@/components/Layout";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -12,24 +13,12 @@ import {
   Filter,
   Clock
 } from "lucide-react";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { useUsefulFiles } from "@/hooks/useUsefulFiles";
 import { useAdminViewMode } from "@/hooks/useAdminViewMode";
+import { supabase } from "@/integrations/supabase/client";
+import type { Tables } from "@/integrations/supabase/types";
 
-const CATEGORIES = [
-  { id: 'all', name: 'Все файлы' },
-  { id: 'guides', name: 'Руководства' },
-  { id: 'forms', name: 'Бланки и формы' },
-  { id: 'presentations', name: 'Презентации' },
-  { id: 'videos', name: 'Видеоматериалы' },
-  { id: 'other', name: 'Прочее' }
-];
+type FileCategory = Tables<"file_categories">;
 
 const getFileIcon = () => <FileText className="h-8 w-8 text-accent" />;
 
@@ -55,10 +44,30 @@ export default function UsefulFiles() {
 
   const { files, loading, downloadFile } = useUsefulFiles();
 
+  // Fetch categories from database
+  const { data: categories = [] } = useQuery({
+    queryKey: ["file-categories"],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("file_categories")
+        .select("*")
+        .order("display_order", { ascending: true });
+
+      if (error) throw error;
+      return data as FileCategory[];
+    },
+  });
+
+  // Prepare categories with "all" option
+  const categoriesWithAll = [
+    { id: 'all', value: 'all', label: 'Все файлы', display_order: 0 },
+    ...categories.map((cat) => ({ id: cat.id, value: cat.id, label: cat.label, display_order: cat.display_order })),
+  ];
+
   // Filter and sort files
   const filteredFiles = files
     .filter((file) => {
-      const matchesSearch = 
+      const matchesSearch =
         file.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
         file.description?.toLowerCase().includes(searchQuery.toLowerCase());
       const matchesCategory = categoryFilter === "all" || file.category === categoryFilter;
@@ -76,9 +85,6 @@ export default function UsefulFiles() {
 
   const importantFiles = filteredFiles.filter(f => f.is_important);
   const regularFiles = filteredFiles.filter(f => !f.is_important);
-
-  const totalSize = files.reduce((acc, file) => acc + (file.file_size || 0), 0);
-  const totalDownloads = files.reduce((acc, file) => acc + (file.downloads || 0), 0);
 
   return (
     <Layout adminViewMode={adminViewMode || undefined}>
@@ -120,65 +126,26 @@ export default function UsefulFiles() {
                 </CardTitle>
               </CardHeader>
               <CardContent className="space-y-2">
-                {CATEGORIES.map((category) => {
-                  const count = files.filter(f => 
-                    category.id === 'all' || f.category === category.id
+                {categoriesWithAll.map((category) => {
+                  const count = files.filter(f =>
+                    category.value === 'all' || f.category === category.value
                   ).length;
-                  
+
                   return (
-                    <div 
+                    <div
                       key={category.id}
                       className={`flex items-center justify-between p-2 rounded-lg hover:bg-secondary/50 cursor-pointer transition-colors ${
-                        categoryFilter === category.id ? 'bg-secondary' : ''
+                        categoryFilter === category.value ? 'bg-secondary' : ''
                       }`}
-                      onClick={() => setCategoryFilter(category.id)}
+                      onClick={() => setCategoryFilter(category.value)}
                     >
-                      <span className="text-sm">{category.name}</span>
+                      <span className="text-sm">{category.label}</span>
                       <Badge variant="outline" className="text-xs">
                         {count}
                       </Badge>
                     </div>
                   );
                 })}
-              </CardContent>
-            </Card>
-
-            {/* Sort */}
-            <Card>
-              <CardHeader className="pb-3">
-                <CardTitle className="text-base">Сортировка</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <Select value={sortBy} onValueChange={(v) => setSortBy(v as any)}>
-                  <SelectTrigger>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="date">По дате</SelectItem>
-                    <SelectItem value="downloads">По популярности</SelectItem>
-                    <SelectItem value="name">По названию</SelectItem>
-                  </SelectContent>
-                </Select>
-              </CardContent>
-            </Card>
-
-            {/* Stats */}
-            <Card>
-              <CardContent className="p-4">
-                <div className="space-y-3">
-                  <div className="flex items-center justify-between">
-                    <span className="text-sm text-muted-foreground">Всего файлов</span>
-                    <span className="font-semibold">{files.length}</span>
-                  </div>
-                  <div className="flex items-center justify-between">
-                    <span className="text-sm text-muted-foreground">Общий размер</span>
-                    <span className="font-semibold">{formatFileSize(totalSize)}</span>
-                  </div>
-                  <div className="flex items-center justify-between">
-                    <span className="text-sm text-muted-foreground">Скачано</span>
-                    <span className="font-semibold">{totalDownloads}</span>
-                  </div>
-                </div>
               </CardContent>
             </Card>
           </div>

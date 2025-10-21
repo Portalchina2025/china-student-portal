@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { useQuery } from "@tanstack/react-query";
 import {
   Dialog,
   DialogContent,
@@ -28,6 +29,7 @@ import type { StorageBucket } from "@/shared/types";
 import { logAdminActivity } from "@/lib/activityLog";
 
 type UsefulFile = Tables<"useful_files">;
+type FileCategory = Tables<"file_categories">;
 
 interface FileEditDialogProps {
   file: UsefulFile;
@@ -35,14 +37,6 @@ interface FileEditDialogProps {
   onClose: () => void;
   onSuccess: () => void;
 }
-
-const CATEGORIES = [
-  { value: "guides", label: "Руководства" },
-  { value: "forms", label: "Бланки и формы" },
-  { value: "presentations", label: "Презентации" },
-  { value: "videos", label: "Видеоматериалы" },
-  { value: "other", label: "Прочее" },
-];
 
 export default function FileEditDialog({
   file,
@@ -53,24 +47,39 @@ export default function FileEditDialog({
   const [formData, setFormData] = useState({
     name: file.name,
     description: file.description || "",
-    category: file.category || "guides",
+    category: file.category || "", // Now stores UUID
     isImportant: file.is_important,
     isActive: file.is_active,
   });
   const [isSaving, setIsSaving] = useState(false);
+  const [newCategoryName, setNewCategoryName] = useState("");
   const { toast } = useToast();
   const { deleteFile: deleteFromStorage, isDeleting } = useFileDelete();
+
+  // Fetch categories from database
+  const { data: categories = [], refetch: refetchCategories } = useQuery({
+    queryKey: ["file-categories"],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("file_categories")
+        .select("*")
+        .order("display_order", { ascending: true });
+
+      if (error) throw error;
+      return data as FileCategory[];
+    },
+  });
 
   // Update form when file changes
   useEffect(() => {
     setFormData({
       name: file.name,
       description: file.description || "",
-      category: file.category || "guides",
+      category: file.category || (categories.length > 0 ? categories[0].id : ""),
       isImportant: file.is_important,
       isActive: file.is_active,
     });
-  }, [file]);
+  }, [file, categories]);
 
   const handleSave = async () => {
     if (!formData.name.trim()) {
@@ -176,6 +185,60 @@ export default function FileEditDialog({
     }
   };
 
+  // Helper to generate value from label (transliteration)
+  const generateValue = (label: string): string => {
+    const translitMap: { [key: string]: string } = {
+      'а': 'a', 'б': 'b', 'в': 'v', 'г': 'g', 'д': 'd', 'е': 'e', 'ё': 'yo', 'ж': 'zh',
+      'з': 'z', 'и': 'i', 'й': 'y', 'к': 'k', 'л': 'l', 'м': 'm', 'н': 'n', 'о': 'o',
+      'п': 'p', 'р': 'r', 'с': 's', 'т': 't', 'у': 'u', 'ф': 'f', 'х': 'h', 'ц': 'ts',
+      'ч': 'ch', 'ш': 'sh', 'щ': 'sch', 'ъ': '', 'ы': 'y', 'ь': '', 'э': 'e', 'ю': 'yu', 'я': 'ya'
+    };
+
+    return label
+      .toLowerCase()
+      .split('')
+      .map(char => translitMap[char] || char)
+      .join('')
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '');
+  };
+
+  const handleCreateCategory = async (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key !== 'Enter') return;
+
+    if (!newCategoryName.trim()) {
+      toast({ title: "Ошибка", description: "Введите название категории", variant: "destructive" });
+      return;
+    }
+
+    try {
+      const value = generateValue(newCategoryName);
+      const maxOrder = categories.length > 0 ? Math.max(...categories.map(c => c.display_order)) : 0;
+
+      const { data, error } = await supabase.from("file_categories").insert({
+        value,
+        label: newCategoryName,
+        display_order: maxOrder + 1,
+      }).select().single();
+
+      if (error) throw error;
+
+      toast({ title: "Успешно", description: "Категория создана" });
+
+      // Refresh categories
+      await refetchCategories();
+
+      // Set the new category as selected
+      setFormData({ ...formData, category: data.id });
+
+      // Reset form
+      setNewCategoryName("");
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "Неизвестная ошибка";
+      toast({ title: "Ошибка", description: message, variant: "destructive" });
+    }
+  };
+
   return (
     <Dialog open={open} onOpenChange={onClose}>
       <DialogContent className={EDIT_DIALOG_STYLES.dialogContent}>
@@ -244,8 +307,25 @@ export default function FileEditDialog({
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    {CATEGORIES.map((cat) => (
-                      <SelectItem key={cat.value} value={cat.value}>
+                    {/* Input field for creating new category */}
+                    <div className="p-2 border-b" onKeyDown={(e) => e.stopPropagation()}>
+                      <Input
+                        placeholder="Создать категорию"
+                        value={newCategoryName}
+                        onChange={(e) => setNewCategoryName(e.target.value)}
+                        onKeyDown={(e) => {
+                          e.stopPropagation();
+                          handleCreateCategory(e as any);
+                        }}
+                        onClick={(e) => e.stopPropagation()}
+                        onFocus={(e) => e.stopPropagation()}
+                        className="h-8 text-sm"
+                      />
+                    </div>
+
+                    {/* Existing categories */}
+                    {categories.map((cat) => (
+                      <SelectItem key={cat.id} value={cat.id}>
                         {cat.label}
                       </SelectItem>
                     ))}

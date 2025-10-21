@@ -20,7 +20,9 @@ import {
   Menu,
   X,
   Shield,
-  History
+  History,
+  Building2,
+  Car
 } from "lucide-react";
 
 interface AdminLayoutProps {
@@ -39,6 +41,8 @@ export default function AdminLayout({ children, currentPage = '' }: AdminLayoutP
   const navigation = [
     { name: "Панель управления", href: "/admin", icon: LayoutDashboard, key: "dashboard" },
     { name: "Заявки", href: "/admin/applications", icon: FileText, key: "applications" },
+    { name: "Общежитие", href: "/admin/dormitories", icon: Building2, key: "dormitories" },
+    { name: "Трансфер", href: "/admin/transfers", icon: Car, key: "transfers" },
     { name: "Студенты", href: "/admin/students", icon: Users, key: "students" },
     { name: "Университеты", href: "/admin/universities", icon: Settings, key: "universities" },
     { name: "Администраторы", href: "/admin/admins", icon: Shield, key: "admins" },

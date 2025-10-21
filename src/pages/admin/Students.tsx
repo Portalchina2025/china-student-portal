@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
-import { Plus, Eye, Check, Upload, Download, Trash2, User, Mail as MailIcon, Phone as PhoneIcon, MapPin as MapPinIcon, Calendar, FileText, Plane, Settings as SettingsIcon } from "lucide-react";
+import { Plus, Eye, Check, Upload, Download, Trash2, User, Mail as MailIcon, Phone as PhoneIcon, MapPin as MapPinIcon, Calendar, FileText, Plane, Settings as SettingsIcon, GraduationCap, University as UniversityIcon, MessageSquare, Banknote } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import AdminLayout from "@/components/AdminLayout";
 import { supabase } from "@/integrations/supabase/client";
@@ -9,6 +9,7 @@ import { DataTable, Column } from "@/components/DataTable";
 import { Mail, Phone } from "lucide-react";
 import { recordAdminStudentActivity } from "@/lib/adminActivity";
 import { logAdminActivity } from "@/lib/activityLog";
+import { getApplicationStatusInfo, getProgressByStatus } from "@/lib/applicationStatus";
 import {
   Dialog,
   DialogContent,
@@ -18,6 +19,7 @@ import {
 } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import { useDocuments } from "@/hooks/useDocuments";
 import { DocumentUploadDialog } from "@/components/DocumentUploadDialog";
 import { Badge } from "@/components/ui/badge";
@@ -29,6 +31,11 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 
 const requiredDocuments = [
   { type: 'passport', label: "Загран. паспорт", multiple: false },
@@ -58,6 +65,21 @@ interface VisaRequest {
   preferred_date: string;
   current_step: number;
   created_at: string;
+}
+
+interface Application {
+  id: string;
+  student_id: string;
+  university_id: string;
+  program: string;
+  status: string;
+  progress: number;
+  university_expenses?: string | null;
+  manager_comment?: string | null;
+  created_at: string;
+  university?: {
+    name_en: string;
+  } | null;
 }
 
 interface Student {
@@ -94,6 +116,10 @@ export default function AdminStudents() {
   const [visaRequest, setVisaRequest] = useState<VisaRequest | null>(null);
   const [visaFormData, setVisaFormData] = useState<{ city: string; preferred_date: string; current_step: number }>({ city: '', preferred_date: '', current_step: 1 });
   const [studentVisas, setStudentVisas] = useState<Map<string, VisaRequest>>(new Map());
+  const [studentApplications, setStudentApplications] = useState<Application[]>([]);
+  const [selectedApplication, setSelectedApplication] = useState<Application | null>(null);
+  const [isApplicationDialogOpen, setIsApplicationDialogOpen] = useState(false);
+  const [allStudentApplications, setAllStudentApplications] = useState<Map<string, Application[]>>(new Map());
 
   // Create student form
   const [newStudent, setNewStudent] = useState({
@@ -122,8 +148,33 @@ export default function AdminStudents() {
     if (selectedStudent?.id) {
       fetchDocuments();
       fetchVisaRequest();
+      fetchApplications();
     }
   }, [selectedStudent?.id]);
+
+  // Загрузка заявок студента
+  const fetchApplications = async () => {
+    if (!selectedStudent?.id) return;
+
+    try {
+      const { data, error } = await supabase
+        .from('applications')
+        .select(`
+          *,
+          university:universities(name_en)
+        `)
+        .eq('student_id', selectedStudent.id)
+        .order('created_at', { ascending: false });
+
+      if (!error && data) {
+        setStudentApplications(data);
+      } else {
+        setStudentApplications([]);
+      }
+    } catch (error) {
+      setStudentApplications([]);
+    }
+  };
 
   // Загрузка визовой заявки студента
   const fetchVisaRequest = async () => {
@@ -222,6 +273,23 @@ export default function AdminStudents() {
       });
       setStudentVisas(visaMap);
 
+      // Загружаем все заявки всех студентов
+      const { data: applicationsData, error: applicationsError } = await supabase
+        .from("applications")
+        .select("student_id, id, status, progress, created_at");
+
+      if (applicationsError) throw applicationsError;
+
+      // Группируем заявки по student_id
+      const applicationsMap = new Map<string, Application[]>();
+      (applicationsData || []).forEach((app) => {
+        if (!applicationsMap.has(app.student_id)) {
+          applicationsMap.set(app.student_id, []);
+        }
+        applicationsMap.get(app.student_id)!.push(app);
+      });
+      setAllStudentApplications(applicationsMap);
+
       // Группируем документы по user_id
       const documentsByUser = (documentsData || []).reduce((acc, doc) => {
         if (!acc[doc.user_id]) {
@@ -306,7 +374,7 @@ export default function AdminStudents() {
     {
       key: "last_name",
       label: "Фамилия",
-      width: "1.2fr",
+      width: "0.9fr",
       sortable: true,
       sortFn: (a, b) => (a.last_name || "").localeCompare(b.last_name || ""),
       render: (student) => (
@@ -318,72 +386,53 @@ export default function AdminStudents() {
     {
       key: "first_name",
       label: "Имя",
-      width: "1fr",
+      width: "0.8fr",
       sortable: true,
       sortFn: (a, b) => (a.first_name || "").localeCompare(b.first_name || ""),
-      render: (student) => (
-        <div className="text-sm truncate">
-          {student.first_name || "—"}
-        </div>
-      ),
+      render: (student) => student.first_name || "—",
     },
     {
       key: "middle_name",
       label: "Отчество",
-      width: "1.2fr",
+      width: "0.9fr",
       sortable: true,
       sortFn: (a, b) => (a.middle_name || "").localeCompare(b.middle_name || ""),
       render: (student) => (
-        <div className="text-sm truncate opacity-70">
-          {student.middle_name || "—"}
-        </div>
+        <span className="opacity-70">{student.middle_name || "—"}</span>
       ),
     },
     {
       key: "email",
       label: "Почта",
-      width: "1.8fr",
+      width: "1.2fr",
       sortable: true,
       sortFn: (a, b) => a.email.localeCompare(b.email),
-      render: (student) => (
-        <div className="flex items-center text-xs">
-          <Mail className="h-3 w-3 mr-1 flex-shrink-0 opacity-50" />
-          <span className="truncate">{student.email}</span>
-        </div>
-      ),
+      render: (student) => student.email,
     },
     {
       key: "phone",
       label: "Телефон",
-      width: "1fr",
+      width: "0.9fr",
       sortable: true,
       sortFn: (a, b) => (a.phone || "").localeCompare(b.phone || ""),
-      render: (student) => (
-        <div className="text-sm truncate">
-          {student.phone || "—"}
-        </div>
-      ),
+      render: (student) => student.phone || "—",
     },
     {
       key: "city",
       label: "Город",
-      width: "1fr",
+      width: "0.7fr",
       sortable: true,
       sortFn: (a, b) => (a.city || "").localeCompare(b.city || ""),
-      render: (student) => (
-        <div className="text-sm truncate">
-          {student.city || "—"}
-        </div>
-      ),
+      render: (student) => student.city || "—",
     },
     {
       key: "progress",
-      label: "Прогресс оформления",
-      width: "1.3fr",
+      label: "Оформление",
+      width: "1.2fr",
       sortable: true,
       sortFn: (a, b) => a.progress - b.progress,
       render: (student) => (
-        <div className="flex items-center space-x-2">
+        <div className="flex items-center gap-2">
           <div className="w-full bg-secondary rounded-full h-2 max-w-[100px]">
             <div
               className="bg-accent h-2 rounded-full transition-all duration-300"
@@ -397,9 +446,65 @@ export default function AdminStudents() {
       ),
     },
     {
+      key: "applications",
+      label: "Заявки",
+      width: "1fr",
+      sortable: false,
+      render: (student) => {
+        const applications = allStudentApplications.get(student.id) || [];
+        if (applications.length === 0) return <div></div>;
+
+        // Считаем по категориям
+        const successful = applications.filter(app => app.status === 'invitation_received').length;
+        const inProgress = applications.filter(app => app.status !== 'rejected' && app.status !== 'invitation_received').length;
+        const rejected = applications.filter(app => app.status === 'rejected').length;
+
+        const parts = [];
+        if (successful > 0) {
+          parts.push(
+            <Tooltip key="success">
+              <TooltipTrigger asChild>
+                <span className="text-green-600 font-semibold">✓{successful}</span>
+              </TooltipTrigger>
+              <TooltipContent>Приглашение получено</TooltipContent>
+            </Tooltip>
+          );
+        }
+        if (inProgress > 0) {
+          parts.push(
+            <Tooltip key="progress">
+              <TooltipTrigger asChild>
+                <span className="text-muted-foreground">~{inProgress}</span>
+              </TooltipTrigger>
+              <TooltipContent>В работе</TooltipContent>
+            </Tooltip>
+          );
+        }
+        if (rejected > 0) {
+          parts.push(
+            <Tooltip key="rejected">
+              <TooltipTrigger asChild>
+                <span className="text-red-600">✗{rejected}</span>
+              </TooltipTrigger>
+              <TooltipContent>Отклонено</TooltipContent>
+            </Tooltip>
+          );
+        }
+
+        return (
+          <div className="text-sm">
+            <div className="font-medium">Всего: {applications.length}</div>
+            <div className="flex items-center gap-1.5 mt-0.5">
+              {parts}
+            </div>
+          </div>
+        );
+      },
+    },
+    {
       key: "visa",
       label: "Заявка на визу",
-      width: "1.5fr",
+      width: "1.6fr",
       sortable: true,
       sortFn: (a, b) => {
         const visaA = studentVisas.get(a.id);
@@ -863,7 +968,7 @@ export default function AdminStudents() {
                 <Card className="border-l-4 border-l-accent">
                   <CardContent className="p-4">
                     <div className="flex items-center justify-between mb-2">
-                      <span className="text-sm font-medium">Прогресс оформления</span>
+                      <span className="text-sm font-medium">Оформление</span>
                       <span className="text-sm text-muted-foreground">
                         {calculateProgress()}%
                       </span>
@@ -1163,6 +1268,58 @@ export default function AdminStudents() {
                     </CardContent>
                   </Card>
                 )}
+
+                {/* Applications Card */}
+                {studentApplications.length > 0 && (
+                  <Card className="shadow-sm">
+                    <CardHeader className="pb-3">
+                      <CardTitle className="flex items-center space-x-2">
+                        <GraduationCap className="h-5 w-5 text-accent" />
+                        <span>Заявки в университеты</span>
+                      </CardTitle>
+                    </CardHeader>
+                    <CardContent>
+                      <div className="space-y-2">
+                        {studentApplications.map((app) => {
+                          const statusInfo = getApplicationStatusInfo(app.status);
+                          const progress = getProgressByStatus(app.status);
+                          return (
+                            <div
+                              key={app.id}
+                              className="p-3 rounded-lg border cursor-pointer hover:shadow-md transition-all duration-200 hover:border-primary/20"
+                              onClick={() => {
+                                setSelectedApplication(app);
+                                setIsApplicationDialogOpen(true);
+                              }}
+                            >
+                              <div className="flex items-center justify-between gap-4">
+                                <div className="flex items-center gap-3 min-w-0 flex-1">
+                                  <UniversityIcon className="h-5 w-5 text-muted-foreground flex-shrink-0" />
+                                  <div className="min-w-0 flex-1">
+                                    <p className="font-medium text-sm truncate" title={app.university?.name_en}>
+                                      {app.university?.name_en || 'Не указано'}
+                                    </p>
+                                    <p className="text-xs text-muted-foreground truncate" title={app.program}>
+                                      {app.program}
+                                    </p>
+                                  </div>
+                                </div>
+                                <div className="flex items-center gap-3 flex-shrink-0">
+                                  <Badge variant={statusInfo.variant} className="text-xs whitespace-nowrap">
+                                    {statusInfo.label}
+                                  </Badge>
+                                  <span className="text-sm text-muted-foreground whitespace-nowrap min-w-[45px] text-right">
+                                    {progress}%
+                                  </span>
+                                </div>
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </CardContent>
+                  </Card>
+                )}
               </div>
 
               {/* Кнопки действий */}
@@ -1202,6 +1359,201 @@ export default function AdminStudents() {
             preselectedType={preselectedDocumentType}
           />
         )}
+
+        {/* Application Edit Dialog */}
+        <Dialog open={isApplicationDialogOpen} onOpenChange={setIsApplicationDialogOpen}>
+          <DialogContent className="max-w-3xl max-h-[90vh]">
+            <DialogHeader>
+              <DialogTitle>Редактирование заявки</DialogTitle>
+            </DialogHeader>
+            {selectedApplication && (
+              <>
+                <div className="space-y-6 overflow-y-auto max-h-[calc(90vh-200px)] pr-2">
+                  {/* Main Info Card */}
+                  <Card className="shadow-sm">
+                    <CardHeader className="pb-3">
+                      <CardTitle className="flex items-center space-x-2">
+                        <FileText className="h-5 w-5 text-accent" />
+                        <span>Основная информация</span>
+                      </CardTitle>
+                    </CardHeader>
+                    <CardContent>
+                      <div className="space-y-4">
+                        <div className="grid md:grid-cols-2 gap-6">
+                          <div className="space-y-2">
+                            <Label className="text-sm font-medium">Университет</Label>
+                            <div className="relative">
+                              <UniversityIcon className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
+                              <Input
+                                value={selectedApplication.university?.name_en || 'Не указано'}
+                                readOnly
+                                className="pl-10 bg-muted/50"
+                              />
+                            </div>
+                          </div>
+
+                          <div className="space-y-2">
+                            <Label className="text-sm font-medium">Статус</Label>
+                            <Select
+                              value={selectedApplication.status}
+                              onValueChange={(v) => setSelectedApplication({...selectedApplication, status: v})}
+                            >
+                              <SelectTrigger className="bg-muted/50">
+                                <SelectValue />
+                              </SelectTrigger>
+                              <SelectContent>
+                                <SelectItem value="pending">На рассмотрении</SelectItem>
+                                <SelectItem value="documents_requested">Запрос доп. документов</SelectItem>
+                                <SelectItem value="documents_accepted">Документы приняты</SelectItem>
+                                <SelectItem value="preliminary_admission">Предварительное зачисление</SelectItem>
+                                <SelectItem value="invitation_received">Приглашение получено</SelectItem>
+                                <SelectItem value="rejected">Заявка отклонена</SelectItem>
+                              </SelectContent>
+                            </Select>
+                          </div>
+                        </div>
+
+                        <div className="space-y-2">
+                          <Label className="text-sm font-medium">Направление обучения</Label>
+                          <Input
+                            placeholder="Название программы"
+                            value={selectedApplication.program || ''}
+                            onChange={(e) => setSelectedApplication({...selectedApplication, program: e.target.value})}
+                            className="bg-muted/50"
+                          />
+                        </div>
+                      </div>
+                    </CardContent>
+                  </Card>
+
+                  {/* Progress Card */}
+                  <Card className="border-l-4 border-l-accent">
+                    <CardContent className="p-4">
+                      <div className="flex items-center justify-between mb-2">
+                        <div className="flex items-center gap-2">
+                          <span className="text-2xl" role="img" aria-label="status">
+                            {getApplicationStatusInfo(selectedApplication.status).emoji}
+                          </span>
+                          <span className="text-sm font-medium">
+                            {getApplicationStatusInfo(selectedApplication.status).label}
+                          </span>
+                        </div>
+                        <span className="text-sm text-muted-foreground">
+                          {getProgressByStatus(selectedApplication.status)}%
+                        </span>
+                      </div>
+                      <div className="w-full bg-secondary rounded-full h-2">
+                        <div
+                          className="bg-accent h-2 rounded-full transition-all duration-300"
+                          style={{ width: `${getProgressByStatus(selectedApplication.status)}%` }}
+                        />
+                      </div>
+                    </CardContent>
+                  </Card>
+
+                  {/* Additional Info Card */}
+                  <Card className="shadow-sm">
+                    <CardHeader className="pb-3">
+                      <CardTitle className="flex items-center space-x-2">
+                        <Banknote className="h-5 w-5 text-accent" />
+                        <span>Дополнительная информация</span>
+                      </CardTitle>
+                    </CardHeader>
+                    <CardContent>
+                      <div className="grid md:grid-cols-2 gap-6">
+                        <div className="space-y-2">
+                          <Label className="text-sm font-medium">Расходы на вуз</Label>
+                          <Textarea
+                            placeholder="Информация о расходах на обучение..."
+                            value={selectedApplication.university_expenses || ''}
+                            onChange={(e) => setSelectedApplication({...selectedApplication, university_expenses: e.target.value})}
+                            className="bg-muted/50 min-h-[100px]"
+                          />
+                        </div>
+
+                        <div className="space-y-2">
+                          <Label className="text-sm font-medium">Комментарий (виден всем)</Label>
+                          <Textarea
+                            placeholder="Добавить комментарий к заявке..."
+                            value={selectedApplication.manager_comment || ''}
+                            onChange={(e) => setSelectedApplication({...selectedApplication, manager_comment: e.target.value})}
+                            className="bg-muted/50 min-h-[100px]"
+                          />
+                        </div>
+                      </div>
+                    </CardContent>
+                  </Card>
+                </div>
+
+                {/* Action Buttons */}
+                <div className="flex gap-2 pt-4 items-center">
+                  <Button
+                    onClick={async () => {
+                      try {
+                        const progress = getProgressByStatus(selectedApplication.status);
+                        const { error } = await supabase
+                          .from('applications')
+                          .update({
+                            status: selectedApplication.status,
+                            program: selectedApplication.program,
+                            university_expenses: selectedApplication.university_expenses,
+                            manager_comment: selectedApplication.manager_comment,
+                            progress: progress
+                          })
+                          .eq('id', selectedApplication.id);
+
+                        if (error) throw error;
+
+                        toast({ title: "Успешно", description: "Заявка обновлена" });
+                        setIsApplicationDialogOpen(false);
+                        fetchApplications();
+                      } catch (error: any) {
+                        toast({
+                          title: "Ошибка",
+                          description: error.message,
+                          variant: "destructive",
+                        });
+                      }
+                    }}
+                    className="flex-1 bg-primary hover:bg-primary/90 text-white"
+                  >
+                    Сохранить изменения
+                  </Button>
+                  <Button
+                    variant="destructive"
+                    size="sm"
+                    onClick={async () => {
+                      const confirmText = `Удалить заявку в ${selectedApplication.university?.name_en}?`;
+                      if (window.confirm(confirmText)) {
+                        try {
+                          const { error } = await supabase
+                            .from('applications')
+                            .delete()
+                            .eq('id', selectedApplication.id);
+
+                          if (error) throw error;
+
+                          toast({ title: "Успешно", description: "Заявка удалена" });
+                          setIsApplicationDialogOpen(false);
+                          setSelectedApplication(null);
+                          fetchApplications();
+                        } catch (error: any) {
+                          toast({
+                            title: "Ошибка",
+                            description: error.message,
+                            variant: "destructive",
+                          });
+                        }
+                      }
+                    }}
+                  >
+                    <Trash2 className="h-3 w-3" />
+                  </Button>
+                </div>
+              </>
+            )}
+          </DialogContent>
+        </Dialog>
 
         {/* DataTable */}
         <DataTable

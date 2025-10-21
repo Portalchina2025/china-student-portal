@@ -13,7 +13,7 @@ import {
 } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { Plus, Search, FileText, Download, Upload as UploadIcon, ChevronUp, ChevronDown } from "lucide-react";
+import { Plus, Search, FileText, Download, Upload as UploadIcon, ChevronUp, ChevronDown, Settings, Trash2, Edit2, GripVertical } from "lucide-react";
 import {
   Select,
   SelectContent,
@@ -35,15 +35,7 @@ import FileReplaceDialog from "@/components/admin/FileReplaceDialog";
 import { logAdminActivity } from "@/lib/activityLog";
 
 type UsefulFile = Tables<"useful_files">;
-
-const CATEGORIES = [
-  { value: "all", label: "Все категории" },
-  { value: "guides", label: "Руководства" },
-  { value: "forms", label: "Бланки и формы" },
-  { value: "presentations", label: "Презентации" },
-  { value: "videos", label: "Видеоматериалы" },
-  { value: "other", label: "Прочее" },
-];
+type FileCategory = Tables<"file_categories">;
 
 // Allowed MIME types for useful files
 const ALLOWED_MIME_TYPES = [
@@ -70,12 +62,16 @@ export default function FilesManagement() {
   const [formData, setFormData] = useState({
     name: "",
     description: "",
-    category: "guides",
+    category: "", // Now stores UUID
     isImportant: false,
   });
 
   const [editingFile, setEditingFile] = useState<UsefulFile | null>(null);
   const [replacingFile, setReplacingFile] = useState<UsefulFile | null>(null);
+  const [isCategoriesDialogOpen, setIsCategoriesDialogOpen] = useState(false);
+  const [editingCategory, setEditingCategory] = useState<FileCategory | null>(null);
+  const [categoryFormData, setCategoryFormData] = useState({ label: "" });
+  const [draggedCategory, setDraggedCategory] = useState<FileCategory | null>(null);
 
   const { toast } = useToast();
   const queryClient = useQueryClient();
@@ -93,6 +89,20 @@ export default function FilesManagement() {
 
       if (error) throw error;
       return data as UsefulFile[];
+    },
+  });
+
+  // Fetch categories
+  const { data: categories = [], isLoading: isCategoriesLoading } = useQuery({
+    queryKey: ["file-categories"],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("file_categories")
+        .select("*")
+        .order("display_order", { ascending: true });
+
+      if (error) throw error;
+      return data as FileCategory[];
     },
   });
 
@@ -222,6 +232,96 @@ export default function FilesManagement() {
     },
   });
 
+  // Helper to generate value from label
+  const generateValue = (label: string): string => {
+    // Simple transliteration and slug generation
+    const translitMap: { [key: string]: string } = {
+      'а': 'a', 'б': 'b', 'в': 'v', 'г': 'g', 'д': 'd', 'е': 'e', 'ё': 'yo', 'ж': 'zh',
+      'з': 'z', 'и': 'i', 'й': 'y', 'к': 'k', 'л': 'l', 'м': 'm', 'н': 'n', 'о': 'o',
+      'п': 'p', 'р': 'r', 'с': 's', 'т': 't', 'у': 'u', 'ф': 'f', 'х': 'h', 'ц': 'ts',
+      'ч': 'ch', 'ш': 'sh', 'щ': 'sch', 'ъ': '', 'ы': 'y', 'ь': '', 'э': 'e', 'ю': 'yu', 'я': 'ya'
+    };
+
+    return label
+      .toLowerCase()
+      .split('')
+      .map(char => translitMap[char] || char)
+      .join('')
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '');
+  };
+
+  // Create category mutation
+  const createCategoryMutation = useMutation({
+    mutationFn: async (label: string) => {
+      const value = generateValue(label);
+      const maxOrder = categories.length > 0 ? Math.max(...categories.map(c => c.display_order)) : 0;
+      const { error } = await supabase.from("file_categories").insert({
+        value,
+        label,
+        display_order: maxOrder + 1,
+      });
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      toast({ title: "Успешно", description: "Категория создана" });
+      queryClient.invalidateQueries({ queryKey: ["file-categories"] });
+      setCategoryFormData({ label: "" });
+    },
+    onError: (error: Error) => {
+      toast({ title: "Ошибка", description: error.message, variant: "destructive" });
+    },
+  });
+
+  // Update category mutation
+  const updateCategoryMutation = useMutation({
+    mutationFn: async ({ id, label }: { id: string; label: string }) => {
+      const { error } = await supabase.from("file_categories").update({ label }).eq("id", id);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      toast({ title: "Успешно", description: "Категория обновлена" });
+      queryClient.invalidateQueries({ queryKey: ["file-categories"] });
+      setEditingCategory(null);
+      setCategoryFormData({ label: "" });
+    },
+    onError: (error: Error) => {
+      toast({ title: "Ошибка", description: error.message, variant: "destructive" });
+    },
+  });
+
+  // Reorder categories mutation
+  const reorderCategoriesMutation = useMutation({
+    mutationFn: async (reorderedCategories: FileCategory[]) => {
+      // Update display_order for all categories
+      const updates = reorderedCategories.map((cat, index) =>
+        supabase.from("file_categories").update({ display_order: index + 1 }).eq("id", cat.id)
+      );
+      await Promise.all(updates);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["file-categories"] });
+    },
+    onError: (error: Error) => {
+      toast({ title: "Ошибка", description: "Не удалось изменить порядок", variant: "destructive" });
+    },
+  });
+
+  // Delete category mutation
+  const deleteCategoryMutation = useMutation({
+    mutationFn: async (id: string) => {
+      const { error } = await supabase.from("file_categories").delete().eq("id", id);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      toast({ title: "Успешно", description: "Категория удалена" });
+      queryClient.invalidateQueries({ queryKey: ["file-categories"] });
+    },
+    onError: (error: Error) => {
+      toast({ title: "Ошибка", description: error.message, variant: "destructive" });
+    },
+  });
+
   const handleSubmit = async () => {
     if (!selectedFile || !formData.name) {
       toast({
@@ -241,12 +341,64 @@ export default function FilesManagement() {
     });
   };
 
+  const handleCategorySubmit = () => {
+    if (!categoryFormData.label.trim()) {
+      toast({ title: "Ошибка", description: "Введите название категории", variant: "destructive" });
+      return;
+    }
+
+    if (editingCategory) {
+      updateCategoryMutation.mutate({
+        id: editingCategory.id,
+        label: categoryFormData.label,
+      });
+    } else {
+      createCategoryMutation.mutate(categoryFormData.label);
+    }
+  };
+
+  const handleEditCategory = (category: FileCategory) => {
+    setEditingCategory(category);
+    setCategoryFormData({ label: category.label });
+  };
+
+  const handleCancelCategoryEdit = () => {
+    setEditingCategory(null);
+    setCategoryFormData({ label: "" });
+  };
+
+  const handleDragStart = (category: FileCategory) => {
+    setDraggedCategory(category);
+  };
+
+  const handleDragOver = (e: React.DragEvent, targetCategory: FileCategory) => {
+    e.preventDefault();
+    if (!draggedCategory || draggedCategory.id === targetCategory.id) return;
+
+    const reordered = [...categories];
+    const draggedIndex = reordered.findIndex(c => c.id === draggedCategory.id);
+    const targetIndex = reordered.findIndex(c => c.id === targetCategory.id);
+
+    reordered.splice(draggedIndex, 1);
+    reordered.splice(targetIndex, 0, draggedCategory);
+
+    // Update locally for immediate feedback
+    queryClient.setQueryData(["file-categories"], reordered);
+  };
+
+  const handleDragEnd = () => {
+    if (draggedCategory) {
+      reorderCategoriesMutation.mutate(categories);
+      setDraggedCategory(null);
+    }
+  };
+
   const resetForm = () => {
     setSelectedFile(null);
     setFormData({
       name: "",
       description: "",
-      category: "guides",
+      category: categories.length > 0 ? categories[0].id : "",
       isImportant: false,
     });
   };
@@ -270,6 +422,12 @@ export default function FilesManagement() {
       setSortOrder("asc");
     }
   };
+
+  // Prepare categories for select (with "all" option)
+  const categoriesWithAll = [
+    { value: "all", label: "Все категории" },
+    ...categories.map((cat) => ({ value: cat.value, label: cat.label })),
+  ];
 
   // Filtering and sorting
   const filteredFiles = files
@@ -347,8 +505,8 @@ export default function FilesManagement() {
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
-                        {CATEGORIES.filter((cat) => cat.value !== "all").map((cat) => (
-                          <SelectItem key={cat.value} value={cat.value}>
+                        {categories.map((cat) => (
+                          <SelectItem key={cat.id} value={cat.id}>
                             {cat.label}
                           </SelectItem>
                         ))}
@@ -421,12 +579,22 @@ export default function FilesManagement() {
               />
             </div>
 
+            <Button
+              variant="outline"
+              size="icon"
+              onClick={() => setIsCategoriesDialogOpen(true)}
+              title="Управление категориями"
+              className="bg-white"
+            >
+              <Settings className="h-4 w-4" />
+            </Button>
+
             <Select value={selectedCategory} onValueChange={setSelectedCategory}>
               <SelectTrigger className="w-[200px] bg-white">
                 <SelectValue placeholder="Категория" />
               </SelectTrigger>
               <SelectContent>
-                {CATEGORIES.map((cat) => (
+                {categoriesWithAll.map((cat) => (
                   <SelectItem key={cat.value} value={cat.value}>
                     {cat.label}
                   </SelectItem>
@@ -558,7 +726,7 @@ export default function FilesManagement() {
                         {/* Категория */}
                         <div className="flex justify-center">
                           <Badge variant="outline" className="text-xs">
-                            {CATEGORIES.find((c) => c.value === file.category)?.label || file.category}
+                            {categories.find((c) => c.id === file.category)?.label || '—'}
                           </Badge>
                         </div>
 
@@ -638,6 +806,88 @@ export default function FilesManagement() {
           }}
         />
       )}
+
+      {/* Categories Management Dialog */}
+      <Dialog open={isCategoriesDialogOpen} onOpenChange={setIsCategoriesDialogOpen}>
+        <DialogContent className="max-w-2xl">
+          <DialogHeader>
+            <DialogTitle>Управление категориями</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-6">
+            {/* Create/Edit Form */}
+            <div className="border rounded-lg p-4 space-y-4">
+              <h3 className="font-medium">{editingCategory ? "Редактировать категорию" : "Создать категорию"}</h3>
+              <div>
+                <Label>Название категории *</Label>
+                <Input
+                  placeholder="Например: Руководства"
+                  value={categoryFormData.label}
+                  onChange={(e) => setCategoryFormData({ label: e.target.value })}
+                />
+              </div>
+              <div className="flex gap-2">
+                <Button onClick={handleCategorySubmit} className="bg-primary hover:bg-primary/90 text-white">
+                  {editingCategory ? "Обновить" : "Создать"}
+                </Button>
+                {editingCategory && (
+                  <Button variant="outline" onClick={handleCancelCategoryEdit}>
+                    Отмена
+                  </Button>
+                )}
+              </div>
+            </div>
+
+            {/* Categories List */}
+            <div className="space-y-2">
+              <h3 className="font-medium">Категории</h3>
+              <p className="text-sm text-muted-foreground">Перетаскивайте категории для изменения порядка</p>
+              <div className="border rounded-lg overflow-hidden">
+                {categories.length === 0 ? (
+                  <div className="p-4 text-center text-muted-foreground">Нет категорий</div>
+                ) : (
+                  <div className="divide-y">
+                    {categories.map((category) => (
+                      <div
+                        key={category.id}
+                        draggable
+                        onDragStart={() => handleDragStart(category)}
+                        onDragOver={(e) => handleDragOver(e, category)}
+                        onDragEnd={handleDragEnd}
+                        className="flex items-center gap-2 p-3 hover:bg-secondary/30 cursor-move transition-colors"
+                      >
+                        <GripVertical className="h-5 w-5 text-muted-foreground flex-shrink-0" />
+                        <div className="flex-1">
+                          <div className="font-medium">{category.label}</div>
+                        </div>
+                        <div className="flex gap-1">
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => handleEditCategory(category)}
+                          >
+                            <Edit2 className="h-4 w-4" />
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => {
+                              if (confirm(`Удалить категорию "${category.label}"?`)) {
+                                deleteCategoryMutation.mutate(category.id);
+                              }
+                            }}
+                          >
+                            <Trash2 className="h-4 w-4 text-destructive" />
+                          </Button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
     </AdminLayout>
   );
 }

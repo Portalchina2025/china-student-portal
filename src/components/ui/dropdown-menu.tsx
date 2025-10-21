@@ -3,6 +3,7 @@ import * as DropdownMenuPrimitive from "@radix-ui/react-dropdown-menu";
 import { Check, ChevronRight, Circle } from "lucide-react";
 
 import { cn } from "@/lib/utils";
+import { createSafariPortal } from "@/lib/safari-portal";
 
 const DropdownMenu = DropdownMenuPrimitive.Root;
 
@@ -10,7 +11,7 @@ const DropdownMenuTrigger = DropdownMenuPrimitive.Trigger;
 
 const DropdownMenuGroup = DropdownMenuPrimitive.Group;
 
-const DropdownMenuPortal = DropdownMenuPrimitive.Portal;
+const DropdownMenuPortal = createSafariPortal(DropdownMenuPrimitive.Portal);
 
 const DropdownMenuSub = DropdownMenuPrimitive.Sub;
 

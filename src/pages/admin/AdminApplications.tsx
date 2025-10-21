@@ -80,9 +80,35 @@ export default function AdminApplications() {
 
   // Обновление списка загруженных файлов приглашения из документов
   useEffect(() => {
-    const invitationDocs = documents.filter(doc => doc.document_type === 'invitation');
-    setUploadedInvitationFiles(invitationDocs.map(doc => doc.name));
-  }, [documents]);
+    const fetchApplicationInvitations = async () => {
+      if (!selectedApplication?.id) {
+        setUploadedInvitationFiles([]);
+        return;
+      }
+
+      // Получаем документы приглашения, связанные с текущей заявкой
+      const { data, error } = await supabase
+        .from('application_documents')
+        .select(`
+          document:documents(
+            id,
+            name,
+            document_type
+          )
+        `)
+        .eq('application_id', selectedApplication.id);
+
+      if (!error && data) {
+        const invitationDocs = data
+          .filter(item => item.document?.document_type === 'invitation')
+          .map(item => item.document?.name)
+          .filter(Boolean);
+        setUploadedInvitationFiles(invitationDocs as string[]);
+      }
+    };
+
+    fetchApplicationInvitations();
+  }, [documents, selectedApplication?.id]);
 
   const fetchData = async () => {
     setLoading(true);
@@ -123,7 +149,10 @@ export default function AdminApplications() {
       return;
     }
 
-    const { data, error } = await supabase.from('applications').insert(newApplication).select(`
+    const { data, error } = await supabase.from('applications').insert({
+      ...newApplication,
+      status: 'pending'
+    }).select(`
       *,
       profile:profiles!applications_student_id_fkey(first_name, last_name),
       university:universities(name_en)
@@ -246,6 +275,10 @@ export default function AdminApplications() {
       toast({ title: "Ошибка", description: "Не указан студент", variant: "destructive" });
       return;
     }
+    if (!selectedApplication?.id) {
+      toast({ title: "Ошибка", description: "Не указана заявка", variant: "destructive" });
+      return;
+    }
 
     setIsUploading(true);
     setUploadProgress({ current: 0, total: selectedInvitationFiles.length });
@@ -255,7 +288,23 @@ export default function AdminApplications() {
         const file = selectedInvitationFiles[i];
 
         // Загружаем файл в Supabase Storage с типом 'invitation'
-        await uploadDocument(file, 'invitation', file.name);
+        const uploadedDoc = await uploadDocument(file, 'invitation', file.name);
+
+        // Создаем связь документа с заявкой
+        if (uploadedDoc) {
+          const { error: linkError } = await supabase
+            .from('application_documents')
+            .insert({
+              application_id: selectedApplication.id,
+              document_id: uploadedDoc.id,
+              is_required: false
+            });
+
+          if (linkError) {
+            console.error('Error linking document to application:', linkError);
+            throw linkError;
+          }
+        }
 
         setUploadProgress({ current: i + 1, total: selectedInvitationFiles.length });
       }
@@ -276,12 +325,32 @@ export default function AdminApplications() {
   };
 
   const handleRemoveInvitationFile = async (fileName: string) => {
-    // Находим документ по имени
-    const doc = documents.find(d => d.document_type === 'invitation' && d.name === fileName);
-    if (!doc) return;
+    if (!selectedApplication?.id) return;
 
     try {
-      await deleteDocument(doc.id, doc.s3_key, false);
+      // Находим документ через application_documents для текущей заявки
+      const { data, error } = await supabase
+        .from('application_documents')
+        .select(`
+          document:documents(
+            id,
+            name,
+            document_type,
+            s3_key
+          )
+        `)
+        .eq('application_id', selectedApplication.id);
+
+      if (error) throw error;
+
+      const docItem = data?.find(item =>
+        item.document?.document_type === 'invitation' &&
+        item.document?.name === fileName
+      );
+
+      if (!docItem?.document) return;
+
+      await deleteDocument(docItem.document.id, docItem.document.s3_key, false);
       // После удаления список обновится автоматически через useEffect
     } catch (error) {
       // Ошибка уже обработана в deleteDocument
@@ -562,10 +631,10 @@ export default function AdminApplications() {
                                 <div className="w-full bg-secondary rounded-full h-2 max-w-[80px]">
                                   <div
                                     className="bg-accent h-2 rounded-full transition-all duration-300"
-                                    style={{ width: `${app.progress}%` }}
+                                    style={{ width: `${getProgressByStatus(app.status)}%` }}
                                   />
                                 </div>
-                                <span className="text-sm text-muted-foreground whitespace-nowrap">{app.progress}%</span>
+                                <span className="text-sm text-muted-foreground whitespace-nowrap">{getProgressByStatus(app.status)}%</span>
                               </div>
                             </div>
                           </Card>

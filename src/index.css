@@ -128,3 +128,16 @@ All colors MUST be HSL.
     text-rendering: optimizeLegibility;
   }
 }
+
+/* Safari-specific fixes for Radix UI Portals */
+@supports (-webkit-backdrop-filter: blur(1px)) {
+  [data-radix-select-content] {
+    transform: translateZ(0);
+    -webkit-transform: translateZ(0);
+    will-change: transform;
+    -webkit-perspective: 1000;
+    perspective: 1000;
+    -webkit-backface-visibility: hidden;
+    backface-visibility: hidden;
+  }
+}
