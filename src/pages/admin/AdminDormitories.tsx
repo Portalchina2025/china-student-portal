@@ -85,7 +85,6 @@ export default function AdminDormitories() {
   const [newRequest, setNewRequest] = useState({
     student_id: "",
     university_id: "",
-    room_type: "",
     comment: ""
   });
 
@@ -151,7 +150,7 @@ export default function AdminDormitories() {
         entityType: 'dormitory_request',
         entityId: data.id,
         entityName: `${studentName} → ${universityName}`,
-        details: { room_type: newRequest.room_type },
+        details: {},
       });
 
       // Send notification about new dormitory request
@@ -176,7 +175,7 @@ export default function AdminDormitories() {
 
       toast({ title: "Успешно", description: "Заявка создана" });
       setShowCreateDialog(false);
-      setNewRequest({ student_id: "", university_id: "", room_type: "", comment: "" });
+      setNewRequest({ student_id: "", university_id: "", comment: "" });
       fetchData();
     }
   };
@@ -188,9 +187,7 @@ export default function AdminDormitories() {
       .from('dormitory_requests')
       .update({
         status: selectedRequest.status,
-        room_type: selectedRequest.room_type,
         comment: selectedRequest.comment,
-        enabled_for_student: selectedRequest.enabled_for_student
       })
       .eq('id', selectedRequest.id);
 
@@ -207,7 +204,6 @@ export default function AdminDormitories() {
         entityName: `${studentName} → ${universityName}`,
         details: {
           status: selectedRequest.status,
-          room_type: selectedRequest.room_type,
         },
       });
 
@@ -256,7 +252,7 @@ export default function AdminDormitories() {
         entityType: 'dormitory_request',
         entityId: requestId,
         entityName: `${studentName} → ${universityName}`,
-        details: req ? { status: req.status, room_type: req.room_type } : undefined,
+        details: req ? { status: req.status } : undefined,
       });
 
       toast({ title: "Успешно", description: "Заявка удалена" });
@@ -288,8 +284,7 @@ export default function AdminDormitories() {
       const studentFullName = formatFullName(req.profile);
       const matchesSearch =
         studentFullName.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        req.university?.name_en?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        req.room_type?.toLowerCase().includes(searchTerm.toLowerCase());
+        req.university?.name_en?.toLowerCase().includes(searchTerm.toLowerCase());
       const matchesStatus = statusFilter === "all" || req.status === statusFilter;
       const matchesUniversity = universityFilter === "all" || req.university_id === universityFilter;
       return matchesSearch && matchesStatus && matchesUniversity;
@@ -357,14 +352,6 @@ export default function AdminDormitories() {
                     </Select>
                   </div>
                   <div className="space-y-2">
-                    <Label>Тип комнаты</Label>
-                    <Input
-                      placeholder="Например: 2-местная, 4-местная"
-                      value={newRequest.room_type}
-                      onChange={(e) => setNewRequest({...newRequest, room_type: e.target.value})}
-                    />
-                  </div>
-                  <div className="space-y-2">
                     <Label>Комментарий</Label>
                     <Textarea
                       placeholder="Дополнительная информация..."
@@ -381,7 +368,7 @@ export default function AdminDormitories() {
             <div className="relative flex-1">
               <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
               <Input
-                placeholder="Поиск по студенту, университету или типу комнаты..."
+                placeholder="Поиск по студенту или университету..."
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
                 className="pl-10 bg-white"
@@ -592,17 +579,6 @@ export default function AdminDormitories() {
                                             />
                                           </div>
                                         </div>
-
-                                        {/* Тип комнаты */}
-                                        <div className={EDIT_DIALOG_STYLES.fieldWrapper}>
-                                          <Label className={EDIT_DIALOG_STYLES.label}>Тип комнаты</Label>
-                                          <Input
-                                            placeholder="Например: 2-местная, 4-местная"
-                                            value={selectedRequest.room_type || ''}
-                                            onChange={(e) => setSelectedRequest({...selectedRequest, room_type: e.target.value})}
-                                            className={EDIT_DIALOG_STYLES.input}
-                                          />
-                                        </div>
                                       </div>
 
                                       {/* Правая колонка */}
@@ -639,22 +615,6 @@ export default function AdminDormitories() {
                                             </SelectContent>
                                           </Select>
                                         </div>
-                                      </div>
-                                    </div>
-
-                                    {/* Показывать студенту - на всю ширину */}
-                                    <div className={EDIT_DIALOG_STYLES.fieldWrapper + " mt-4 pt-4 border-t"}>
-                                      <div className="flex items-center space-x-2">
-                                        <input
-                                          type="checkbox"
-                                          id="enabled_for_student"
-                                          checked={selectedRequest.enabled_for_student || false}
-                                          onChange={(e) => setSelectedRequest({...selectedRequest, enabled_for_student: e.target.checked})}
-                                          className="h-4 w-4 rounded border-gray-300"
-                                        />
-                                        <Label htmlFor="enabled_for_student" className="text-sm font-medium cursor-pointer">
-                                          Отображать заявку студенту
-                                        </Label>
                                       </div>
                                     </div>
                                   </CardContent>
