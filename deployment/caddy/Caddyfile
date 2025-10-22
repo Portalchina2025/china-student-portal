@@ -4,16 +4,33 @@
 
 # China Campus Guide Application
 {$APP_HOSTNAME} {
-    reverse_proxy localhost:8080 {
-        # Support WebSocket for Vite HMR
-        header_up Upgrade {http.request.header.Upgrade}
-        header_up Connection {http.request.header.Connection}
+    # Supabase Auth endpoints (для восстановления пароля и других auth операций)
+    handle /auth/* {
+        reverse_proxy localhost:8000
+    }
+
+    # Supabase Functions endpoints (для Edge Functions через основной домен)
+    handle /functions/* {
+        reverse_proxy localhost:8000
+    }
+
+    # Default - frontend application
+    handle {
+        reverse_proxy localhost:8080 {
+            # Support WebSocket for Vite HMR
+            header_up Upgrade {http.request.header.Upgrade}
+            header_up Connection {http.request.header.Connection}
+        }
     }
 }
 
 # Supabase API (Kong Gateway)
 {$SUPABASE_HOSTNAME} {
-    reverse_proxy localhost:8000
+    reverse_proxy localhost:8000 {
+        # Support WebSocket for Supabase Realtime
+        header_up Upgrade {http.request.header.Upgrade}
+        header_up Connection {http.request.header.Connection}
+    }
 }
 
 # Grafana
@@ -24,4 +41,9 @@
 # Postgresus (PostgreSQL Backups UI)
 {$POSTGRESUS_HOSTNAME} {
     reverse_proxy localhost:4005
+}
+
+# GlitchTip (Error Tracking)
+glitchtip.app-dev.portalchina.ru {
+    reverse_proxy localhost:8090
 }

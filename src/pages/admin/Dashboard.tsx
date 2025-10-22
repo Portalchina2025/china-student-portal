@@ -33,7 +33,6 @@ import {
   Settings,
   UserPlus
 } from "lucide-react";
-import AdminLayout from "@/components/AdminLayout";
 import { getApplicationStatusInfo, APPLICATION_STATUS_MAP } from "@/lib/applicationStatus";
 import { supabase } from "@/integrations/supabase/client";
 import type { Tables } from "@/integrations/supabase/types";
@@ -631,7 +630,7 @@ export default function AdminDashboard() {
 
 
   return (
-    <AdminLayout currentPage="dashboard">
+    
       <div className="space-y-6">
         {/* Header */}
         <div>
@@ -1436,6 +1435,6 @@ export default function AdminDashboard() {
           </Dialog>
         )}
       </div>
-    </AdminLayout>
+    
   );
 }

@@ -46,6 +46,14 @@ DO $$ BEGIN
 EXCEPTION WHEN duplicate_object THEN null;
 END $$;
 
+DO $$ BEGIN
+  CREATE POLICY "Admins can delete partnership requests"
+  ON public.partnership_requests
+  FOR DELETE
+  USING (public.is_admin(auth.uid()));
+EXCEPTION WHEN duplicate_object THEN null;
+END $$;
+
 -- Trigger for updated_at
 DROP TRIGGER IF EXISTS update_partnership_requests_updated_at ON public.partnership_requests;
 CREATE TRIGGER update_partnership_requests_updated_at

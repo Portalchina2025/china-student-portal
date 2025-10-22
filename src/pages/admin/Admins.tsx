@@ -1,5 +1,4 @@
 import { useState, useEffect } from "react";
-import AdminLayout from "@/components/AdminLayout";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -250,7 +249,7 @@ export default function Admins() {
   };
 
   return (
-    <AdminLayout currentPage="admins">
+    
       <div className="flex flex-col gap-6">
         {/* Edit Admin Dialog */}
         <Dialog open={isEditDialogOpen} onOpenChange={setIsEditDialogOpen}>
@@ -464,6 +463,6 @@ export default function Admins() {
           getRowKey={(admin) => admin.id}
         />
       </div>
-    </AdminLayout>
+    
   );
 }

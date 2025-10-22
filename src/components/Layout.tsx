@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, memo } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -59,7 +59,7 @@ const getNavigationItems = (isAdminView: boolean, studentId?: string) => {
   ];
 };
 
-export default function Layout({ children, adminViewMode }: LayoutProps) {
+const Layout = memo(function Layout({ children, adminViewMode }: LayoutProps) {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const location = useLocation();
   const { user, loading, signOut, isAdmin } = useAuth();
@@ -225,7 +225,7 @@ export default function Layout({ children, adminViewMode }: LayoutProps) {
       <div className="flex flex-1">
         {/* Sidebar */}
         <aside className={cn(
-          "fixed inset-y-0 left-0 z-50 w-64 bg-card border-r border-border shadow-lg transform transition-transform duration-200 ease-in-out md:relative md:translate-x-0",
+          "fixed inset-y-0 left-0 z-50 w-64 bg-card border-r border-border shadow-lg transform md:relative md:translate-x-0",
           isSidebarOpen ? "translate-x-0" : "-translate-x-full"
         )}>
           <div className="p-4 pt-16 md:pt-4">
@@ -263,7 +263,7 @@ export default function Layout({ children, adminViewMode }: LayoutProps) {
                     <Link
                       to={item.href}
                       className={cn(
-                        "flex items-center space-x-3 px-3 py-2 rounded-lg text-sm font-medium transition-colors",
+                        "flex items-center space-x-3 px-3 py-2 rounded-lg text-sm font-medium",
                         isActive
                           ? "bg-accent text-accent-foreground"
                           : "text-muted-foreground hover:text-foreground hover:bg-accent/10"
@@ -302,4 +302,6 @@ export default function Layout({ children, adminViewMode }: LayoutProps) {
       </div>
     </div>
   );
-}
+});
+
+export default Layout;

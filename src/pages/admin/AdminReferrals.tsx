@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
-import { Card, CardContent } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -15,8 +16,11 @@ import {
   ChevronUp,
   ChevronDown,
   Users,
+  User,
+  UserPlus,
+  Settings,
+  Trash2,
 } from "lucide-react";
-import AdminLayout from "@/components/AdminLayout";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { EDIT_DIALOG_STYLES } from "@/styles/editDialogStyles";
@@ -91,19 +95,30 @@ export default function AdminReferrals() {
       });
 
       toast({ title: "Успешно", description: "Статус обновлён" });
-      setSelectedRequest(null);
+      // Обновляем оригинальный статус, чтобы диалог не закрывался
+      setOriginalStatus(selectedRequest.status);
       fetchData();
     }
   };
 
   const handleDeleteRequest = async (requestId: string) => {
-    const req = requests.find(r => r.id === requestId);
+    try {
+      const req = requests.find(r => r.id === requestId);
 
-    const { error } = await supabase.from('partnership_requests').delete().eq('id', requestId);
+      const { error } = await supabase
+        .from('partnership_requests')
+        .delete()
+        .eq('id', requestId);
 
-    if (error) {
-      toast({ title: "Ошибка", description: error.message, variant: "destructive" });
-    } else {
+      if (error) {
+        toast({
+          title: "Ошибка",
+          description: error.message,
+          variant: "destructive"
+        });
+        return;
+      }
+
       await logAdminActivity({
         actionType: 'delete',
         entityType: 'referral_request',
@@ -112,7 +127,13 @@ export default function AdminReferrals() {
       });
 
       toast({ title: "Успешно", description: "Заявка удалена" });
-      fetchData();
+      await fetchData();
+    } catch (err) {
+      toast({
+        title: "Ошибка",
+        description: "Не удалось удалить заявку",
+        variant: "destructive"
+      });
     }
   };
 
@@ -157,16 +178,16 @@ export default function AdminReferrals() {
 
   if (loading) {
     return (
-      <AdminLayout>
+      
         <div className="flex items-center justify-center h-64">
           <div className="text-muted-foreground">Загрузка...</div>
         </div>
-      </AdminLayout>
+      
     );
   }
 
   return (
-    <AdminLayout>
+    
       <div className="space-y-6">
         {/* Filters and Search */}
         <div className="flex gap-4 items-center">
@@ -260,80 +281,138 @@ export default function AdminReferrals() {
 
         {/* Edit Dialog */}
         <Dialog open={!!selectedRequest} onOpenChange={(open) => !open && setSelectedRequest(null)}>
-          <DialogContent className={EDIT_DIALOG_STYLES.wrapper}>
-            <DialogHeader className={EDIT_DIALOG_STYLES.header}>
-              <DialogTitle className="text-foreground">Реферальная заявка</DialogTitle>
+          <DialogContent className={EDIT_DIALOG_STYLES.dialogContent}>
+            <DialogHeader>
+              <DialogTitle>Реферальная заявка</DialogTitle>
             </DialogHeader>
+
             {selectedRequest && (
-              <div className="space-y-4">
-                <div className="grid grid-cols-2 gap-4">
-                  <div className="space-y-2">
-                    <Label className="text-sm font-medium">Telegram студента</Label>
-                    <Input value={selectedRequest.telegram || ''} disabled className="bg-muted" />
-                  </div>
-                  <div className="space-y-2">
-                    <Label className="text-sm font-medium">Телефон студента</Label>
-                    <Input value={selectedRequest.phone || ''} disabled className="bg-muted" />
-                  </div>
-                  <div className="space-y-2">
-                    <Label className="text-sm font-medium">Telegram друга</Label>
-                    <Input value={selectedRequest.friend_telegram || ''} disabled className="bg-muted" />
-                  </div>
-                  <div className="space-y-2">
-                    <Label className="text-sm font-medium">Телефон друга</Label>
-                    <Input value={selectedRequest.friend_phone || ''} disabled className="bg-muted" />
-                  </div>
+              <>
+                {/* Прокручиваемая область с карточками */}
+                <div className={EDIT_DIALOG_STYLES.scrollableArea}>
+
+                  {/* КАРТОЧКА 1: Информация о студенте */}
+                  <Card className={EDIT_DIALOG_STYLES.card}>
+                    <CardHeader className={EDIT_DIALOG_STYLES.cardHeader}>
+                      <CardTitle className={EDIT_DIALOG_STYLES.cardTitleIcon}>
+                        <User className={EDIT_DIALOG_STYLES.icon} />
+                        <span>Информация о студенте</span>
+                      </CardTitle>
+                    </CardHeader>
+                    <CardContent>
+                      <div className={EDIT_DIALOG_STYLES.gridTwoColumns}>
+                        {/* Telegram студента */}
+                        <div className={EDIT_DIALOG_STYLES.fieldWrapper}>
+                          <Label className={EDIT_DIALOG_STYLES.label}>Telegram студента</Label>
+                          <Input
+                            value={selectedRequest.telegram || ''}
+                            disabled
+                            className={EDIT_DIALOG_STYLES.input}
+                          />
+                        </div>
+
+                        {/* Телефон студента */}
+                        <div className={EDIT_DIALOG_STYLES.fieldWrapper}>
+                          <Label className={EDIT_DIALOG_STYLES.label}>Телефон студента</Label>
+                          <Input
+                            value={selectedRequest.phone || ''}
+                            disabled
+                            className={EDIT_DIALOG_STYLES.input}
+                          />
+                        </div>
+                      </div>
+                    </CardContent>
+                  </Card>
+
+                  {/* КАРТОЧКА 2: Информация о друге */}
+                  <Card className={EDIT_DIALOG_STYLES.card}>
+                    <CardHeader className={EDIT_DIALOG_STYLES.cardHeader}>
+                      <CardTitle className={EDIT_DIALOG_STYLES.cardTitleIcon}>
+                        <UserPlus className={EDIT_DIALOG_STYLES.icon} />
+                        <span>Информация о друге</span>
+                      </CardTitle>
+                    </CardHeader>
+                    <CardContent>
+                      <div className={EDIT_DIALOG_STYLES.gridTwoColumns}>
+                        {/* Telegram друга */}
+                        <div className={EDIT_DIALOG_STYLES.fieldWrapper}>
+                          <Label className={EDIT_DIALOG_STYLES.label}>Telegram друга</Label>
+                          <Input
+                            value={selectedRequest.friend_telegram || ''}
+                            disabled
+                            className={EDIT_DIALOG_STYLES.input}
+                          />
+                        </div>
+
+                        {/* Телефон друга */}
+                        <div className={EDIT_DIALOG_STYLES.fieldWrapper}>
+                          <Label className={EDIT_DIALOG_STYLES.label}>Телефон друга</Label>
+                          <Input
+                            value={selectedRequest.friend_phone || ''}
+                            disabled
+                            className={EDIT_DIALOG_STYLES.input}
+                          />
+                        </div>
+                      </div>
+                    </CardContent>
+                  </Card>
+
+                  {/* КАРТОЧКА 3: Статус заявки */}
+                  <Card className={EDIT_DIALOG_STYLES.card}>
+                    <CardHeader className={EDIT_DIALOG_STYLES.cardHeader}>
+                      <CardTitle className={EDIT_DIALOG_STYLES.cardTitleIcon}>
+                        <Settings className={EDIT_DIALOG_STYLES.icon} />
+                        <span>Статус заявки</span>
+                      </CardTitle>
+                    </CardHeader>
+                    <CardContent>
+                      <div className={EDIT_DIALOG_STYLES.fieldWrapper}>
+                        <Label className={EDIT_DIALOG_STYLES.label}>Статус</Label>
+                        <Select
+                          value={selectedRequest.status}
+                          onValueChange={(value) => setSelectedRequest({ ...selectedRequest, status: value })}
+                        >
+                          <SelectTrigger className={EDIT_DIALOG_STYLES.input}>
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="pending">Ожидает</SelectItem>
+                            <SelectItem value="contacted">Связались</SelectItem>
+                            <SelectItem value="rejected">Отклонено</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      </div>
+                    </CardContent>
+                  </Card>
                 </div>
 
-                <div className="space-y-2">
-                  <Label className="text-sm font-medium">Статус</Label>
-                  <Select
-                    value={selectedRequest.status}
-                    onValueChange={(value) => setSelectedRequest({ ...selectedRequest, status: value })}
+                {/* Кнопки действий */}
+                <div className={EDIT_DIALOG_STYLES.actionButtons}>
+                  <Button
+                    className={EDIT_DIALOG_STYLES.primaryButton}
+                    onClick={handleUpdateRequest}
                   >
-                    <SelectTrigger className="bg-white">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="pending">Ожидает</SelectItem>
-                      <SelectItem value="contacted">Связались</SelectItem>
-                      <SelectItem value="rejected">Отклонено</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-
-                <div className="flex justify-between pt-4">
-                  <button
-                    className="text-sm text-destructive hover:underline"
-                    onClick={() => {
-                      if (confirm('Удалить эту заявку?')) {
-                        handleDeleteRequest(selectedRequest.id);
+                    Сохранить изменения
+                  </Button>
+                  <Button
+                    variant="destructive"
+                    size="sm"
+                    onClick={async () => {
+                      if (confirm("Удалить эту заявку?")) {
+                        await handleDeleteRequest(selectedRequest.id);
                         setSelectedRequest(null);
                       }
                     }}
+                    title="Удалить заявку"
                   >
-                    Удалить
-                  </button>
-                  <div className="flex gap-2">
-                    <button
-                      className="px-4 py-2 text-sm border rounded hover:bg-muted"
-                      onClick={() => setSelectedRequest(null)}
-                    >
-                      Отмена
-                    </button>
-                    <button
-                      className="px-4 py-2 text-sm bg-primary text-primary-foreground rounded hover:bg-primary/90"
-                      onClick={handleUpdateRequest}
-                    >
-                      Сохранить
-                    </button>
-                  </div>
+                    <Trash2 className="h-3 w-3" />
+                  </Button>
                 </div>
-              </div>
+              </>
             )}
           </DialogContent>
         </Dialog>
       </div>
-    </AdminLayout>
+    
   );
 }

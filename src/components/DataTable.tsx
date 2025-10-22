@@ -1,4 +1,4 @@
-import { useState, ReactNode } from "react";
+import { useState, ReactNode, useLayoutEffect, useRef } from "react";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Search, ChevronUp, ChevronDown } from "lucide-react";
@@ -72,8 +72,76 @@ export function DataTable<T>({
     }
   };
 
-  // Генерируем grid-template-columns из ширин колонок
-  const gridTemplateColumns = columns.map((col) => col.width).join(" ");
+  // Генерируем grid-template-columns из ширин колонок (по умолчанию)
+  const defaultGridTemplateColumns = columns.map((col) => col.width).join(" ");
+
+  // Вычисленные по фактическому контенту ширины колонок (px), общий для шапки и строк
+  const [computedGridTemplateColumns, setComputedGridTemplateColumns] = useState<string | null>(null);
+
+  // refs для измерений
+  const headerGridRef = useRef<HTMLDivElement | null>(null);
+  const rowGridRefs = useRef<Array<HTMLDivElement | null>>([]);
+
+  useLayoutEffect(() => {
+    if (columns.length === 0) return;
+
+    const columnMaxWidths: number[] = new Array(columns.length).fill(0);
+
+    // меряем шапку (по внутреннему измерителю .dt-measure, если есть)
+    const headerEl = headerGridRef.current;
+    if (headerEl) {
+      const headerCells = Array.from(headerEl.children) as HTMLElement[];
+      for (let i = 0; i < Math.min(columns.length, headerCells.length); i += 1) {
+        const measureEl = (headerCells[i].querySelector('.dt-measure') as HTMLElement) || headerCells[i];
+        columnMaxWidths[i] = Math.max(columnMaxWidths[i], Math.ceil(measureEl.getBoundingClientRect().width));
+      }
+    }
+
+    // меряем строки (ограничимся первыми 50 для производительности)
+    const limit = Math.min(rowGridRefs.current.length, 50);
+    for (let r = 0; r < limit; r += 1) {
+      const rowEl = rowGridRefs.current[r];
+      if (!rowEl) continue;
+      const rowCells = Array.from(rowEl.children) as HTMLElement[];
+      for (let c = 0; c < Math.min(columns.length, rowCells.length); c += 1) {
+        const measureEl = (rowCells[c].querySelector('.dt-measure') as HTMLElement) || rowCells[c];
+        columnMaxWidths[c] = Math.max(columnMaxWidths[c], Math.ceil(measureEl.getBoundingClientRect().width));
+      }
+    }
+
+    // формируем шаблон колонок в точных пикселях — плотная укладка без растягивания
+    if (columnMaxWidths.some((w) => w > 0)) {
+      // какие колонки считаем гибкими
+      const flexible = columns.map((col) => {
+        const cfg = (col?.width || '').trim().toLowerCase();
+        return (
+          cfg === '' ||
+          cfg === 'auto' ||
+          cfg.includes('1fr') ||
+          cfg.includes('fr') ||
+          cfg.startsWith('minmax(')
+        );
+      });
+      const hasFlexible = flexible.some(Boolean);
+
+      const template = columnMaxWidths
+        .map((w, idx) => {
+          const cfg = (columns[idx]?.width || '').trim().toLowerCase();
+          if (/^\d+(px)?$/.test(cfg) || cfg.endsWith('%')) {
+            return cfg;
+          }
+          const min = Math.max(40, w);
+          if (flexible[idx] || (!hasFlexible && idx === columnMaxWidths.length - 1)) {
+            return `minmax(${min}px, 1fr)`;
+          }
+          return `${min}px`;
+        })
+        .join(' ');
+      setComputedGridTemplateColumns(template);
+    }
+  }, [columns, sortedData.length]);
+
+  const gridTemplateColumns = computedGridTemplateColumns ?? defaultGridTemplateColumns;
 
   return (
     <div className="flex flex-col gap-6">
@@ -103,25 +171,38 @@ export function DataTable<T>({
         >
           {/* Заголовки колонок */}
           {sortedData.length > 0 && (
-            <div
-              className="grid gap-4 px-4 py-3 mx-2 text-sm font-bold text-foreground tracking-wider border-b bg-background items-center"
-              style={{ gridTemplateColumns, flexShrink: 0 }}
-            >
-              {columns.map((column) =>
-                column.sortable ? (
+            <div className="mx-2">
+              <div
+                className="grid gap-4 px-4 py-2 text-xs font-bold text-foreground uppercase tracking-wider border-b bg-background items-center"
+                style={{ gridTemplateColumns, flexShrink: 0 }}
+                ref={headerGridRef}
+              >
+              {columns.map((column) => {
+                const isActive = sortBy === column.key;
+                const icon = !column.sortable
+                  ? null
+                  : isActive
+                    ? (sortOrder === "asc" ? <ChevronUp className="h-3 w-3" aria-hidden /> : <ChevronDown className="h-3 w-3" aria-hidden />)
+                    : <ChevronUp className="h-3 w-3 opacity-30" aria-hidden />;
+
+                return column.sortable ? (
                   <button
                     key={column.key}
                     onClick={() => handleSortClick(column.key)}
-                    className={`min-w-0 text-left hover:text-foreground transition-colors cursor-pointer border-0 bg-transparent p-0 m-0 font-bold ${
-                      sortBy === column.key ? "text-accent" : ""
-                    }`}
+                    className="flex items-center justify-center gap-1 w-full hover:text-foreground transition-colors cursor-pointer border-0 bg-transparent p-0 m-0"
                   >
-                    {column.label}
+                    <span className="dt-measure inline-flex items-center gap-1 px-1">
+                      <span>{column.label}</span>
+                      <span className="w-3 h-3">{icon}</span>
+                    </span>
                   </button>
                 ) : (
-                  <div key={column.key} className="min-w-0 text-left">{column.label}</div>
-                )
-              )}
+                  <div key={column.key} className="flex items-center justify-center w-full">
+                    <span className="dt-measure inline-block px-1">{column.label}</span>
+                  </div>
+                );
+              })}
+              </div>
             </div>
           )}
 
@@ -136,7 +217,7 @@ export function DataTable<T>({
               </div>
             ) : (
               <div className="space-y-2">
-                {sortedData.map((item) => (
+                {sortedData.map((item, rowIndex) => (
                   <Card
                     key={getRowKey(item)}
                     className={`p-0 mx-2 hover:shadow-md transition-all duration-200 hover:border-primary/20 ${
@@ -147,13 +228,19 @@ export function DataTable<T>({
                     <div
                       className="grid gap-4 px-4 py-4 items-center min-h-[60px]"
                       style={{ gridTemplateColumns }}
+                      ref={(el) => {
+                        // сохраняем ref для измерения ширины колонок по индексу строки
+                        rowGridRefs.current[rowIndex] = el;
+                      }}
                     >
                       {columns.map((column) => (
                         <div
                           key={column.key}
-                          className={`min-w-0 text-sm text-left whitespace-normal break-words ${sortBy === column.key ? "text-accent font-bold" : ""}`}
+                          className={`text-sm flex items-center justify-center w-full ${sortBy === column.key ? "text-accent font-bold" : ""}`}
                         >
-                          {column.render(item)}
+                          <div className="dt-measure inline-flex items-center px-1">
+                            {column.render(item)}
+                          </div>
                         </div>
                       ))}
                     </div>

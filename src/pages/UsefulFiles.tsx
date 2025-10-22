@@ -1,6 +1,5 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import Layout from "@/components/Layout";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -80,7 +79,7 @@ export default function UsefulFiles() {
   const regularFiles = filteredFiles.filter(f => !f.is_important);
 
   return (
-    <Layout adminViewMode={adminViewMode || undefined}>
+    
       <div className="max-w-6xl mx-auto space-y-6">
         {/* Header */}
         <div className="flex flex-col md:flex-row md:items-center justify-between space-y-4 md:space-y-0">
@@ -244,6 +243,6 @@ export default function UsefulFiles() {
           </div>
         </div>
       </div>
-    </Layout>
+    
   );
 }

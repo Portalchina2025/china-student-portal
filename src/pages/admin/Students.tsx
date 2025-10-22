@@ -1,8 +1,7 @@
 import { useState, useEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
-import { Plus, Eye, Check, Upload, Download, Trash2, User, Mail as MailIcon, Phone as PhoneIcon, MapPin as MapPinIcon, Calendar, FileText, Plane, Settings as SettingsIcon, GraduationCap, University as UniversityIcon, MessageSquare, Banknote } from "lucide-react";
+import { Plus, Eye, Check, Upload, Download, Trash2, User, Mail as MailIcon, Phone as PhoneIcon, MapPin as MapPinIcon, Calendar, FileText, Plane, Settings as SettingsIcon, GraduationCap, University as UniversityIcon, MessageSquare, Banknote, Home, Car, Building2 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
-import AdminLayout from "@/components/AdminLayout";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { DataTable, Column } from "@/components/DataTable";
@@ -60,6 +59,51 @@ const VISA_STEPS = [
   { value: 6, label: 'Паспорт получен' },
 ];
 
+const getDormitoryStatusInfo = (status: string) => {
+  switch (status) {
+    case 'pending':
+      return { label: 'На рассмотрении', variant: 'secondary' as const, emoji: '⏳' };
+    case 'processing':
+      return { label: 'В обработке', variant: 'default' as const, emoji: '🔄' };
+    case 'approved':
+      return { label: 'Одобрено', variant: 'default' as const, emoji: '✅' };
+    case 'completed':
+      return { label: 'Заселен', variant: 'default' as const, emoji: '🏠' };
+    case 'rejected':
+      return { label: 'Отклонено', variant: 'destructive' as const, emoji: '❌' };
+    default:
+      return { label: status, variant: 'secondary' as const, emoji: '❓' };
+  }
+};
+
+const getTransferStatusInfo = (status: string) => {
+  switch (status) {
+    case 'pending':
+      return { label: 'На рассмотрении', variant: 'secondary' as const, emoji: '⏳' };
+    case 'processing':
+      return { label: 'В обработке', variant: 'default' as const, emoji: '🔄' };
+    case 'approved':
+      return { label: 'Одобрено', variant: 'default' as const, emoji: '✅' };
+    case 'completed':
+      return { label: 'Завершено', variant: 'default' as const, emoji: '🏁' };
+    case 'rejected':
+      return { label: 'Отклонено', variant: 'destructive' as const, emoji: '❌' };
+    default:
+      return { label: status, variant: 'secondary' as const, emoji: '❓' };
+  }
+};
+
+const getDormitoryTransferProgressByStatus = (status: string): number => {
+  switch (status) {
+    case 'pending': return 25;
+    case 'processing': return 50;
+    case 'approved': return 75;
+    case 'completed': return 100;
+    case 'rejected': return 0;
+    default: return 0;
+  }
+};
+
 interface VisaRequest {
   id: string;
   city: string;
@@ -81,6 +125,33 @@ interface Application {
   university?: {
     name_en: string;
   } | null;
+}
+
+interface DormitoryRequest {
+  id: string;
+  student_id: string;
+  university_id: string;
+  room_type: string | null;
+  status: string;
+  comment: string | null;
+  enabled_for_student: boolean;
+  created_at: string;
+  university?: {
+    name_en: string;
+  } | null;
+}
+
+interface TransferRequest {
+  id: string;
+  student_id: string;
+  from_location: string | null;
+  to_location: string | null;
+  university_city: string | null;
+  preferred_date: string | null;
+  status: string;
+  comment: string | null;
+  enabled_for_student: boolean;
+  created_at: string;
 }
 
 interface Student {
@@ -117,9 +188,17 @@ export default function AdminStudents() {
   const [visaRequest, setVisaRequest] = useState<VisaRequest | null>(null);
   const [visaFormData, setVisaFormData] = useState<{ city: string; preferred_date: string; current_step: number }>({ city: '', preferred_date: '', current_step: 1 });
   const [studentVisas, setStudentVisas] = useState<Map<string, VisaRequest>>(new Map());
+  const [studentDormitories, setStudentDormitories] = useState<Map<string, DormitoryRequest>>(new Map());
+  const [studentTransfers, setStudentTransfers] = useState<Map<string, TransferRequest>>(new Map());
   const [studentApplications, setStudentApplications] = useState<Application[]>([]);
   const [selectedApplication, setSelectedApplication] = useState<Application | null>(null);
+  const [dormitoryRequest, setDormitoryRequest] = useState<DormitoryRequest | null>(null);
+  const [transferRequest, setTransferRequest] = useState<TransferRequest | null>(null);
   const [isApplicationDialogOpen, setIsApplicationDialogOpen] = useState(false);
+  const [isDormitoryDialogOpen, setIsDormitoryDialogOpen] = useState(false);
+  const [isTransferDialogOpen, setIsTransferDialogOpen] = useState(false);
+  const [selectedDormitory, setSelectedDormitory] = useState<DormitoryRequest | null>(null);
+  const [selectedTransfer, setSelectedTransfer] = useState<TransferRequest | null>(null);
   const [allStudentApplications, setAllStudentApplications] = useState<Map<string, Application[]>>(new Map());
 
   // Create student form
@@ -150,6 +229,8 @@ export default function AdminStudents() {
       fetchDocuments();
       fetchVisaRequest();
       fetchApplications();
+      fetchDormitoryRequest();
+      fetchTransferRequest();
     }
   }, [selectedStudent?.id]);
 
@@ -202,6 +283,51 @@ export default function AdminStudents() {
     } catch (error) {
       setVisaRequest(null);
       setVisaFormData({ city: '', preferred_date: '', current_step: 1 });
+    }
+  };
+
+  // Загрузка заявки на общежитие
+  const fetchDormitoryRequest = async () => {
+    if (!selectedStudent?.id) return;
+
+    try {
+      const { data, error } = await supabase
+        .from('dormitory_requests')
+        .select(`
+          *,
+          university:universities(name_en)
+        `)
+        .eq('student_id', selectedStudent.id)
+        .maybeSingle();
+
+      if (!error && data) {
+        setDormitoryRequest(data);
+      } else {
+        setDormitoryRequest(null);
+      }
+    } catch (error) {
+      setDormitoryRequest(null);
+    }
+  };
+
+  // Загрузка заявки на трансфер
+  const fetchTransferRequest = async () => {
+    if (!selectedStudent?.id) return;
+
+    try {
+      const { data, error } = await supabase
+        .from('transfer_requests')
+        .select('*')
+        .eq('student_id', selectedStudent.id)
+        .maybeSingle();
+
+      if (!error && data) {
+        setTransferRequest(data);
+      } else {
+        setTransferRequest(null);
+      }
+    } catch (error) {
+      setTransferRequest(null);
     }
   };
 
@@ -273,6 +399,34 @@ export default function AdminStudents() {
         visaMap.set(visa.student_id, visa);
       });
       setStudentVisas(visaMap);
+
+      // Загружаем заявки на общежитие всех студентов
+      const { data: dormitoryData, error: dormitoryError } = await supabase
+        .from("dormitory_requests")
+        .select("student_id, id, status, university_id, created_at");
+
+      if (dormitoryError) throw dormitoryError;
+
+      // Создаем Map заявок на общежитие по student_id
+      const dormitoryMap = new Map<string, DormitoryRequest>();
+      (dormitoryData || []).forEach((dormitory) => {
+        dormitoryMap.set(dormitory.student_id, dormitory as any);
+      });
+      setStudentDormitories(dormitoryMap);
+
+      // Загружаем заявки на трансфер всех студентов
+      const { data: transferData, error: transferError } = await supabase
+        .from("transfer_requests")
+        .select("student_id, id, status, university_city, created_at");
+
+      if (transferError) throw transferError;
+
+      // Создаем Map заявок на трансфер по student_id
+      const transferMap = new Map<string, TransferRequest>();
+      (transferData || []).forEach((transfer) => {
+        transferMap.set(transfer.student_id, transfer as any);
+      });
+      setStudentTransfers(transferMap);
 
       // Загружаем все заявки всех студентов
       const { data: applicationsData, error: applicationsError } = await supabase
@@ -375,27 +529,23 @@ export default function AdminStudents() {
     {
       key: "last_name",
       label: "Фамилия",
-      width: "0.9fr",
+      width: "minmax(0, 1fr)",
       sortable: true,
       sortFn: (a, b) => (a.last_name || "").localeCompare(b.last_name || ""),
-      render: (student) => (
-        <div className="text-sm whitespace-normal break-words">
-          {student.last_name || "—"}
-        </div>
-      ),
+      render: (student) => <span>{student.last_name || "—"}</span>,
     },
     {
       key: "first_name",
       label: "Имя",
-      width: "0.8fr",
+      width: "minmax(0, 1fr)",
       sortable: true,
       sortFn: (a, b) => (a.first_name || "").localeCompare(b.first_name || ""),
-      render: (student) => student.first_name || "—",
+      render: (student) => <span>{student.first_name || "—"}</span>,
     },
     {
       key: "middle_name",
       label: "Отчество",
-      width: "0.9fr",
+      width: "minmax(0, 1fr)",
       sortable: true,
       sortFn: (a, b) => (a.middle_name || "").localeCompare(b.middle_name || ""),
       render: (student) => (
@@ -405,36 +555,36 @@ export default function AdminStudents() {
     {
       key: "email",
       label: "Почта",
-      width: "1.2fr",
+      width: "minmax(0, 1fr)",
       sortable: true,
       sortFn: (a, b) => a.email.localeCompare(b.email),
-      render: (student) => student.email,
+      render: (student) => <span>{student.email}</span>,
     },
     {
       key: "phone",
       label: "Телефон",
-      width: "1.1fr",
+      width: "minmax(0, 1fr)",
       sortable: true,
       sortFn: (a, b) => (a.phone || "").localeCompare(b.phone || ""),
-      render: (student) => student.phone || "—",
+      render: (student) => <span>{student.phone || "—"}</span>,
     },
     {
       key: "city",
       label: "Город",
-      width: "0.7fr",
+      width: "minmax(0, 1fr)",
       sortable: true,
       sortFn: (a, b) => (a.city || "").localeCompare(b.city || ""),
-      render: (student) => student.city || "—",
+      render: (student) => <span>{student.city || "—"}</span>,
     },
     {
       key: "progress",
       label: "Оформление",
-      width: "1.2fr",
+      width: "minmax(0, 1fr)",
       sortable: true,
       sortFn: (a, b) => a.progress - b.progress,
       render: (student) => (
         <div className="flex items-center gap-2">
-          <div className="w-full bg-secondary rounded-full h-2 max-w-[100px]">
+          <div className="w-[100px] bg-secondary rounded-full h-2">
             <div
               className="bg-accent h-2 rounded-full transition-all duration-300"
               style={{ width: `${student.progress}%` }}
@@ -449,11 +599,11 @@ export default function AdminStudents() {
     {
       key: "applications",
       label: "Заявки",
-      width: "1fr",
+      width: "minmax(0, 1fr)",
       sortable: false,
       render: (student) => {
         const applications = allStudentApplications.get(student.id) || [];
-        if (applications.length === 0) return <div></div>;
+        if (applications.length === 0) return null;
 
         // Считаем по категориям
         const successful = applications.filter(app => app.status === 'invitation_received').length;
@@ -493,10 +643,12 @@ export default function AdminStudents() {
         }
 
         return (
-          <div className="text-sm">
-            <div className="font-medium">Всего: {applications.length}</div>
-            <div className="flex items-center gap-1.5 mt-0.5">
-              {parts}
+          <div className="dt-measure inline-flex items-center justify-center px-1.5 w-full">
+            <div className="text-sm text-center">
+              <div className="font-medium">Всего: {applications.length}</div>
+              <div className="flex items-center justify-center gap-1.5 mt-0.5">
+                {parts}
+              </div>
             </div>
           </div>
         );
@@ -504,8 +656,8 @@ export default function AdminStudents() {
     },
     {
       key: "visa",
-      label: "Заявка на визу",
-      width: "1.6fr",
+      label: "Заявки",
+      width: "minmax(0, 1fr)",
       sortable: true,
       sortFn: (a, b) => {
         const visaA = studentVisas.get(a.id);
@@ -517,18 +669,74 @@ export default function AdminStudents() {
       },
       render: (student) => {
         const visa = studentVisas.get(student.id);
-        if (!visa) return <div></div>;
+        if (!visa) return null;
 
         const step = VISA_STEPS.find(s => s.value === visa.current_step);
         const isCompleted = visa.current_step === 6;
 
         return (
-          <Badge
-            variant="default"
-            className={`text-xs whitespace-nowrap ${isCompleted ? 'bg-green-500' : 'bg-yellow-500'}`}
-          >
-            {step?.label || 'Неизвестно'}
-          </Badge>
+          <div className="dt-measure inline-flex items-center justify-center px-1.5 w-full">
+            <Badge
+              variant="default"
+              className={`text-xs whitespace-nowrap ${isCompleted ? 'bg-green-500' : 'bg-yellow-500'}`}
+            >
+              {step?.label || 'Неизвестно'}
+            </Badge>
+          </div>
+        );
+      },
+    },
+    {
+      key: "dormitory",
+      label: "Общежитие",
+      width: "minmax(0, 1fr)",
+      sortable: true,
+      sortFn: (a, b) => {
+        const dormA = studentDormitories.get(a.id);
+        const dormB = studentDormitories.get(b.id);
+        if (!dormA && !dormB) return 0;
+        if (!dormA) return 1;
+        if (!dormB) return -1;
+        return (dormA.status || "").localeCompare(dormB.status || "");
+      },
+      render: (student) => {
+        const dormitory = studentDormitories.get(student.id);
+        if (!dormitory) return null;
+
+        const statusInfo = getDormitoryStatusInfo(dormitory.status);
+        return (
+          <div className="dt-measure inline-flex items-center justify-center px-1.5 w-full">
+            <Badge variant={statusInfo.variant} className="text-xs whitespace-nowrap">
+              {statusInfo.label}
+            </Badge>
+          </div>
+        );
+      },
+    },
+    {
+      key: "transfer",
+      label: "Трансфер",
+      width: "1fr",
+      sortable: true,
+      sortFn: (a, b) => {
+        const transA = studentTransfers.get(a.id);
+        const transB = studentTransfers.get(b.id);
+        if (!transA && !transB) return 0;
+        if (!transA) return 1;
+        if (!transB) return -1;
+        return (transA.status || "").localeCompare(transB.status || "");
+      },
+      render: (student) => {
+        const transfer = studentTransfers.get(student.id);
+        if (!transfer) return null;
+
+        const statusInfo = getTransferStatusInfo(transfer.status);
+        return (
+          <div className="dt-measure inline-flex items-center justify-center px-1.5 w-full">
+            <Badge variant={statusInfo.variant} className="text-xs whitespace-nowrap">
+              {statusInfo.label}
+            </Badge>
+          </div>
         );
       },
     },
@@ -537,7 +745,7 @@ export default function AdminStudents() {
       label: "",
       width: "60px",
       render: (student) => (
-        <div className="flex items-center justify-end">
+        <div className="flex items-center justify-center -translate-x-8">
           <Button
             size="sm"
             variant="ghost"
@@ -754,7 +962,7 @@ export default function AdminStudents() {
   };
 
   return (
-    <AdminLayout currentPage="students">
+    
       <div className="flex flex-col gap-6">
         {/* Edit Student Dialog */}
         <Dialog open={isEditDialogOpen} onOpenChange={handleDialogClose}>
@@ -1236,6 +1444,58 @@ export default function AdminStudents() {
                   </CardContent>
                 </Card>
 
+                {/* Applications Card */}
+                {studentApplications.length > 0 && (
+                  <Card className="shadow-sm">
+                    <CardHeader className="pb-3">
+                      <CardTitle className="flex items-center space-x-2">
+                        <GraduationCap className="h-5 w-5 text-accent" />
+                        <span>Заявки в университеты</span>
+                      </CardTitle>
+                    </CardHeader>
+                    <CardContent>
+                      <div className="space-y-2">
+                        {studentApplications.map((app) => {
+                          const statusInfo = getApplicationStatusInfo(app.status);
+                          const progress = getProgressByStatus(app.status);
+                          return (
+                            <div
+                              key={app.id}
+                              className="p-3 rounded-lg border cursor-pointer hover:shadow-md transition-all duration-200 hover:border-primary/20"
+                              onClick={() => {
+                                setSelectedApplication(app);
+                                setIsApplicationDialogOpen(true);
+                              }}
+                            >
+                              <div className="flex items-center justify-between gap-4">
+                                <div className="flex items-center gap-3 min-w-0 flex-1">
+                                  <UniversityIcon className="h-5 w-5 text-muted-foreground flex-shrink-0" />
+                                  <div className="min-w-0 flex-1">
+                                    <p className="font-medium text-sm truncate" title={app.university?.name_en}>
+                                      {app.university?.name_en || 'Не указано'}
+                                    </p>
+                                    <p className="text-xs text-muted-foreground truncate" title={app.program}>
+                                      {app.program}
+                                    </p>
+                                  </div>
+                                </div>
+                                <div className="flex items-center gap-3 flex-shrink-0">
+                                  <Badge variant={statusInfo.variant} className="text-xs whitespace-nowrap">
+                                    {statusInfo.label}
+                                  </Badge>
+                                  <span className="text-sm text-muted-foreground whitespace-nowrap min-w-[45px] text-right">
+                                    {progress}%
+                                  </span>
+                                </div>
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </CardContent>
+                  </Card>
+                )}
+
                 {/* Visa Request Card */}
                 {visaRequest && (
                   <Card className="shadow-sm">
@@ -1295,53 +1555,91 @@ export default function AdminStudents() {
                   </Card>
                 )}
 
-                {/* Applications Card */}
-                {studentApplications.length > 0 && (
+                {/* Dormitory Request Card */}
+                {dormitoryRequest && (
                   <Card className="shadow-sm">
                     <CardHeader className="pb-3">
                       <CardTitle className="flex items-center space-x-2">
-                        <GraduationCap className="h-5 w-5 text-accent" />
-                        <span>Заявки в университеты</span>
+                        <Home className="h-5 w-5 text-accent" />
+                        <span>Заявка на общежитие</span>
                       </CardTitle>
                     </CardHeader>
                     <CardContent>
                       <div className="space-y-2">
-                        {studentApplications.map((app) => {
-                          const statusInfo = getApplicationStatusInfo(app.status);
-                          const progress = getProgressByStatus(app.status);
-                          return (
-                            <div
-                              key={app.id}
-                              className="p-3 rounded-lg border cursor-pointer hover:shadow-md transition-all duration-200 hover:border-primary/20"
-                              onClick={() => {
-                                setSelectedApplication(app);
-                                setIsApplicationDialogOpen(true);
-                              }}
-                            >
-                              <div className="flex items-center justify-between gap-4">
-                                <div className="flex items-center gap-3 min-w-0 flex-1">
-                                  <UniversityIcon className="h-5 w-5 text-muted-foreground flex-shrink-0" />
-                                  <div className="min-w-0 flex-1">
-                                    <p className="font-medium text-sm truncate" title={app.university?.name_en}>
-                                      {app.university?.name_en || 'Не указано'}
-                                    </p>
-                                    <p className="text-xs text-muted-foreground truncate" title={app.program}>
-                                      {app.program}
-                                    </p>
-                                  </div>
-                                </div>
-                                <div className="flex items-center gap-3 flex-shrink-0">
-                                  <Badge variant={statusInfo.variant} className="text-xs whitespace-nowrap">
-                                    {statusInfo.label}
-                                  </Badge>
-                                  <span className="text-sm text-muted-foreground whitespace-nowrap min-w-[45px] text-right">
-                                    {progress}%
-                                  </span>
-                                </div>
+                        <div
+                          className="p-3 rounded-lg border cursor-pointer hover:shadow-md transition-all duration-200 hover:border-primary/20"
+                          onClick={() => {
+                            setSelectedDormitory(dormitoryRequest);
+                            setIsDormitoryDialogOpen(true);
+                          }}
+                        >
+                          <div className="flex items-center justify-between gap-4">
+                            <div className="flex items-center gap-3 min-w-0 flex-1">
+                              <Home className="h-5 w-5 text-muted-foreground flex-shrink-0" />
+                              <div className="min-w-0 flex-1">
+                                <p className="font-medium text-sm truncate" title={dormitoryRequest.university?.name_en}>
+                                  {dormitoryRequest.university?.name_en || 'Не указано'}
+                                </p>
+                                <p className="text-xs text-muted-foreground truncate">
+                                  {dormitoryRequest.room_type || 'Тип комнаты не указан'}
+                                </p>
                               </div>
                             </div>
-                          );
-                        })}
+                            <div className="flex items-center gap-3 flex-shrink-0">
+                              <Badge variant={getDormitoryStatusInfo(dormitoryRequest.status).variant} className="text-xs whitespace-nowrap">
+                                {getDormitoryStatusInfo(dormitoryRequest.status).label}
+                              </Badge>
+                              <span className="text-sm text-muted-foreground whitespace-nowrap min-w-[45px] text-right">
+                                {getDormitoryTransferProgressByStatus(dormitoryRequest.status)}%
+                              </span>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    </CardContent>
+                  </Card>
+                )}
+
+                {/* Transfer Request Card */}
+                {transferRequest && (
+                  <Card className="shadow-sm">
+                    <CardHeader className="pb-3">
+                      <CardTitle className="flex items-center space-x-2">
+                        <Car className="h-5 w-5 text-accent" />
+                        <span>Заявка на трансфер</span>
+                      </CardTitle>
+                    </CardHeader>
+                    <CardContent>
+                      <div className="space-y-2">
+                        <div
+                          className="p-3 rounded-lg border cursor-pointer hover:shadow-md transition-all duration-200 hover:border-primary/20"
+                          onClick={() => {
+                            setSelectedTransfer(transferRequest);
+                            setIsTransferDialogOpen(true);
+                          }}
+                        >
+                          <div className="flex items-center justify-between gap-4">
+                            <div className="flex items-center gap-3 min-w-0 flex-1">
+                              <Car className="h-5 w-5 text-muted-foreground flex-shrink-0" />
+                              <div className="min-w-0 flex-1">
+                                <p className="font-medium text-sm truncate">
+                                  {transferRequest.from_location || 'Не указано'} → {transferRequest.to_location || 'Не указано'}
+                                </p>
+                                <p className="text-xs text-muted-foreground truncate">
+                                  {transferRequest.university_city || 'Город не указан'} • {transferRequest.preferred_date ? new Date(transferRequest.preferred_date).toLocaleDateString('ru-RU') : 'Дата не указана'}
+                                </p>
+                              </div>
+                            </div>
+                            <div className="flex items-center gap-3 flex-shrink-0">
+                              <Badge variant={getTransferStatusInfo(transferRequest.status).variant} className="text-xs whitespace-nowrap">
+                                {getTransferStatusInfo(transferRequest.status).label}
+                              </Badge>
+                              <span className="text-sm text-muted-foreground whitespace-nowrap min-w-[45px] text-right">
+                                {getDormitoryTransferProgressByStatus(transferRequest.status)}%
+                              </span>
+                            </div>
+                          </div>
+                        </div>
                       </div>
                     </CardContent>
                   </Card>
@@ -1581,6 +1879,373 @@ export default function AdminStudents() {
           </DialogContent>
         </Dialog>
 
+        {/* Dormitory Edit Dialog */}
+        <Dialog open={isDormitoryDialogOpen} onOpenChange={setIsDormitoryDialogOpen}>
+          <DialogContent className="max-w-3xl max-h-[90vh]">
+            <DialogHeader>
+              <DialogTitle>Редактирование заявки на общежитие</DialogTitle>
+            </DialogHeader>
+            {selectedDormitory && (
+              <>
+                <div className="space-y-6 overflow-y-auto max-h-[calc(90vh-200px)] pr-2">
+                  {/* Main Info Card */}
+                  <Card className="shadow-sm">
+                    <CardHeader className="pb-3">
+                      <CardTitle className="flex items-center space-x-2">
+                        <FileText className="h-5 w-5 text-accent" />
+                        <span>Основная информация</span>
+                      </CardTitle>
+                    </CardHeader>
+                    <CardContent>
+                      <div className="grid md:grid-cols-2 gap-6">
+                        <div className="space-y-4">
+                          <div className="space-y-2">
+                            <Label className="text-sm font-medium">Университет</Label>
+                            <div className="relative">
+                              <Building2 className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
+                              <Input
+                                value={selectedDormitory.university?.name_en || 'Не указано'}
+                                readOnly
+                                className="pl-10 bg-muted/50"
+                              />
+                            </div>
+                          </div>
+                        </div>
+
+                        <div className="space-y-4">
+                          <div className="space-y-2">
+                            <Label className="text-sm font-medium">Статус</Label>
+                            <Select
+                              value={selectedDormitory.status}
+                              onValueChange={(v) => setSelectedDormitory({...selectedDormitory, status: v})}
+                            >
+                              <SelectTrigger className="bg-muted/50">
+                                <SelectValue />
+                              </SelectTrigger>
+                              <SelectContent>
+                                <SelectItem value="pending">На рассмотрении</SelectItem>
+                                <SelectItem value="processing">В обработке</SelectItem>
+                                <SelectItem value="approved">Одобрено</SelectItem>
+                                <SelectItem value="completed">Заселен</SelectItem>
+                                <SelectItem value="rejected">Отклонено</SelectItem>
+                              </SelectContent>
+                            </Select>
+                          </div>
+                        </div>
+                      </div>
+                    </CardContent>
+                  </Card>
+
+                  {/* Progress Card */}
+                  <Card className="border-l-4 border-l-accent">
+                    <CardContent className="p-4">
+                      <div className="flex items-center justify-between mb-2">
+                        <div className="flex items-center gap-2">
+                          <span className="text-2xl" role="img" aria-label="status">
+                            {getDormitoryStatusInfo(selectedDormitory.status).emoji}
+                          </span>
+                          <span className="text-sm font-medium">
+                            {getDormitoryStatusInfo(selectedDormitory.status).label}
+                          </span>
+                        </div>
+                        <span className="text-sm text-muted-foreground">
+                          {getDormitoryTransferProgressByStatus(selectedDormitory.status)}%
+                        </span>
+                      </div>
+                      <div className="w-full bg-secondary rounded-full h-2">
+                        <div
+                          className="bg-accent h-2 rounded-full transition-all duration-300"
+                          style={{ width: `${getDormitoryTransferProgressByStatus(selectedDormitory.status)}%` }}
+                        />
+                      </div>
+                    </CardContent>
+                  </Card>
+
+                  {/* Comment Card */}
+                  <Card className="shadow-sm">
+                    <CardHeader className="pb-3">
+                      <CardTitle className="flex items-center space-x-2">
+                        <MessageSquare className="h-5 w-5 text-accent" />
+                        <span>Комментарий</span>
+                      </CardTitle>
+                    </CardHeader>
+                    <CardContent>
+                      <div className="space-y-2">
+                        <Label className="text-sm font-medium">Комментарий</Label>
+                        <textarea
+                          placeholder="Дополнительная информация..."
+                          value={selectedDormitory.comment || ''}
+                          onChange={(e) => setSelectedDormitory({...selectedDormitory, comment: e.target.value})}
+                          className="w-full min-h-[120px] px-3 py-2 text-sm rounded-md border border-input bg-muted/50 resize-none"
+                          rows={4}
+                        />
+                      </div>
+                    </CardContent>
+                  </Card>
+                </div>
+
+                <div className="flex gap-2 pt-4">
+                  <Button
+                    className="flex-1 bg-primary hover:bg-primary/90 text-white"
+                    onClick={async () => {
+                      if (selectedDormitory) {
+                        const { error } = await supabase
+                          .from('dormitory_requests')
+                          .update({
+                            status: selectedDormitory.status,
+                            comment: selectedDormitory.comment,
+                          })
+                          .eq('id', selectedDormitory.id);
+
+                        if (!error) {
+                          setDormitoryRequest(selectedDormitory);
+                          toast({ title: "Успешно", description: "Заявка на общежитие обновлена" });
+                          setIsDormitoryDialogOpen(false);
+                        } else {
+                          toast({ title: "Ошибка", description: error.message, variant: "destructive" });
+                        }
+                      }
+                    }}
+                  >
+                    Сохранить изменения
+                  </Button>
+                  <Button
+                    variant="destructive"
+                    size="sm"
+                    onClick={async () => {
+                      const confirmText = `Удалить заявку на общежитие?`;
+                      if (window.confirm(confirmText)) {
+                        try {
+                          const { error } = await supabase
+                            .from('dormitory_requests')
+                            .delete()
+                            .eq('id', selectedDormitory.id);
+
+                          if (error) throw error;
+
+                          toast({ title: "Успешно", description: "Заявка удалена" });
+                          setIsDormitoryDialogOpen(false);
+                          setDormitoryRequest(null);
+                          fetchDormitoryRequest();
+                        } catch (error: any) {
+                          toast({
+                            title: "Ошибка",
+                            description: error.message,
+                            variant: "destructive",
+                          });
+                        }
+                      }
+                    }}
+                  >
+                    <Trash2 className="h-3 w-3" />
+                  </Button>
+                </div>
+              </>
+            )}
+          </DialogContent>
+        </Dialog>
+
+        {/* Transfer Edit Dialog */}
+        <Dialog open={isTransferDialogOpen} onOpenChange={setIsTransferDialogOpen}>
+          <DialogContent className="max-w-3xl max-h-[90vh]">
+            <DialogHeader>
+              <DialogTitle>Редактирование заявки на трансфер</DialogTitle>
+            </DialogHeader>
+            {selectedTransfer && (
+              <>
+                <div className="space-y-6 overflow-y-auto max-h-[calc(90vh-200px)] pr-2">
+                  {/* Main Info Card */}
+                  <Card className="shadow-sm">
+                    <CardHeader className="pb-3">
+                      <CardTitle className="flex items-center space-x-2">
+                        <FileText className="h-5 w-5 text-accent" />
+                        <span>Основная информация</span>
+                      </CardTitle>
+                    </CardHeader>
+                    <CardContent>
+                      <div className="grid md:grid-cols-2 gap-6">
+                        <div className="space-y-4">
+                          <div className="space-y-2">
+                            <Label className="text-sm font-medium">Откуда</Label>
+                            <Input
+                              placeholder="Место отправления"
+                              value={selectedTransfer.from_location || ''}
+                              onChange={(e) => setSelectedTransfer({...selectedTransfer, from_location: e.target.value})}
+                              className="bg-muted/50"
+                            />
+                          </div>
+
+                          <div className="space-y-2">
+                            <Label className="text-sm font-medium">Дата трансфера</Label>
+                            <Input
+                              type="date"
+                              value={selectedTransfer.preferred_date || ''}
+                              onChange={(e) => setSelectedTransfer({...selectedTransfer, preferred_date: e.target.value})}
+                              className="bg-muted/50"
+                            />
+                          </div>
+                        </div>
+
+                        <div className="space-y-4">
+                          <div className="space-y-2">
+                            <Label className="text-sm font-medium">Город университета</Label>
+                            <div className="relative">
+                              <MapPinIcon className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
+                              <Input
+                                value={selectedTransfer.university_city || ''}
+                                onChange={(e) => setSelectedTransfer({...selectedTransfer, university_city: e.target.value})}
+                                placeholder="Например: Харбин"
+                                className="pl-10 bg-muted/50"
+                              />
+                            </div>
+                          </div>
+
+                          <div className="space-y-2">
+                            <Label className="text-sm font-medium">Куда</Label>
+                            <Input
+                              placeholder="Место назначения"
+                              value={selectedTransfer.to_location || ''}
+                              onChange={(e) => setSelectedTransfer({...selectedTransfer, to_location: e.target.value})}
+                              className="bg-muted/50"
+                            />
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="space-y-2 mt-4">
+                        <Label className="text-sm font-medium">Статус</Label>
+                        <Select
+                          value={selectedTransfer.status}
+                          onValueChange={(v) => setSelectedTransfer({...selectedTransfer, status: v})}
+                        >
+                          <SelectTrigger className="bg-muted/50">
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="pending">На рассмотрении</SelectItem>
+                            <SelectItem value="processing">В обработке</SelectItem>
+                            <SelectItem value="approved">Одобрено</SelectItem>
+                            <SelectItem value="completed">Завершено</SelectItem>
+                            <SelectItem value="rejected">Отклонено</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      </div>
+                    </CardContent>
+                  </Card>
+
+                  {/* Progress Card */}
+                  <Card className="border-l-4 border-l-accent">
+                    <CardContent className="p-4">
+                      <div className="flex items-center justify-between mb-2">
+                        <div className="flex items-center gap-2">
+                          <span className="text-2xl" role="img" aria-label="status">
+                            {getTransferStatusInfo(selectedTransfer.status).emoji}
+                          </span>
+                          <span className="text-sm font-medium">
+                            {getTransferStatusInfo(selectedTransfer.status).label}
+                          </span>
+                        </div>
+                        <span className="text-sm text-muted-foreground">
+                          {getDormitoryTransferProgressByStatus(selectedTransfer.status)}%
+                        </span>
+                      </div>
+                      <div className="w-full bg-secondary rounded-full h-2">
+                        <div
+                          className="bg-accent h-2 rounded-full transition-all duration-300"
+                          style={{ width: `${getDormitoryTransferProgressByStatus(selectedTransfer.status)}%` }}
+                        />
+                      </div>
+                    </CardContent>
+                  </Card>
+
+                  {/* Comment Card */}
+                  <Card className="shadow-sm">
+                    <CardHeader className="pb-3">
+                      <CardTitle className="flex items-center space-x-2">
+                        <MessageSquare className="h-5 w-5 text-accent" />
+                        <span>Комментарий</span>
+                      </CardTitle>
+                    </CardHeader>
+                    <CardContent>
+                      <div className="space-y-2">
+                        <Label className="text-sm font-medium">Комментарий</Label>
+                        <textarea
+                          placeholder="Дополнительная информация..."
+                          value={selectedTransfer.comment || ''}
+                          onChange={(e) => setSelectedTransfer({...selectedTransfer, comment: e.target.value})}
+                          className="w-full min-h-[120px] px-3 py-2 text-sm rounded-md border border-input bg-muted/50 resize-none"
+                          rows={4}
+                        />
+                      </div>
+                    </CardContent>
+                  </Card>
+                </div>
+
+                <div className="flex gap-2 pt-4">
+                  <Button
+                    className="flex-1 bg-primary hover:bg-primary/90 text-white"
+                    onClick={async () => {
+                      if (selectedTransfer) {
+                        const { error } = await supabase
+                          .from('transfer_requests')
+                          .update({
+                            from_location: selectedTransfer.from_location,
+                            to_location: selectedTransfer.to_location,
+                            university_city: selectedTransfer.university_city,
+                            preferred_date: selectedTransfer.preferred_date,
+                            status: selectedTransfer.status,
+                            comment: selectedTransfer.comment,
+                          })
+                          .eq('id', selectedTransfer.id);
+
+                        if (!error) {
+                          setTransferRequest(selectedTransfer);
+                          toast({ title: "Успешно", description: "Заявка на трансфер обновлена" });
+                          setIsTransferDialogOpen(false);
+                        } else {
+                          toast({ title: "Ошибка", description: error.message, variant: "destructive" });
+                        }
+                      }
+                    }}
+                  >
+                    Сохранить изменения
+                  </Button>
+                  <Button
+                    variant="destructive"
+                    size="sm"
+                    onClick={async () => {
+                      const confirmText = `Удалить заявку на трансфер?`;
+                      if (window.confirm(confirmText)) {
+                        try {
+                          const { error } = await supabase
+                            .from('transfer_requests')
+                            .delete()
+                            .eq('id', selectedTransfer.id);
+
+                          if (error) throw error;
+
+                          toast({ title: "Успешно", description: "Заявка удалена" });
+                          setIsTransferDialogOpen(false);
+                          setTransferRequest(null);
+                          fetchTransferRequest();
+                        } catch (error: any) {
+                          toast({
+                            title: "Ошибка",
+                            description: error.message,
+                            variant: "destructive",
+                          });
+                        }
+                      }
+                    }}
+                  >
+                    <Trash2 className="h-3 w-3" />
+                  </Button>
+                </div>
+              </>
+            )}
+          </DialogContent>
+        </Dialog>
+
         {/* DataTable */}
         <DataTable
           data={students}
@@ -1658,6 +2323,6 @@ export default function AdminStudents() {
           getRowKey={(student) => student.id}
         />
       </div>
-    </AdminLayout>
+    
   );
 }

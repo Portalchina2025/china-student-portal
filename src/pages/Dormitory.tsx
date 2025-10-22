@@ -1,5 +1,4 @@
 import { useState, useEffect } from "react";
-import Layout from "@/components/Layout";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
@@ -171,7 +170,7 @@ export default function Dormitory() {
   };
 
   return (
-    <Layout adminViewMode={adminViewMode || undefined}>
+    
       <div className="max-w-6xl mx-auto space-y-6">
         <div className="flex items-center justify-between">
           <div className="flex items-center space-x-3">
@@ -320,6 +319,6 @@ export default function Dormitory() {
           </div>
         )}
       </div>
-    </Layout>
+    
   );
 }

@@ -1,5 +1,4 @@
 import { useState, useEffect } from "react";
-import AdminLayout from "@/components/AdminLayout";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
@@ -87,14 +86,14 @@ export default function CurrencyManagement() {
 
   if (loading) {
     return (
-      <AdminLayout currentPage="currency">
+      
         <div className="text-center">Загрузка...</div>
-      </AdminLayout>
+      
     );
   }
 
   return (
-    <AdminLayout currentPage="currency">
+    
       <div className="space-y-6">
         <div>
           <h1 className="text-3xl font-bold">Обмен валюты</h1>
@@ -146,6 +145,6 @@ export default function CurrencyManagement() {
           </CardContent>
         </Card>
       </div>
-    </AdminLayout>
+    
   );
 }

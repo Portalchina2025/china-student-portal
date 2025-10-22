@@ -1,5 +1,4 @@
 import { useState, useEffect } from "react";
-import Layout from "@/components/Layout";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -200,7 +199,7 @@ export default function Visa() {
   };
 
   return (
-    <Layout adminViewMode={adminViewMode || undefined}>
+    
       <div className="max-w-6xl mx-auto space-y-6">
         {/* Header */}
         <div className="text-center space-y-2">
@@ -367,6 +366,6 @@ export default function Visa() {
           </div>
         )}
       </div>
-    </Layout>
+    
   );
 }

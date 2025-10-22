@@ -1,6 +1,5 @@
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import AdminLayout from "@/components/AdminLayout";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -455,7 +454,6 @@ export default function FilesManagement() {
     });
 
   return (
-    <AdminLayout currentPage="files">
       <div className="flex flex-col gap-6">
         {/* Header section with filters */}
         <div className="space-y-6">
@@ -779,7 +777,6 @@ export default function FilesManagement() {
             </div>
           </div>
         )}
-      </div>
 
       {/* Edit Dialog */}
       {editingFile && (
@@ -888,6 +885,6 @@ export default function FilesManagement() {
           </div>
         </DialogContent>
       </Dialog>
-    </AdminLayout>
+      </div>
   );
 }
