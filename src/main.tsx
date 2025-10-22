@@ -1,9 +1,9 @@
 import { createRoot } from "react-dom/client";
 import App from "./App.tsx";
 import "./index.css";
-import { initSentry } from "./lib/sentry";
+// import { initSentry } from "./lib/sentry";
 
 // Инициализируем Sentry/GlitchTip для отслеживания ошибок
-initSentry();
+// initSentry();
 
 createRoot(document.getElementById("root")!).render(<App />);

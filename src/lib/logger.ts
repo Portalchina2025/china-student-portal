@@ -153,25 +153,25 @@ class Logger {
       await this.saveToDatabase(entry);
     }
 
-    // 3. Отправка в Sentry/GlitchTip (когда @sentry/react установлен)
-    if (level === 'error' || level === 'critical') {
-      try {
-        // @ts-ignore - Sentry может быть не установлен
-        if (typeof window !== 'undefined' && window.Sentry) {
-          // @ts-ignore
-          window.Sentry.captureException(error || new Error(message), {
-            level: level === 'critical' ? 'fatal' : 'error',
-            tags: {
-              component: componentName,
-              source,
-            },
-            extra: additionalData,
-          });
-        }
-      } catch (err) {
-        // Игнорируем ошибки Sentry
-      }
-    }
+    // 3. Отправка в Sentry/GlitchTip (ОТКЛЮЧЕНО)
+    // if (level === 'error' || level === 'critical') {
+    //   try {
+    //     // @ts-ignore - Sentry может быть не установлен
+    //     if (typeof window !== 'undefined' && window.Sentry) {
+    //       // @ts-ignore
+    //       window.Sentry.captureException(error || new Error(message), {
+    //         level: level === 'critical' ? 'fatal' : 'error',
+    //         tags: {
+    //           component: componentName,
+    //           source,
+    //         },
+    //         extra: additionalData,
+    //       });
+    //     }
+    //   } catch (err) {
+    //     // Игнорируем ошибки Sentry
+    //   }
+    // }
   }
 
   /**
