@@ -20,6 +20,7 @@ const PageLoader = () => (
 // Auth pages - загружаются всегда
 import Login from "./pages/Login";
 import AdminLogin from "./pages/AdminLogin";
+import ResetPassword from "./pages/ResetPassword";
 import NotFound from "./pages/NotFound";
 
 // Student pages - lazy load with prefetch loaders
@@ -154,6 +155,7 @@ const App = () => (
             {/* Authentication - без Layout */}
             <Route path="/login" element={<Login />} />
             <Route path="/admin/login" element={<AdminLogin />} />
+            <Route path="/reset-password" element={<ResetPassword />} />
 
             {/* Student Portal - с общим Layout */}
             <Route element={<StudentLayout />}>
