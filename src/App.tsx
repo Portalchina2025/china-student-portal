@@ -144,6 +144,28 @@ const AdminLayoutWrapper = () => {
   );
 };
 
+// Wrapper для просмотра админом ЛК студента - использует студенческий Layout
+const AdminStudentViewWrapper = () => {
+  useEffect(() => {
+    // Загружаем студенческие страницы в фоне
+    const timer = setTimeout(() => {
+      prefetchStudentPages();
+    }, 2000);
+
+    return () => clearTimeout(timer);
+  }, []);
+
+  return (
+    <AuthGuard requiredRole="admin">
+      <Layout>
+        <Suspense fallback={<div className="flex items-center justify-center min-h-[400px]"><div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div></div>}>
+          <Outlet />
+        </Suspense>
+      </Layout>
+    </AuthGuard>
+  );
+};
+
 const App = () => (
   <ErrorBoundary>
     <QueryClientProvider client={queryClient}>
@@ -170,19 +192,23 @@ const App = () => (
               <Route path="/transfer" element={<Transfer />} />
             </Route>
 
+            {/* Admin просмотр ЛК студента - со студенческим Layout */}
+            <Route path="/admin/students/:studentId" element={<AdminStudentViewWrapper />}>
+              <Route index element={<Applications />} />
+              <Route path="profile" element={<Profile />} />
+              <Route path="notifications" element={<Notifications />} />
+              <Route path="visa" element={<Visa />} />
+              <Route path="files" element={<UsefulFiles />} />
+              <Route path="exchange" element={<CurrencyExchange />} />
+              <Route path="dormitory" element={<Dormitory />} />
+              <Route path="transfer" element={<Transfer />} />
+              <Route path="partner" element={<PartnershipApplication />} />
+            </Route>
+
             {/* Admin Panel - с общим AdminLayout */}
             <Route path="/admin" element={<AdminLayoutWrapper />}>
               <Route index element={<AdminDashboard />} />
               <Route path="students" element={<AdminStudents />} />
-              <Route path="students/:studentId" element={<Applications />} />
-              <Route path="students/:studentId/profile" element={<Profile />} />
-              <Route path="students/:studentId/notifications" element={<Notifications />} />
-              <Route path="students/:studentId/visa" element={<Visa />} />
-              <Route path="students/:studentId/files" element={<UsefulFiles />} />
-              <Route path="students/:studentId/exchange" element={<CurrencyExchange />} />
-              <Route path="students/:studentId/dormitory" element={<Dormitory />} />
-              <Route path="students/:studentId/transfer" element={<Transfer />} />
-              <Route path="students/:studentId/partner" element={<PartnershipApplication />} />
               <Route path="admins" element={<Admins />} />
               <Route path="universities" element={<Universities />} />
               <Route path="universities/import" element={<UniversityImport />} />

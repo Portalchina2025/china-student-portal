@@ -188,6 +188,8 @@ export default function AdminStudents() {
   const [visaRequest, setVisaRequest] = useState<VisaRequest | null>(null);
   const [visaFormData, setVisaFormData] = useState<{ city: string; preferred_date: string; current_step: number }>({ city: '', preferred_date: '', current_step: 1 });
   const [studentVisas, setStudentVisas] = useState<Map<string, VisaRequest>>(new Map());
+  const [studentDormitories, setStudentDormitories] = useState<Map<string, DormitoryRequest>>(new Map());
+  const [studentTransfers, setStudentTransfers] = useState<Map<string, TransferRequest>>(new Map());
   const [studentApplications, setStudentApplications] = useState<Application[]>([]);
   const [selectedApplication, setSelectedApplication] = useState<Application | null>(null);
   const [dormitoryRequest, setDormitoryRequest] = useState<DormitoryRequest | null>(null);
@@ -398,6 +400,34 @@ export default function AdminStudents() {
       });
       setStudentVisas(visaMap);
 
+      // Загружаем заявки на общежитие всех студентов
+      const { data: dormitoryData, error: dormitoryError } = await supabase
+        .from("dormitory_requests")
+        .select("student_id, id, status, university_id, created_at");
+
+      if (dormitoryError) throw dormitoryError;
+
+      // Создаем Map заявок на общежитие по student_id
+      const dormitoryMap = new Map<string, DormitoryRequest>();
+      (dormitoryData || []).forEach((dormitory) => {
+        dormitoryMap.set(dormitory.student_id, dormitory as any);
+      });
+      setStudentDormitories(dormitoryMap);
+
+      // Загружаем заявки на трансфер всех студентов
+      const { data: transferData, error: transferError } = await supabase
+        .from("transfer_requests")
+        .select("student_id, id, status, university_city, created_at");
+
+      if (transferError) throw transferError;
+
+      // Создаем Map заявок на трансфер по student_id
+      const transferMap = new Map<string, TransferRequest>();
+      (transferData || []).forEach((transfer) => {
+        transferMap.set(transfer.student_id, transfer as any);
+      });
+      setStudentTransfers(transferMap);
+
       // Загружаем все заявки всех студентов
       const { data: applicationsData, error: applicationsError } = await supabase
         .from("applications")
@@ -499,27 +529,23 @@ export default function AdminStudents() {
     {
       key: "last_name",
       label: "Фамилия",
-      width: "0.9fr",
+      width: "minmax(0, 1fr)",
       sortable: true,
       sortFn: (a, b) => (a.last_name || "").localeCompare(b.last_name || ""),
-      render: (student) => (
-        <div className="text-sm whitespace-normal break-words">
-          {student.last_name || "—"}
-        </div>
-      ),
+      render: (student) => <span>{student.last_name || "—"}</span>,
     },
     {
       key: "first_name",
       label: "Имя",
-      width: "0.8fr",
+      width: "minmax(0, 1fr)",
       sortable: true,
       sortFn: (a, b) => (a.first_name || "").localeCompare(b.first_name || ""),
-      render: (student) => student.first_name || "—",
+      render: (student) => <span>{student.first_name || "—"}</span>,
     },
     {
       key: "middle_name",
       label: "Отчество",
-      width: "0.9fr",
+      width: "minmax(0, 1fr)",
       sortable: true,
       sortFn: (a, b) => (a.middle_name || "").localeCompare(b.middle_name || ""),
       render: (student) => (
@@ -529,36 +555,36 @@ export default function AdminStudents() {
     {
       key: "email",
       label: "Почта",
-      width: "1.2fr",
+      width: "minmax(0, 1fr)",
       sortable: true,
       sortFn: (a, b) => a.email.localeCompare(b.email),
-      render: (student) => student.email,
+      render: (student) => <span>{student.email}</span>,
     },
     {
       key: "phone",
       label: "Телефон",
-      width: "1.1fr",
+      width: "minmax(0, 1fr)",
       sortable: true,
       sortFn: (a, b) => (a.phone || "").localeCompare(b.phone || ""),
-      render: (student) => student.phone || "—",
+      render: (student) => <span>{student.phone || "—"}</span>,
     },
     {
       key: "city",
       label: "Город",
-      width: "0.7fr",
+      width: "minmax(0, 1fr)",
       sortable: true,
       sortFn: (a, b) => (a.city || "").localeCompare(b.city || ""),
-      render: (student) => student.city || "—",
+      render: (student) => <span>{student.city || "—"}</span>,
     },
     {
       key: "progress",
       label: "Оформление",
-      width: "1.2fr",
+      width: "minmax(0, 1fr)",
       sortable: true,
       sortFn: (a, b) => a.progress - b.progress,
       render: (student) => (
         <div className="flex items-center gap-2">
-          <div className="w-full bg-secondary rounded-full h-2 max-w-[100px]">
+          <div className="w-[100px] bg-secondary rounded-full h-2">
             <div
               className="bg-accent h-2 rounded-full transition-all duration-300"
               style={{ width: `${student.progress}%` }}
@@ -573,11 +599,11 @@ export default function AdminStudents() {
     {
       key: "applications",
       label: "Заявки",
-      width: "1fr",
+      width: "minmax(0, 1fr)",
       sortable: false,
       render: (student) => {
         const applications = allStudentApplications.get(student.id) || [];
-        if (applications.length === 0) return <div></div>;
+        if (applications.length === 0) return null;
 
         // Считаем по категориям
         const successful = applications.filter(app => app.status === 'invitation_received').length;
@@ -617,10 +643,12 @@ export default function AdminStudents() {
         }
 
         return (
-          <div className="text-sm">
-            <div className="font-medium">Всего: {applications.length}</div>
-            <div className="flex items-center gap-1.5 mt-0.5">
-              {parts}
+          <div className="dt-measure inline-flex items-center justify-center px-1.5 w-full">
+            <div className="text-sm text-center">
+              <div className="font-medium">Всего: {applications.length}</div>
+              <div className="flex items-center justify-center gap-1.5 mt-0.5">
+                {parts}
+              </div>
             </div>
           </div>
         );
@@ -628,8 +656,8 @@ export default function AdminStudents() {
     },
     {
       key: "visa",
-      label: "Заявка на визу",
-      width: "1.6fr",
+      label: "Заявки",
+      width: "minmax(0, 1fr)",
       sortable: true,
       sortFn: (a, b) => {
         const visaA = studentVisas.get(a.id);
@@ -641,18 +669,74 @@ export default function AdminStudents() {
       },
       render: (student) => {
         const visa = studentVisas.get(student.id);
-        if (!visa) return <div></div>;
+        if (!visa) return null;
 
         const step = VISA_STEPS.find(s => s.value === visa.current_step);
         const isCompleted = visa.current_step === 6;
 
         return (
-          <Badge
-            variant="default"
-            className={`text-xs whitespace-nowrap ${isCompleted ? 'bg-green-500' : 'bg-yellow-500'}`}
-          >
-            {step?.label || 'Неизвестно'}
-          </Badge>
+          <div className="dt-measure inline-flex items-center justify-center px-1.5 w-full">
+            <Badge
+              variant="default"
+              className={`text-xs whitespace-nowrap ${isCompleted ? 'bg-green-500' : 'bg-yellow-500'}`}
+            >
+              {step?.label || 'Неизвестно'}
+            </Badge>
+          </div>
+        );
+      },
+    },
+    {
+      key: "dormitory",
+      label: "Общежитие",
+      width: "minmax(0, 1fr)",
+      sortable: true,
+      sortFn: (a, b) => {
+        const dormA = studentDormitories.get(a.id);
+        const dormB = studentDormitories.get(b.id);
+        if (!dormA && !dormB) return 0;
+        if (!dormA) return 1;
+        if (!dormB) return -1;
+        return (dormA.status || "").localeCompare(dormB.status || "");
+      },
+      render: (student) => {
+        const dormitory = studentDormitories.get(student.id);
+        if (!dormitory) return null;
+
+        const statusInfo = getDormitoryStatusInfo(dormitory.status);
+        return (
+          <div className="dt-measure inline-flex items-center justify-center px-1.5 w-full">
+            <Badge variant={statusInfo.variant} className="text-xs whitespace-nowrap">
+              {statusInfo.label}
+            </Badge>
+          </div>
+        );
+      },
+    },
+    {
+      key: "transfer",
+      label: "Трансфер",
+      width: "1fr",
+      sortable: true,
+      sortFn: (a, b) => {
+        const transA = studentTransfers.get(a.id);
+        const transB = studentTransfers.get(b.id);
+        if (!transA && !transB) return 0;
+        if (!transA) return 1;
+        if (!transB) return -1;
+        return (transA.status || "").localeCompare(transB.status || "");
+      },
+      render: (student) => {
+        const transfer = studentTransfers.get(student.id);
+        if (!transfer) return null;
+
+        const statusInfo = getTransferStatusInfo(transfer.status);
+        return (
+          <div className="dt-measure inline-flex items-center justify-center px-1.5 w-full">
+            <Badge variant={statusInfo.variant} className="text-xs whitespace-nowrap">
+              {statusInfo.label}
+            </Badge>
+          </div>
         );
       },
     },
@@ -661,7 +745,7 @@ export default function AdminStudents() {
       label: "",
       width: "60px",
       render: (student) => (
-        <div className="flex items-center justify-end">
+        <div className="flex items-center justify-center -translate-x-8">
           <Button
             size="sm"
             variant="ghost"
