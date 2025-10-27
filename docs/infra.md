@@ -6,7 +6,7 @@ This document describes the Docker infrastructure setup and how to manage contai
 
 The project uses **Docker Compose** for local development and deployment:
 
-- **Deployment Location**: `/root/workdir/china-campus-guide/deployment/`
+- **Deployment Location**: `/root/workdir/china-student-portal/deployment/`
 - **Docker Compose Project**: `supabase` (for Supabase services)
 - **Management**: Standard `docker compose` commands
 
@@ -15,7 +15,7 @@ The project uses **Docker Compose** for local development and deployment:
 ### Project Structure
 
 ```
-/root/workdir/china-campus-guide/
+/root/workdir/china-student-portal/
 ├── deployment/
 │   ├── docker-compose.yml           # Main compose file
 │   ├── app/                         # Frontend application
@@ -148,7 +148,7 @@ docker compose up -d
 All environment variables are centralized in **project root `.env`**:
 
 ```
-/root/workdir/china-campus-guide/.env
+/root/workdir/china-student-portal/.env
 ```
 
 Deployment folders use **symlinks** to reference this file:
@@ -508,13 +508,13 @@ source .env && docker exec supabase-db pg_dump -U postgres postgres > backup.sql
 
 4. **Apply migrations**:
    ```bash
-   cd /root/workdir/china-campus-guide
+   cd /root/workdir/china-student-portal
    source .env && supabase db push --db-url "$SUPABASE_DB_URL"
    ```
 
 5. **Deploy Edge Functions**:
    ```bash
-   cp -r supabase/functions/* deployment/supabase/volumes/functions/
+   cp -r deployment/supabase/functions/* deployment/supabase/volumes/functions/
    cd deployment/supabase
    docker compose restart functions
    ```

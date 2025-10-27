@@ -1,6 +1,6 @@
 # Система мониторинга и логирования
 
-Полное руководство по системе мониторинга China Campus Guide.
+Полное руководство по системе мониторинга China Student Portal.
 
 ## Содержание
 
@@ -322,7 +322,7 @@ export function initSentry() {
 **4. Перезапустить приложение:**
 
 ```bash
-docker restart china-campus-guide
+docker restart china-student-portal
 ```
 
 ---
@@ -426,7 +426,7 @@ docker ps --filter name=china-campus
 **2. Проверить логи приложения:**
 
 ```bash
-docker logs china-campus-guide --tail 100
+docker logs china-student-portal --tail 100
 ```
 
 **3. Проверить Caddy:**
@@ -696,7 +696,7 @@ grafana:
 **Решение**:
 
 ```bash
-cd /root/workdir/china-campus-guide
+cd /root/workdir/china-student-portal
 source .env && psql "$SUPABASE_DB_URL" -f deployment/supabase/migrations/00021_error_logs.sql
 ```
 

@@ -4,7 +4,7 @@ This project uses a **self-hosted Supabase** instance running in Docker within t
 
 ## Overview
 
-- **Supabase Location**: `/root/workdir/china-campus-guide/deployment/supabase/`
+- **Supabase Location**: `/root/workdir/china-student-portal/deployment/supabase/`
 - **Docker Compose Project**: `supabase` (new dedicated project)
 - **Management**: Via docker-compose commands in deployment folder
 - **Supabase CLI**: Used for database operations with `--db-url` parameter
@@ -102,38 +102,43 @@ supabase/migrations/
 
 ### Function Location
 
-Functions are stored in:
-- **Project source**: `supabase/functions/` (development/version control)
-- **Runtime**: `deployment/supabase/volumes/functions/` (actual execution in container)
+Functions are stored in `deployment/supabase/volumes/functions/` and are:
+- **Version controlled** - committed to git as source code
+- **Automatically mounted** - Docker mounts this directory to `/home/deno/functions` inside the container
+- **No copying needed** - Deno compiles and runs them directly
 
 ### Available Functions
 
 1. **create-admin** - Create new admin user with email notification
 2. **create-student** - Create new student user with credentials email
 3. **create-first-admin** - Bootstrap first admin account
+4. **reset-password** - Reset password for users
+5. **send-notification** - Send notifications to users
 
 ### Deploying Functions
 
 Since this is self-hosted Docker Supabase, **NOT** cloud, you cannot use `supabase functions deploy`.
 
-**Option 1: Copy manually** (recommended for single updates)
+**How it works:**
+- Functions are in `deployment/supabase/volumes/functions/`
+- This directory is mounted to the Edge Functions container via docker-compose
+- To apply changes after editing a function, simply restart the container:
+
 ```bash
-# Copy specific function from project to deployment
-cp -r supabase/functions/create-admin deployment/supabase/volumes/functions/
+# Navigate to deployment directory
+cd deployment/supabase
 
 # Restart Edge Functions container
-cd deployment/supabase
 docker compose restart functions
-```
 
-**Option 2: Sync all functions**
-```bash
-# Sync all functions from project to deployment
-rsync -av --delete supabase/functions/ deployment/supabase/volumes/functions/
+# Wait a few seconds for functions to reload
+sleep 5
 
-# Restart container
-cd deployment/supabase
-docker compose restart functions
+# Test the function
+curl -X POST http://localhost:8000/functions/v1/your-function \
+  -H "Authorization: Bearer YOUR_ANON_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"test": "data"}'
 ```
 
 ### Function Environment Variables
@@ -248,7 +253,7 @@ s3://68aeef5d-china-students-portal-dev/
 
 1. **Update project `.env` file:**
    ```bash
-   cd /root/workdir/china-campus-guide
+   cd /root/workdir/china-student-portal
    nano .env
    # Edit S3_ACCESS_KEY_ID, S3_SECRET_ACCESS_KEY, etc.
    ```
@@ -506,7 +511,7 @@ The function can't find `RESEND_API_KEY`.
 
 1. **Always use environment variables** - Never hardcode URLs or keys
 2. **Test migrations on backup first** - Database changes can be destructive
-3. **Version control functions** - Keep `supabase/functions/` in git
+3. **Version control functions** - Keep `deployment/supabase/volumes/functions/` in git
 4. **Monitor logs** - Edge Functions logs are crucial for debugging
 5. **Document schema changes** - Add comments to migration files
 6. **Use transactions** - Wrap related schema changes in BEGIN/COMMIT blocks

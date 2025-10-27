@@ -1,4 +1,4 @@
-# Бэклог проекта China Campus Guide
+# Бэклог проекта China Student Portal
 
 **Дата обновления:** 2025-10-10
 **Версия:** 1.0
@@ -61,7 +61,7 @@
 
 **Файлы для изменения:**
 - `src/pages/Notifications.tsx` - полная реализация
-- `supabase/functions/create-notification/index.ts` - новая функция
+- `deployment/supabase/functions/create-notification/index.ts` - новая функция
 - `supabase/migrations/YYYYMMDDHHMMSS_add_notification_triggers.sql` - новая миграция
 - `src/components/Header.tsx` - индикатор непрочитанных
 - `src/hooks/useNotifications.ts` - новый хук
@@ -524,7 +524,7 @@
 - `src/pages/ForgotPassword.tsx`
 - `src/pages/AdminForgotPassword.tsx`
 - `src/pages/ResetPassword.tsx`
-- `supabase/functions/reset-password/index.ts`
+- `deployment/supabase/functions/reset-password/index.ts`
 
 **Критерии завершения:**
 - Пользователи могут запросить сброс пароля
@@ -625,7 +625,7 @@
 
 **Файлы для изменения:**
 - `src/App.tsx` - раскомментировать маршрут
-- `supabase/functions/create-first-admin/index.ts` - добавить защиту
+- `deployment/supabase/functions/create-first-admin/index.ts` - добавить защиту
 
 **Критерии завершения:**
 - Функция работает для создания первого админа

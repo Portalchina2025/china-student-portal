@@ -17,7 +17,7 @@ supabase migration new migration_name
 
 ```bash
 # Deploy function (copy to volume)
-cp -r supabase/functions/function-name /root/workdir/n8n-installer/supabase/docker/volumes/functions/
+cp -r deployment/supabase/functions/function-name /root/workdir/n8n-installer/supabase/docker/volumes/functions/
 
 # Restart to reload
 cd /root/workdir/n8n-installer/supabase/docker
@@ -106,7 +106,7 @@ cat /root/workdir/n8n-installer/supabase/docker/.env | grep KEY
 
 ```bash
 # Project root
-/root/workdir/china-campus-guide/
+/root/workdir/china-student-portal/
 
 # Supabase infrastructure
 /root/workdir/n8n-installer/supabase/docker/

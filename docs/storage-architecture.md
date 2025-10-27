@@ -22,7 +22,7 @@
 
 ## Общий обзор
 
-China Campus Guide использует **Supabase Storage** в режиме **S3 backend** для хранения файлов. Все файлы физически хранятся в S3-совместимом хранилище **Timeweb.cloud**, а Supabase Storage выступает в роли proxy с встроенными RLS политиками и управлением доступом.
+China Student Portal использует **Supabase Storage** в режиме **S3 backend** для хранения файлов. Все файлы физически хранятся в S3-совместимом хранилище **Timeweb.cloud**, а Supabase Storage выступает в роли proxy с встроенными RLS политиками и управлением доступом.
 
 ### Архитектурная схема
 
@@ -407,7 +407,7 @@ FILE_SIZE_LIMIT=52428800                              # 50MB в байтах
 
 ### Для Frontend (Vite)
 
-Расположение: `/root/workdir/china-campus-guide/.env`
+Расположение: `/root/workdir/china-student-portal/.env`
 
 ```bash
 # Supabase Configuration
@@ -603,7 +603,7 @@ SELECT auth.jwt()->>'role' as role;
 
 3. **Пересоздать политики:**
 ```bash
-cd /root/workdir/china-campus-guide
+cd /root/workdir/china-student-portal
 source .env
 supabase db push --db-url "$SUPABASE_DB_URL"
 ```
@@ -838,7 +838,7 @@ await supabase.from('useful_files').delete().eq('id', fileId);
 
 ## Контакты для поддержки
 
-- **Проект:** China Campus Guide
+- **Проект:** China Student Portal
 - **Документация:** `/docs`
 - **Инфраструктура:** [docs/infra.md](./infra.md)
 - **Supabase:** [docs/supabase.md](./supabase.md)

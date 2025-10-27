@@ -35,7 +35,7 @@ All management rules are in `.project/rules/management/`:
 **IMPORTANT:** Always read and follow these rules when working on the project.
 
 ## Project Overview
-China Campus Guide - a student portal application for managing Chinese university applications, visas, dormitory, transfers, and administrative tasks. Built with React, TypeScript, Vite, shadcn/ui, and Supabase (self-hosted).
+China Student Portal - a student portal application for managing Chinese university applications, visas, dormitory, transfers, and administrative tasks. Built with React, TypeScript, Vite, shadcn/ui, and Supabase (self-hosted).
 
 ## Documentation
 
@@ -82,12 +82,17 @@ source .env && supabase db <command> --db-url "$SUPABASE_DB_URL"
 
 ⚠️ **Self-hosted Supabase CANNOT use `supabase functions deploy`**
 
-Functions must be copied to the deployment volume and container restarted:
+Edge Functions are stored in volumes and automatically mounted to the container:
 ```bash
-# Copy functions to deployment volume
-cp -r supabase/functions/create-admin deployment/supabase/volumes/functions/
+# Functions source code location (committed to git):
+deployment/supabase/volumes/functions/
+  ├── create-admin/
+  ├── create-first-admin/
+  ├── create-student/
+  ├── reset-password/
+  └── send-notification/
 
-# Restart Edge Functions container
+# To apply changes after editing functions:
 cd deployment/supabase
 docker compose restart functions
 ```
@@ -135,7 +140,7 @@ Two distinct user flows with role-based access:
 - Migrations are timestamped SQL files
 - Schema includes: profiles (with role), universities, applications, visas, documents, etc.
 
-**Edge Functions** (`supabase/functions/`):
+**Edge Functions** (`deployment/supabase/functions/`):
 - Deno-based serverless functions
 - `create-student`, `create-admin`, `create-first-admin` - user creation with email notifications via Resend
 - All functions require JWT verification (`verify_jwt = true` in config.toml)

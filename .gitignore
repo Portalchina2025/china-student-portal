@@ -38,3 +38,17 @@ deployment/supabase/.temp/
 
 # Temporary files
 tmp/
+*.timestamp-*
+vite.config.ts.timestamp-*
+
+# Environment files
+.env
+.env.local
+.env.production
+.env.*.local
+secrets.txt
+backup-*.sql
+backup-*.sql.gz
+
+# Datasets (usually large)
+datasets/

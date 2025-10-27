@@ -131,7 +131,7 @@ const handler = async (req: Request): Promise<Response> => {
         <p>Если вы не запрашивали восстановление пароля, просто проигнорируйте это письмо.</p>
         <hr style="margin: 20px 0; border: none; border-top: 1px solid #eee;">
         <p style="color: #666; font-size: 12px;">
-          China Students Portal<br>
+          China Student Portal<br>
           <a href="https://t.me/portalchina_support">Техническая поддержка</a>
         </p>
       `,

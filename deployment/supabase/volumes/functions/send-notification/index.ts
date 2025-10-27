@@ -53,26 +53,19 @@ const handler = async (req: Request): Promise<Response> => {
       throw new Error("Неверный токен авторизации");
     }
 
-    const { user_id, entity_type, entity_id, title, message, link }: SendNotificationRequest =
-      await req.json();
-
-    // Check authorization:
-    // - Admin can send notifications to anyone
-    // - Student can only send notifications to themselves
+    // Check if requesting user is admin
     const { data: profile } = await supabaseAdmin
       .from("profiles")
       .select("role")
       .eq("id", user.id)
       .single();
 
-    const isAdmin = profile?.role === "admin";
-    const isSelfNotification = user.id === user_id;
-
-    if (!isAdmin && !isSelfNotification) {
-      throw new Error("Недостаточно прав для отправки уведомлений другим пользователям");
+    if (profile?.role !== "admin") {
+      throw new Error("Недостаточно прав для отправки уведомлений");
     }
 
-    console.log("Received notification request:", { user_id, entity_type, entity_id, title });
+    const { user_id, entity_type, entity_id, title, message, link }: SendNotificationRequest =
+      await req.json();
 
     // Validate required fields
     if (!user_id || !entity_type || !entity_id || !title || !message || !link) {
@@ -86,7 +79,6 @@ const handler = async (req: Request): Promise<Response> => {
     }
 
     // Get student profile with name and email
-    console.log("Fetching student profile for user_id:", user_id);
     const { data: studentProfile, error: profileError } = await supabaseAdmin
       .from("profiles")
       .select("email, first_name, last_name")
@@ -94,10 +86,8 @@ const handler = async (req: Request): Promise<Response> => {
       .single();
 
     if (profileError || !studentProfile) {
-      console.error("Student profile error:", profileError);
       throw new Error("Студент не найден");
     }
-    console.log("Student profile fetched:", studentProfile.email);
 
     const studentName = `${studentProfile.first_name} ${studentProfile.last_name}`.trim();
     const appUrl = Deno.env.get("APP_URL")!;
@@ -105,7 +95,6 @@ const handler = async (req: Request): Promise<Response> => {
     const emailFrom = Deno.env.get("EMAIL_FROM")!;
 
     // Create notification in database
-    console.log("Creating notification in database...");
     const { data: notification, error: notificationError } = await supabaseAdmin
       .from("notifications")
       .insert({
@@ -124,10 +113,10 @@ const handler = async (req: Request): Promise<Response> => {
       console.error("Failed to create notification:", notificationError);
       throw new Error("Не удалось создать уведомление в БД");
     }
-    console.log("Notification created in DB with id:", notification.id);
 
     // Send email notification
-    const emailBody = `Здравствуйте, ${studentProfile.first_name},
+    const emailBody = `
+${studentProfile.first_name},
 
 ${message}
 
@@ -135,12 +124,10 @@ ${message}
 ${fullLink}
 
 ---
-China Students Portal
-Свяжитесь с вашим менеджером по любым вопросам:
+China Student Portal
 https://t.me/portalchina_support
     `.trim();
 
-    console.log("Sending email to:", studentProfile.email);
     try {
       const emailResult = await resend.emails.send({
         from: emailFrom,
@@ -152,15 +139,12 @@ https://t.me/portalchina_support
       if (emailResult.error) {
         console.error("Failed to send email via Resend:", emailResult.error);
         // Don't throw - notification is already created in DB
-      } else {
-        console.log("Email sent successfully, id:", emailResult.data?.id);
       }
     } catch (emailError) {
       console.error("Email sending exception:", emailError);
       // Don't throw - notification is already created in DB
     }
 
-    console.log("Returning success response");
     return new Response(
       JSON.stringify({
         success: true,

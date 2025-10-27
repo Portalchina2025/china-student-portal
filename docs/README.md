@@ -1,79 +1,131 @@
-# China Campus Guide - Documentation
+# 📚 Документация China Student Portal
 
-Welcome to the China Campus Guide technical documentation.
+Полная техническая документация проекта.
 
-## Quick Start
+## 🚀 Быстрый старт
 
-- **New to the project?** Start with [CLAUDE.md](../CLAUDE.md) in the root directory
-- **Working with database?** See [Supabase Documentation](supabase.md)
-- **Managing containers?** See [Infrastructure Documentation](infra.md)
+- **[Production Deployment Guide](../DEPLOYMENT.md)** - полное руководство по развёртыванию на production
+- **[Quick Commands Cheatsheet](CHEATSHEET.md)** - частые команды для быстрого доступа
 
-## Documentation Index
+## 📖 Основные разделы
 
-### [Supabase Documentation](supabase.md)
-Complete guide for working with the self-hosted Supabase instance:
-- Database migrations and schema management
-- Edge Functions deployment and configuration
-- Authentication keys and secrets
-- Common operations and troubleshooting
+### Инфраструктура
 
-### [Infrastructure Documentation](infra.md)
-Docker container and infrastructure management:
-- Docker Compose operations with `-p localai`
-- Container lifecycle management
-- Environment variable configuration
-- Volume and network management
-- Debugging and maintenance procedures
+- **[Infrastructure Guide](infra.md)** - Docker контейнеры, управление сервисами, volumes, networks
+- **[Supabase Guide](supabase.md)** - база данных, миграции, Edge Functions, RLS политики
+- **[Monitoring Setup](monitoring.md)** - Grafana + Prometheus настройка и дашборды
 
-## Key Concepts
+### Разработка
 
-### Self-Hosted Supabase
-This project uses a **self-hosted Supabase** running in Docker, NOT cloud Supabase. This means:
-- Cannot use `supabase functions deploy` (must copy to volume)
-- Must use `--db-url` parameter for all database operations
-- Infrastructure is managed separately in `/root/workdir/n8n-installer/`
+- **[Storage Architecture](storage-architecture.md)** - файловое хранилище (S3 + Supabase Storage)
+- **[Project Instructions (CLAUDE.md)](../CLAUDE.md)** - инструкции для AI ассистента и разработчиков
 
-### Docker Project: `localai`
-All containers run under a single docker-compose project named `localai`:
-- **Always** use `-p localai` flag with docker-compose commands
-- Project spans multiple compose files but managed as one unit
-- Includes Supabase + supporting infrastructure (postgres, redis, etc.)
+### Project Management
 
-### Environment Variables
-Three levels of environment configuration:
-1. **Project `.env`** - Frontend and development settings
-2. **Docker `.env`** - Container configuration at `/root/workdir/n8n-installer/supabase/docker/.env`
-3. **Compose environment** - Variables passed through docker-compose.yml
+- **[Project State](../.project/management/01-PROJECT-STATE.md)** - текущее состояние, метрики, завершённые задачи
+- **[Backlog](../.project/management/02-BACKLOG.md)** - полный бэклог задач с приоритетами
+- **[Current Sprint](../.project/management/04-CURRENT_SPRINT.md)** - текущий спринт и прогресс
+- **[Decisions Log](../.project/management/05-DECISIONS.md)** - архитектурные и технические решения
+- **[Known Problems](../.project/management/05-PROBLEMS.md)** - известные проблемы и блокеры
 
-## Quick Reference
+### Требования
 
-```bash
-# Apply database migrations
-source .env && supabase db push --db-url "$SUPABASE_DB_URL"
+- **[Business Requirements](project-requirements/business-task.md)** - полные функциональные требования проекта
 
-# Deploy Edge Function
-cp -r supabase/functions/my-function /root/workdir/n8n-installer/supabase/docker/volumes/functions/
-cd /root/workdir/n8n-installer/supabase/docker
-docker compose -p localai restart functions
+## 🛠 Скрипты автоматизации
 
-# View logs
-docker logs -f supabase-edge-functions
+Все скрипты находятся в папке [scripts/](../scripts/)
 
-# Check container status
-docker compose -p localai ps
+| Скрипт | Описание | Использование |
+|--------|----------|---------------|
+| [setup-system.sh](../scripts/setup-system.sh) | Установка Docker, зависимостей, настройка firewall | `sudo bash scripts/setup-system.sh` |
+| [generate-secrets.sh](../scripts/generate-secrets.sh) | Генерация production секретов (JWT, пароли) | `bash scripts/generate-secrets.sh` |
+| [apply-migrations.sh](../scripts/apply-migrations.sh) | Применение всех SQL миграций к БД | `bash scripts/apply-migrations.sh` |
+| [deploy-production.sh](../scripts/deploy-production.sh) | Полный production деплой (все контейнеры + миграции) | `bash scripts/deploy-production.sh` |
+| [create-first-admin.sh](../scripts/create-first-admin.sh) | Создание первого админа через Edge Function | `bash scripts/create-first-admin.sh` |
+
+**Детальная документация:** [scripts/README.md](../scripts/README.md)
+
+## 📁 Структура документации
+
+```
+docs/
+├── README.md                    # Этот файл - индекс документации
+├── supabase.md                  # Supabase setup & operations
+├── infra.md                     # Docker infrastructure
+├── monitoring.md                # Grafana + Prometheus
+├── storage-architecture.md      # File storage design
+├── CHEATSHEET.md                # Quick reference commands
+└── project-requirements/
+    └── business-task.md         # Business requirements
 ```
 
-## Getting Help
+## 🔗 Полезные ссылки
 
-1. Check the relevant documentation page
-2. Look for similar issues in troubleshooting sections
-3. Verify environment variables and container status
-4. Check logs: `docker logs <container-name>`
+### Internal Documentation
+- [Main README](../README.md) - основная информация о проекте
+- [Deployment Guide](../DEPLOYMENT.md) - production deployment
+- [Claude Instructions](../CLAUDE.md) - AI assistant & developer guidelines
 
-## Contributing to Documentation
+### External Resources
+- [Supabase Self-Hosting Docs](https://supabase.com/docs/guides/self-hosting/docker)
+- [Caddy Documentation](https://caddyserver.com/docs/)
+- [Docker Compose Reference](https://docs.docker.com/compose/)
+- [PostgreSQL Documentation](https://www.postgresql.org/docs/)
 
-When updating infrastructure or processes:
-1. Update the relevant documentation file
-2. Add references in [CLAUDE.md](../CLAUDE.md) if needed
-3. Keep examples and commands up to date
-4. Test commands before documenting them
+## 🔑 Ключевые концепции
+
+### Self-Hosted Supabase
+
+Проект использует **self-hosted Supabase** в Docker (не cloud версию):
+- 13 контейнеров (Kong, PostgreSQL, Storage, Auth, Functions, etc.)
+- Локация: `deployment/supabase/`
+- Миграции применяются через psql: `source .env && psql "$SUPABASE_DB_URL" -f migration.sql`
+- Edge Functions деплоятся через копирование в volume и рестарт
+
+### S3 Storage Backend
+
+Supabase Storage настроен на внешний S3 (Timeweb.cloud):
+- Bucket: production/dev buckets
+- Структура: `bucket/stub/bucket-name/category/file`
+- Два основных бакета: `documents` (приватный), `useful-files` (публичный)
+
+### Environment Detection
+
+Определение окружения через переменную `NODE_ENV`:
+- `production` - production mode
+- `development` - dev mode
+- `staging` - staging mode
+
+### Docker Compose Модульная структура
+
+```
+deployment/
+├── docker-compose.yml           # Main (includes all)
+├── app/docker-compose.app.yml   # Frontend
+├── caddy/docker-compose.caddy.yml # Reverse proxy + SSL
+├── monitoring/docker-compose.monitoring.yml # Metrics
+└── supabase/docker-compose.yml  # Backend stack
+```
+
+## 🆘 Получение помощи
+
+1. **Проверь релевантную документацию** в этой папке
+2. **Посмотри troubleshooting секции** в [infra.md](infra.md) и [supabase.md](supabase.md)
+3. **Проверь логи**: `docker compose logs <service>`
+4. **Проверь статус**: `docker compose ps`
+5. **Создай issue** на GitHub с описанием проблемы и логами
+
+## 📝 Contributing to Documentation
+
+При обновлении инфраструктуры или процессов:
+
+1. Обнови соответствующий файл документации
+2. Добавь ссылки в [CLAUDE.md](../CLAUDE.md) если нужно
+3. Обнови примеры команд и конфигураций
+4. Протестируй команды перед добавлением в документацию
+
+---
+
+**Обновлено:** 2025-10-27
+**Версия документации:** 2.0
