@@ -148,23 +148,23 @@ echo ""
 echo "======================================================================"
 echo "🎨 Step 4/6: Building and starting application"
 echo "======================================================================"
-cd "$PROJECT_ROOT/deployment/app"
+cd "$PROJECT_ROOT/deployment"
 
 echo "   Building application container..."
-docker compose build --no-cache
+docker compose build app --no-cache
 
 echo "   Starting application..."
-docker compose up -d
+docker compose up -d app
 
 echo "   Waiting for application to start..."
 sleep 5
 
 # Check if app is running
-if docker compose ps | grep -q "Up"; then
+if docker compose ps app | grep -q "Up"; then
   echo "   ✅ Application started"
 else
   echo "   ❌ Application failed to start"
-  docker compose logs --tail=20
+  docker compose logs app --tail=20
   exit 1
 fi
 
@@ -172,10 +172,9 @@ echo ""
 echo "======================================================================"
 echo "🔒 Step 5/6: Starting Caddy (SSL/HTTPS)"
 echo "======================================================================"
-cd "$PROJECT_ROOT/deployment/caddy"
 
 echo "   Starting Caddy reverse proxy..."
-docker compose up -d
+docker compose up -d caddy
 
 echo "   Waiting for SSL certificates (this may take 30-60s)..."
 sleep 10
@@ -186,12 +185,12 @@ docker compose logs caddy 2>&1 | grep -i "certificate" | tail -5 || echo "   (ch
 
 sleep 5
 
-if docker compose ps | grep -q "Up"; then
+if docker compose ps caddy | grep -q "Up"; then
   echo "   ✅ Caddy started"
   echo "   🔐 SSL certificates will be obtained automatically"
 else
   echo "   ❌ Caddy failed to start"
-  docker compose logs --tail=20
+  docker compose logs caddy --tail=20
   exit 1
 fi
 
@@ -220,13 +219,13 @@ echo ""
 echo "======================================================================"
 echo "📊 Step 7/7: Starting monitoring (optional)"
 echo "======================================================================"
-cd "$PROJECT_ROOT/deployment/monitoring"
+cd "$PROJECT_ROOT/deployment"
 
 read -p "Start monitoring stack (Grafana/Prometheus)? (y/N): " -n 1 -r
 echo
 if [[ $REPLY =~ ^[Yy]$ ]]; then
   echo "   Starting monitoring..."
-  docker compose up -d
+  docker compose up -d prometheus grafana node-exporter cadvisor postgresus
   echo "   ✅ Monitoring started"
   echo "   📊 Grafana will be available at: https://${GRAFANA_HOSTNAME:-monitoring.${APP_HOSTNAME}}"
 else
@@ -260,12 +259,13 @@ echo "📊 Check status:"
 echo "   cd deployment && docker compose ps"
 echo ""
 echo "📝 View logs:"
-echo "   cd deployment/app && docker compose logs -f"
+echo "   cd deployment && docker compose logs -f app"
+echo "   cd deployment && docker compose logs -f caddy"
 echo "   cd deployment/supabase && docker compose logs -f kong"
-echo "   cd deployment/caddy && docker compose logs -f"
 echo ""
 echo "🔄 Restart services:"
-echo "   cd deployment/<service> && docker compose restart"
+echo "   cd deployment && docker compose restart <service>"
+echo "   cd deployment/supabase && docker compose restart"
 echo ""
 echo "======================================================================"
 echo ""

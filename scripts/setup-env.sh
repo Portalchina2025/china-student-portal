@@ -291,7 +291,148 @@ SUPABASE_URL=https://\${SUPABASE_HOSTNAME}
 SUPABASE_SERVICE_ROLE_KEY=\${SERVICE_ROLE_KEY}
 EOF
 
-echo "✅ .env file created successfully"
+echo "✅ Root .env file created successfully"
+echo ""
+
+echo "======================================================================"
+echo "💾 Creating deployment/supabase/.env file"
+echo "======================================================================"
+echo ""
+
+# Create Supabase .env file
+cat > deployment/supabase/.env <<EOF
+############
+# Secrets
+# Generated: $(date)
+############
+
+POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
+JWT_SECRET=${JWT_SECRET}
+ANON_KEY=${ANON_KEY}
+SERVICE_ROLE_KEY=${SERVICE_ROLE_KEY}
+DASHBOARD_USERNAME=admin
+DASHBOARD_PASSWORD=${DASHBOARD_PASSWORD}
+SECRET_KEY_BASE=$(openssl rand -base64 64 | tr -d '\n')
+VAULT_ENC_KEY=$(openssl rand -base64 32 | tr -d '\n')
+PG_META_CRYPTO_KEY=$(openssl rand -base64 32 | tr -d '\n')
+
+############
+# Database
+############
+
+POSTGRES_HOST=db
+POSTGRES_DB=postgres
+POSTGRES_PORT=5432
+
+############
+# Supavisor -- Database pooler
+############
+
+POOLER_PROXY_PORT_TRANSACTION=6543
+POOLER_DEFAULT_POOL_SIZE=20
+POOLER_MAX_CLIENT_CONN=100
+POOLER_TENANT_ID=${POSTGRES_TENANT_ID}
+POOLER_DB_POOL_SIZE=5
+
+############
+# API Proxy - Kong
+############
+
+KONG_HTTP_PORT=8000
+KONG_HTTPS_PORT=8443
+
+############
+# API - PostgREST
+############
+
+PGRST_DB_SCHEMAS=public,storage,graphql_public
+
+############
+# Auth - GoTrue
+############
+
+SITE_URL=https://${APP_HOSTNAME}
+ADDITIONAL_REDIRECT_URLS=
+JWT_EXPIRY=3600
+DISABLE_SIGNUP=false
+API_EXTERNAL_URL=http://localhost:8000
+
+## Mailer Config
+MAILER_URLPATHS_CONFIRMATION="/auth/v1/verify"
+MAILER_URLPATHS_INVITE="/auth/v1/verify"
+MAILER_URLPATHS_RECOVERY="/auth/v1/verify"
+MAILER_URLPATHS_EMAIL_CHANGE="/auth/v1/verify"
+
+## Email auth
+ENABLE_EMAIL_SIGNUP=true
+ENABLE_EMAIL_AUTOCONFIRM=false
+SMTP_ADMIN_EMAIL=${LETSENCRYPT_EMAIL}
+SMTP_HOST=supabase-mail
+SMTP_PORT=2500
+SMTP_USER=fake_mail_user
+SMTP_PASS=fake_mail_password
+SMTP_SENDER_NAME=fake_sender
+ENABLE_ANONYMOUS_USERS=false
+
+## Phone auth
+ENABLE_PHONE_SIGNUP=false
+ENABLE_PHONE_AUTOCONFIRM=false
+
+############
+# Studio - Dashboard
+############
+
+STUDIO_DEFAULT_ORGANIZATION=China Student Portal
+STUDIO_DEFAULT_PROJECT=${NODE_ENV}
+
+SUPABASE_PUBLIC_URL=http://localhost:8000
+
+# Enable webp support
+IMGPROXY_ENABLE_WEBP_DETECTION=true
+
+OPENAI_API_KEY=
+
+############
+# Functions
+############
+
+FUNCTIONS_VERIFY_JWT=false
+
+############
+# Logs - Analytics
+############
+
+LOGFLARE_PUBLIC_ACCESS_TOKEN=$(openssl rand -base64 32 | tr -d '\n')
+LOGFLARE_PRIVATE_ACCESS_TOKEN=$(openssl rand -base64 32 | tr -d '\n')
+
+# Docker socket location
+DOCKER_SOCKET_LOCATION=/var/run/docker.sock
+
+# Google Cloud (not used)
+GOOGLE_PROJECT_ID=
+GOOGLE_PROJECT_NUMBER=
+
+############
+# S3 Storage Backend (Timeweb.cloud)
+############
+
+STORAGE_S3_BUCKET=${S3_BUCKET}
+STORAGE_S3_ENDPOINT=https://s3.twcstorage.ru
+STORAGE_S3_REGION=ru-1
+STORAGE_S3_FORCE_PATH_STYLE=true
+AWS_ACCESS_KEY_ID=${S3_ACCESS_KEY_ID}
+AWS_SECRET_ACCESS_KEY=${S3_SECRET_ACCESS_KEY}
+
+############
+# Edge Functions Environment
+############
+
+APP_URL=https://${APP_HOSTNAME}
+EMAIL_FROM=${EMAIL_FROM}
+RESEND_API_KEY=${RESEND_API_KEY}
+EOF
+
+echo "✅ Supabase .env file created successfully"
 echo ""
 
 echo "======================================================================"
@@ -315,7 +456,9 @@ echo ""
 echo "⚠️  IMPORTANT: Save admin password securely!"
 echo ""
 echo "📝 Next steps:"
-echo "   1. Review .env file: nano .env"
+echo "   1. Review .env files:"
+echo "      - nano .env (root - for frontend & Caddy)"
+echo "      - nano deployment/supabase/.env (for Docker containers)"
 echo "   2. Configure DNS records (A records → server IP):"
 echo "      - $APP_HOSTNAME"
 echo "      - $SUPABASE_HOSTNAME"
