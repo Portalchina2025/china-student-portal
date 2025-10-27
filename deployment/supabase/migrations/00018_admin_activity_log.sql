@@ -19,7 +19,7 @@ DO $$ BEGIN
   CREATE POLICY "Admins can view all activity logs"
   ON public.admin_activity_log
   FOR SELECT
-  USING (public.is_admin(auth.uid()));
+  USING (public.is_admin((select auth.uid())));
 EXCEPTION WHEN duplicate_object THEN null;
 END $$;
 
@@ -28,7 +28,7 @@ DO $$ BEGIN
   ON public.admin_activity_log
   FOR INSERT
   WITH CHECK (
-    admin_id = auth.uid() AND public.is_admin(auth.uid())
+    admin_id = (select auth.uid()) AND public.is_admin((select auth.uid()))
   );
 EXCEPTION WHEN duplicate_object THEN null;
 END $$;
@@ -72,7 +72,7 @@ BEGIN
 
   RETURN v_log_id;
 END;
-$$ LANGUAGE plpgsql SECURITY DEFINER;
+$$ LANGUAGE plpgsql SECURITY DEFINER SET search_path = '';
 
 -- View for activity log with admin names
 CREATE OR REPLACE VIEW public.admin_activity_log_with_names AS

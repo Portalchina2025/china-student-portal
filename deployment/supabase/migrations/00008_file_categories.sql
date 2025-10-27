@@ -25,7 +25,7 @@ DO $$ BEGIN
   CREATE POLICY "Admins can manage categories"
   ON public.file_categories
   FOR ALL
-  USING (public.is_admin(auth.uid()));
+  USING (public.is_admin((select auth.uid())));
 EXCEPTION WHEN duplicate_object THEN null;
 END $$;
 

@@ -22,7 +22,7 @@ EXCEPTION
 END $$;
 
 DO $$ BEGIN
-  CREATE POLICY "Admins can manage universities" ON public.universities FOR ALL USING (public.is_admin(auth.uid()));
+  CREATE POLICY "Admins can manage universities" ON public.universities FOR ALL USING (public.is_admin((select auth.uid())));
 EXCEPTION
   WHEN duplicate_object THEN null;
 END $$;

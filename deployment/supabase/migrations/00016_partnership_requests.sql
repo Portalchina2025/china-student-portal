@@ -34,7 +34,7 @@ DO $$ BEGIN
   CREATE POLICY "Admins can view all partnership requests"
   ON public.partnership_requests
   FOR SELECT
-  USING (public.is_admin(auth.uid()));
+  USING (public.is_admin((select auth.uid())));
 EXCEPTION WHEN duplicate_object THEN null;
 END $$;
 
@@ -42,7 +42,7 @@ DO $$ BEGIN
   CREATE POLICY "Admins can update partnership requests"
   ON public.partnership_requests
   FOR UPDATE
-  USING (public.is_admin(auth.uid()));
+  USING (public.is_admin((select auth.uid())));
 EXCEPTION WHEN duplicate_object THEN null;
 END $$;
 
@@ -50,7 +50,7 @@ DO $$ BEGIN
   CREATE POLICY "Admins can delete partnership requests"
   ON public.partnership_requests
   FOR DELETE
-  USING (public.is_admin(auth.uid()));
+  USING (public.is_admin((select auth.uid())));
 EXCEPTION WHEN duplicate_object THEN null;
 END $$;
 

@@ -1,7 +1,7 @@
 services:
   prometheus:
     image: prom/prometheus:latest
-    container_name: prometheus
+    container_name: china-student-portal-prometheus
     restart: unless-stopped
     volumes:
       - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
@@ -13,7 +13,7 @@ services:
 
   node-exporter:
     image: prom/node-exporter:latest
-    container_name: node-exporter
+    container_name: china-student-portal-node-exporter
     restart: unless-stopped
     volumes:
       - /proc:/host/proc:ro
@@ -28,7 +28,7 @@ services:
 
   cadvisor:
     image: gcr.io/cadvisor/cadvisor:latest
-    container_name: cadvisor
+    container_name: china-student-portal-cadvisor
     restart: unless-stopped
     volumes:
       - /:/rootfs:ro
@@ -40,7 +40,7 @@ services:
 
   grafana:
     image: grafana/grafana:latest
-    container_name: grafana
+    container_name: china-student-portal-grafana
     restart: unless-stopped
     environment:
       - GF_SECURITY_ADMIN_PASSWORD=${GRAFANA_ADMIN_PASSWORD:-admin}
@@ -59,7 +59,7 @@ services:
 
   postgresus:
     image: rostislavdugin/postgresus:latest
-    container_name: postgresus
+    container_name: china-student-portal-postgresus
     restart: unless-stopped
     volumes:
       - postgresus-data:/postgresus-data

@@ -45,7 +45,7 @@ CREATE POLICY "Admins can view all error logs"
   USING (
     EXISTS (
       SELECT 1 FROM profiles
-      WHERE profiles.id = auth.uid()
+      WHERE profiles.id = (select auth.uid())
       AND profiles.role = 'admin'
     )
   );
@@ -54,7 +54,7 @@ CREATE POLICY "Admins can view all error logs"
 CREATE POLICY "Users can view their own error logs"
   ON error_logs FOR SELECT
   TO authenticated
-  USING (user_id = auth.uid());
+  USING (user_id = (select auth.uid()));
 
 -- Любой аутентифицированный пользователь может создавать логи
 CREATE POLICY "Authenticated users can insert error logs"
@@ -69,13 +69,17 @@ CREATE POLICY "Anonymous users can insert error logs"
   WITH CHECK (true);
 
 -- Функция для автоматической очистки старых логов (>30 дней)
-CREATE OR REPLACE FUNCTION cleanup_old_error_logs()
-RETURNS void AS $$
+CREATE OR REPLACE FUNCTION public.cleanup_old_error_logs()
+RETURNS void
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $$
 BEGIN
-  DELETE FROM error_logs
+  DELETE FROM public.error_logs
   WHERE created_at < NOW() - INTERVAL '30 days';
 END;
-$$ LANGUAGE plpgsql SECURITY DEFINER;
+$$;
 
 -- Комментарии для документации
 COMMENT ON TABLE error_logs IS 'Хранит все ошибки приложения для мониторинга и отладки';

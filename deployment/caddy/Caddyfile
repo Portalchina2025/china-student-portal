@@ -42,8 +42,3 @@
 {$POSTGRESUS_HOSTNAME} {
     reverse_proxy localhost:4005
 }
-
-# GlitchTip (Error Tracking)
-glitchtip.app-dev.portalchina.ru {
-    reverse_proxy localhost:8090
-}

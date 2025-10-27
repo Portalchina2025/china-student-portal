@@ -17,7 +17,7 @@ DO $$ BEGIN
   ON public.admin_student_activity
   FOR SELECT
   USING (
-    admin_id = auth.uid() AND public.is_admin(auth.uid())
+    admin_id = (select auth.uid()) AND public.is_admin((select auth.uid()))
   );
 EXCEPTION WHEN duplicate_object THEN null;
 END $$;
@@ -27,7 +27,7 @@ DO $$ BEGIN
   ON public.admin_student_activity
   FOR INSERT
   WITH CHECK (
-    admin_id = auth.uid() AND public.is_admin(auth.uid())
+    admin_id = (select auth.uid()) AND public.is_admin((select auth.uid()))
   );
 EXCEPTION WHEN duplicate_object THEN null;
 END $$;
@@ -37,7 +37,7 @@ DO $$ BEGIN
   ON public.admin_student_activity
   FOR DELETE
   USING (
-    admin_id = auth.uid() AND public.is_admin(auth.uid())
+    admin_id = (select auth.uid()) AND public.is_admin((select auth.uid()))
   );
 EXCEPTION WHEN duplicate_object THEN null;
 END $$;
@@ -65,7 +65,7 @@ BEGIN
   INSERT INTO public.admin_student_activity (admin_id, student_id, activity_type)
   VALUES (p_admin_id, p_student_id, p_activity_type);
 END;
-$$ LANGUAGE plpgsql SECURITY DEFINER;
+$$ LANGUAGE plpgsql SECURITY DEFINER SET search_path = '';
 
 COMMENT ON TABLE public.admin_student_activity IS 'Tracks admin interactions with students for recent activity tracking';
 COMMENT ON COLUMN public.admin_student_activity.activity_type IS 'Type of activity: view, create, edit';

@@ -4,7 +4,7 @@ services:
       context: ../..
       dockerfile: deployment/app/Dockerfile
       target: dev
-    container_name: china-campus-guide
+    container_name: china-student-portal-${NODE_ENV:-dev}
     restart: unless-stopped
     ports:
       - "8080:8080"
@@ -21,5 +21,6 @@ services:
       # Исключаем node_modules из volume для производительности
       - /app/node_modules
     environment:
+      - VITE_APP_HOSTNAME=${VITE_APP_HOSTNAME}
       - VITE_SUPABASE_URL=${VITE_SUPABASE_URL}
       - VITE_SUPABASE_ANON_KEY=${VITE_SUPABASE_ANON_KEY}

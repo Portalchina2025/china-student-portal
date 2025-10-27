@@ -26,7 +26,7 @@ DO $$ BEGIN
   CREATE POLICY "Admins can update visa settings"
   ON public.visa_settings
   FOR UPDATE
-  USING (public.is_admin(auth.uid()));
+  USING (public.is_admin((select auth.uid())));
 EXCEPTION WHEN duplicate_object THEN null;
 END $$;
 
@@ -34,19 +34,23 @@ DO $$ BEGIN
   CREATE POLICY "Admins can insert visa settings"
   ON public.visa_settings
   FOR INSERT
-  WITH CHECK (public.is_admin(auth.uid()));
+  WITH CHECK (public.is_admin((select auth.uid())));
 EXCEPTION WHEN duplicate_object THEN null;
 END $$;
 
 -- Function to update visa settings with user tracking
-CREATE OR REPLACE FUNCTION update_visa_settings_updated_at()
-RETURNS TRIGGER AS $$
+CREATE OR REPLACE FUNCTION public.update_visa_settings_updated_at()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $$
 BEGIN
   NEW.updated_at = NOW();
-  NEW.updated_by = auth.uid();
+  NEW.updated_by = (select auth.uid());
   RETURN NEW;
 END;
-$$ LANGUAGE plpgsql;
+$$;
 
 -- Trigger for updated_at
 DROP TRIGGER IF EXISTS visa_settings_updated_at ON public.visa_settings;

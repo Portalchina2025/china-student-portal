@@ -26,7 +26,7 @@ DO $$ BEGIN
   CREATE POLICY "Students can view active useful files"
   ON public.useful_files
   FOR SELECT
-  USING (is_active = true OR public.is_admin(auth.uid()));
+  USING (is_active = true OR public.is_admin((select auth.uid())));
 EXCEPTION WHEN duplicate_object THEN null;
 END $$;
 
@@ -34,7 +34,7 @@ DO $$ BEGIN
   CREATE POLICY "Admins can insert useful files"
   ON public.useful_files
   FOR INSERT
-  WITH CHECK (public.is_admin(auth.uid()));
+  WITH CHECK (public.is_admin((select auth.uid())));
 EXCEPTION WHEN duplicate_object THEN null;
 END $$;
 
@@ -42,7 +42,7 @@ DO $$ BEGIN
   CREATE POLICY "Admins can update useful files"
   ON public.useful_files
   FOR UPDATE
-  USING (public.is_admin(auth.uid()));
+  USING (public.is_admin((select auth.uid())));
 EXCEPTION WHEN duplicate_object THEN null;
 END $$;
 
@@ -50,7 +50,7 @@ DO $$ BEGIN
   CREATE POLICY "Admins can delete useful files"
   ON public.useful_files
   FOR DELETE
-  USING (public.is_admin(auth.uid()));
+  USING (public.is_admin((select auth.uid())));
 EXCEPTION WHEN duplicate_object THEN null;
 END $$;
 

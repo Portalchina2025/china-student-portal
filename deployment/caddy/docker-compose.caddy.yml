@@ -1,7 +1,7 @@
 services:
   caddy:
     image: caddy:2-alpine
-    container_name: china-campus-caddy
+    container_name: china-student-portal-caddy
     restart: unless-stopped
     network_mode: host
     volumes:

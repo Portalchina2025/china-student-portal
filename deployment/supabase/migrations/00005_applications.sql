@@ -20,19 +20,19 @@ ALTER TABLE public.applications ENABLE ROW LEVEL SECURITY;
 
 -- RLS Policies
 DO $$ BEGIN
-  CREATE POLICY "Users can view their own applications" ON public.applications FOR SELECT USING (auth.uid() = student_id);
+  CREATE POLICY "Users can view their own applications" ON public.applications FOR SELECT USING ((select auth.uid()) = student_id);
 EXCEPTION
   WHEN duplicate_object THEN null;
 END $$;
 
 DO $$ BEGIN
-  CREATE POLICY "Admins can view all applications" ON public.applications FOR SELECT USING (public.is_admin(auth.uid()));
+  CREATE POLICY "Admins can view all applications" ON public.applications FOR SELECT USING (public.is_admin((select auth.uid())));
 EXCEPTION
   WHEN duplicate_object THEN null;
 END $$;
 
 DO $$ BEGIN
-  CREATE POLICY "Admins can manage applications" ON public.applications FOR ALL USING (public.is_admin(auth.uid()));
+  CREATE POLICY "Admins can manage applications" ON public.applications FOR ALL USING (public.is_admin((select auth.uid())));
 EXCEPTION
   WHEN duplicate_object THEN null;
 END $$;

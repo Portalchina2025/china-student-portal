@@ -19,27 +19,27 @@ ALTER TABLE public.documents ENABLE ROW LEVEL SECURITY;
 
 -- RLS Policies (Students: read-only, Admins: full access)
 DO $$ BEGIN
-  CREATE POLICY "Users can view their own documents" ON public.documents FOR SELECT USING (auth.uid() = user_id);
+  CREATE POLICY "Users can view their own documents" ON public.documents FOR SELECT USING ((select auth.uid()) = user_id);
 EXCEPTION WHEN duplicate_object THEN null;
 END $$;
 
 DO $$ BEGIN
-  CREATE POLICY "Admins can view all documents" ON public.documents FOR SELECT USING (public.is_admin(auth.uid()));
+  CREATE POLICY "Admins can view all documents" ON public.documents FOR SELECT USING (public.is_admin((select auth.uid())));
 EXCEPTION WHEN duplicate_object THEN null;
 END $$;
 
 DO $$ BEGIN
-  CREATE POLICY "Admins can insert any documents" ON public.documents FOR INSERT WITH CHECK (public.is_admin(auth.uid()));
+  CREATE POLICY "Admins can insert any documents" ON public.documents FOR INSERT WITH CHECK (public.is_admin((select auth.uid())));
 EXCEPTION WHEN duplicate_object THEN null;
 END $$;
 
 DO $$ BEGIN
-  CREATE POLICY "Admins can update documents" ON public.documents FOR UPDATE USING (public.is_admin(auth.uid()));
+  CREATE POLICY "Admins can update documents" ON public.documents FOR UPDATE USING (public.is_admin((select auth.uid())));
 EXCEPTION WHEN duplicate_object THEN null;
 END $$;
 
 DO $$ BEGIN
-  CREATE POLICY "Admins can delete documents" ON public.documents FOR DELETE USING (public.is_admin(auth.uid()));
+  CREATE POLICY "Admins can delete documents" ON public.documents FOR DELETE USING (public.is_admin((select auth.uid())));
 EXCEPTION WHEN duplicate_object THEN null;
 END $$;
 

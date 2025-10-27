@@ -21,7 +21,7 @@ DO $$ BEGIN
       SELECT 1
       FROM applications
       WHERE applications.id = application_documents.application_id
-      AND applications.student_id = auth.uid()
+      AND applications.student_id = (select auth.uid())
     )
   );
 EXCEPTION WHEN duplicate_object THEN null;
@@ -31,7 +31,7 @@ DO $$ BEGIN
   CREATE POLICY "Admins can manage application documents"
   ON public.application_documents
   FOR ALL
-  USING (public.is_admin(auth.uid()));
+  USING (public.is_admin((select auth.uid())));
 EXCEPTION WHEN duplicate_object THEN null;
 END $$;
 

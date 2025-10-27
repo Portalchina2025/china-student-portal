@@ -42,7 +42,7 @@ DO $$ BEGIN
   FOR SELECT
   USING (
     bucket_id = 'documents'
-    AND (storage.foldername(name))[1] = auth.uid()::text
+    AND (storage.foldername(name))[1] = (select auth.uid())::text
   );
 EXCEPTION WHEN duplicate_object THEN null;
 END $$;
@@ -53,7 +53,7 @@ DO $$ BEGIN
   FOR SELECT
   USING (
     bucket_id = 'documents'
-    AND public.is_admin(auth.uid())
+    AND public.is_admin((select auth.uid()))
   );
 EXCEPTION WHEN duplicate_object THEN null;
 END $$;
@@ -64,7 +64,7 @@ DO $$ BEGIN
   FOR INSERT
   WITH CHECK (
     bucket_id = 'documents'
-    AND public.is_admin(auth.uid())
+    AND public.is_admin((select auth.uid()))
   );
 EXCEPTION WHEN duplicate_object THEN null;
 END $$;
@@ -75,7 +75,7 @@ DO $$ BEGIN
   FOR UPDATE
   USING (
     bucket_id = 'documents'
-    AND public.is_admin(auth.uid())
+    AND public.is_admin((select auth.uid()))
   );
 EXCEPTION WHEN duplicate_object THEN null;
 END $$;
@@ -86,7 +86,7 @@ DO $$ BEGIN
   FOR DELETE
   USING (
     bucket_id = 'documents'
-    AND public.is_admin(auth.uid())
+    AND public.is_admin((select auth.uid()))
   );
 EXCEPTION WHEN duplicate_object THEN null;
 END $$;
@@ -109,7 +109,7 @@ DO $$ BEGIN
   FOR INSERT
   WITH CHECK (
     bucket_id = 'useful-files'
-    AND public.is_admin(auth.uid())
+    AND public.is_admin((select auth.uid()))
   );
 EXCEPTION WHEN duplicate_object THEN null;
 END $$;
@@ -120,7 +120,7 @@ DO $$ BEGIN
   FOR UPDATE
   USING (
     bucket_id = 'useful-files'
-    AND public.is_admin(auth.uid())
+    AND public.is_admin((select auth.uid()))
   );
 EXCEPTION WHEN duplicate_object THEN null;
 END $$;
@@ -131,7 +131,7 @@ DO $$ BEGIN
   FOR DELETE
   USING (
     bucket_id = 'useful-files'
-    AND public.is_admin(auth.uid())
+    AND public.is_admin((select auth.uid()))
   );
 EXCEPTION WHEN duplicate_object THEN null;
 END $$;

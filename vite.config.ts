@@ -4,24 +4,28 @@ import path from "path";
 import { componentTagger } from "lovable-tagger";
 
 // https://vitejs.dev/config/
-export default defineConfig(({ mode }) => ({
-  server: {
-    host: "::",
-    port: 8080,
-    strictPort: true,
-    origin: 'https://app-dev.portalchina.ru',
-    hmr: {
-      host: 'app-dev.portalchina.ru',
-      clientPort: 443,
-      protocol: 'wss',
+export default defineConfig(({ mode }) => {
+  const appHostname = process.env.VITE_APP_HOSTNAME || 'localhost';
+
+  return {
+    server: {
+      host: "::",
+      port: 8080,
+      strictPort: true,
+      origin: `https://${appHostname}`,
+      allowedHosts: [appHostname],
+      hmr: {
+        host: appHostname,
+        clientPort: 443,
+        protocol: 'wss',
+      },
     },
-  },
-  plugins: [react(), mode === "development" && componentTagger()].filter(Boolean),
-  resolve: {
-    alias: {
-      "@": path.resolve(__dirname, "./src"),
+    plugins: [react(), mode === "development" && componentTagger()].filter(Boolean),
+    resolve: {
+      alias: {
+        "@": path.resolve(__dirname, "./src"),
+      },
     },
-  },
   build: {
     // Оптимизация для production
     target: 'es2018',
@@ -76,4 +80,4 @@ export default defineConfig(({ mode }) => ({
     // Увеличиваем лимит предупреждения о размере чанка
     chunkSizeWarningLimit: 1000,
   },
-}));
+}});

@@ -25,7 +25,7 @@ DO $$ BEGIN
   CREATE POLICY "Users can view their own transfer requests"
   ON public.transfer_requests
   FOR SELECT
-  USING (auth.uid() = student_id);
+  USING ((select auth.uid()) = student_id);
 EXCEPTION WHEN duplicate_object THEN null;
 END $$;
 
@@ -33,7 +33,7 @@ DO $$ BEGIN
   CREATE POLICY "Users can create transfer requests"
   ON public.transfer_requests
   FOR INSERT
-  WITH CHECK (auth.uid() = student_id);
+  WITH CHECK ((select auth.uid()) = student_id);
 EXCEPTION WHEN duplicate_object THEN null;
 END $$;
 
@@ -41,7 +41,7 @@ DO $$ BEGIN
   CREATE POLICY "Admins can manage transfer requests"
   ON public.transfer_requests
   FOR ALL
-  USING (public.is_admin(auth.uid()));
+  USING (public.is_admin((select auth.uid())));
 EXCEPTION WHEN duplicate_object THEN null;
 END $$;
 
