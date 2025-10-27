@@ -1,368 +1,247 @@
-# Production Deployment Scripts
+# Deployment Scripts
 
-Автоматизированные скрипты для развёртывания China Student Portal на production сервере.
+Скрипты для первоначальной настройки сервера и генерации конфигурации.
 
-## 📋 Быстрый старт
+## Быстрый старт
 
-### 1. Подготовка системы (на чистом сервере)
+### 1. Настройка системы (один раз)
 
 ```bash
-# Обновление системы и установка Docker
 sudo bash scripts/setup-system.sh
 ```
 
-**Что делает:**
-- Обновляет системные пакеты (apt update && apt upgrade)
+Что делает:
 - Устанавливает Docker и Docker Compose
-- Устанавливает PostgreSQL client, Git, curl, jq
-- Настраивает firewall (UFW): порты 22, 80, 443
+- Настраивает права доступа
+- Проверяет системные требования
 
-**Время выполнения:** ~5-10 минут
-
----
-
-### 2. Генерация секретов
+### 2. Генерация конфигурации
 
 ```bash
-# Генерирует безопасные пароли и JWT токены
 bash scripts/setup-env.sh
 ```
 
-**Что генерирует:**
-- `JWT_SECRET` - 64 символа для подписи JWT
-- `ANON_KEY` - JWT токен для публичного API
-- `SERVICE_ROLE_KEY` - JWT токен для админ операций
-- `POSTGRES_PASSWORD` - пароль базы данных
-- `DASHBOARD_PASSWORD` - пароль Supabase Studio
-- `FIRST_ADMIN_PASSWORD` - пароль для j0hnni3@id4.tech
+Что делает:
+- Интерактивно запрашивает все необходимые параметры (домены, пароли, ключи S3)
+- Генерирует JWT секреты и ключи Supabase
+- Создаёт два `.env` файла:
+  - `.env` в корне - для frontend (Vite) и Caddy
+  - `deployment/supabase/.env` - для Docker контейнеров Supabase
+- Создаёт симлинк `deployment/.env -> ../.env`
 
-**⚠️ ВАЖНО:** Скопируй вывод в `.env` файл!
+После выполнения получите готовые конфигурационные файлы.
 
----
+### 3. Деплой через Docker Compose
 
-### 3. Настройка .env файла
-
-```bash
-# Скопируй шаблон
-cp .env.production.example .env
-
-# Отредактируй файл
-nano .env
-```
-
-**Обязательные изменения:**
+Запускайте сервисы вручную через docker compose:
 
 ```bash
-# Твои production домены
-APP_HOSTNAME=app.portalchina.ru
-SUPABASE_HOSTNAME=api.portalchina.ru
+# Запуск Supabase (база данных, API, auth, storage, functions)
+cd deployment/supabase
+docker compose up -d
 
-# Email для SSL сертификатов
-LETSENCRYPT_EMAIL=admin@portalchina.ru
+# Запуск приложения, Caddy (SSL) и monitoring
+cd ../
+docker compose up -d
 
-# Вставь секреты из scripts/generate-secrets.sh
-JWT_SECRET=<из_скрипта>
-ANON_KEY=<из_скрипта>
-SERVICE_ROLE_KEY=<из_скрипта>
-POSTGRES_PASSWORD=<из_скрипта>
-FIRST_ADMIN_PASSWORD=<из_скрипта>
+# Применить миграции базы данных
+cd ../..
+source .env
+supabase db push --db-url "$SUPABASE_DB_URL"
 
-# Твои внешние сервисы
-RESEND_API_KEY=<твой_ключ_resend>
-S3_BUCKET=<твой_production_bucket>
-S3_ACCESS_KEY_ID=<твой_s3_key>
-S3_SECRET_ACCESS_KEY=<твой_s3_secret>
-
-# Переменная окружения
-NODE_ENV=production
+# Создать первого админа (подождите 30-60 секунд после запуска Supabase)
+bash scripts/create-first-admin.sh
 ```
 
----
+## Дополнительные скрипты
 
-### 4. Полный деплой
+### `generate-secrets.sh`
+
+Генерирует только секреты (без интерактивных вопросов):
 
 ```bash
-# Запускает все контейнеры и применяет миграции
-bash scripts/deploy-production.sh
+bash scripts/generate-secrets.sh
 ```
 
-**Что делает:**
-1. Валидирует `.env` переменные
-2. Запускает Supabase (13 контейнеров)
-3. Применяет 21 миграцию к БД
-4. Разворачивает Edge Functions
-5. Билдит и запускает frontend
-6. **Автоматически создаёт первого админа (j0hnni3@id4.tech)**
-7. Запускает Caddy с Let's Encrypt SSL
-8. Опционально запускает мониторинг (Grafana)
+Выводит JWT_SECRET, ANON_KEY, SERVICE_ROLE_KEY, пароли и т.д.
 
-**Время выполнения:** ~5-7 минут
+### `create-first-admin.sh`
 
-**✅ После завершения:**
-- Приложение: `https://app.portalchina.ru`
-- API: `https://api.portalchina.ru`
-- Админ логин: `j0hnni3@id4.tech` / пароль из `.env`
-
----
-
-## 🔧 Дополнительные скрипты
-
-### Применение миграций отдельно
-
-```bash
-bash scripts/apply-migrations.sh
-```
-
-Применяет все SQL миграции из `deployment/supabase/migrations/` к базе данных.
-
----
-
-### Создание админа вручную
+Создаёт первого администратора через Edge Function:
 
 ```bash
 bash scripts/create-first-admin.sh
 ```
 
-Создаёт админа с email и паролем из `.env` файла:
-- `FIRST_ADMIN_EMAIL`
-- `FIRST_ADMIN_PASSWORD`
+Использует переменные `FIRST_ADMIN_EMAIL` и `FIRST_ADMIN_PASSWORD` из `.env`.
 
----
+### `apply-migrations.sh`
 
-## 📊 Управление после деплоя
+Применяет все SQL миграции из `deployment/supabase/migrations/`:
+
+```bash
+bash scripts/apply-migrations.sh
+```
+
+## Управление сервисами
 
 ### Проверка статуса
 
 ```bash
-# Все сервисы
-cd deployment && docker compose ps
+# Все сервисы (app, caddy, monitoring)
+cd deployment
+docker compose ps
 
 # Supabase
-cd deployment/supabase && docker compose ps
-
-# Приложение
-cd deployment/app && docker compose ps
-
-# Caddy
-cd deployment/caddy && docker compose ps
+cd deployment/supabase
+docker compose ps
 ```
 
----
-
-### Просмотр логов
+### Логи
 
 ```bash
-# Приложение
-cd deployment/app && docker compose logs -f
+# App
+cd deployment
+docker compose logs -f app
 
-# Supabase API
-cd deployment/supabase && docker compose logs -f kong
+# Supabase Kong (API Gateway)
+cd deployment/supabase
+docker compose logs -f kong
 
 # Caddy (SSL/HTTPS)
-cd deployment/caddy && docker compose logs -f
-
-# Edge Functions
-cd deployment/supabase && docker compose logs -f functions
+cd deployment
+docker compose logs -f caddy
 ```
 
----
-
-### Рестарт сервисов
+### Перезапуск
 
 ```bash
-# Рестарт приложения
-cd deployment/app && docker compose restart
+# Перезапустить отдельный сервис
+cd deployment
+docker compose restart app
 
-# Рестарт всего Supabase
-cd deployment/supabase && docker compose restart
+# Перезапустить Supabase
+cd deployment/supabase
+docker compose restart
 
-# Рестарт только Edge Functions
-cd deployment/supabase && docker compose restart functions
+# Перезапустить всё
+cd deployment
+docker compose restart
+cd supabase && docker compose restart
 ```
 
----
-
-### Обновление кода
+### Остановка
 
 ```bash
-# 1. Получи последние изменения
+# Остановить app, caddy, monitoring
+cd deployment
+docker compose stop
+
+# Остановить Supabase
+cd deployment/supabase
+docker compose stop
+```
+
+### Удаление (с данными!)
+
+```bash
+cd deployment
+docker compose down -v  # Удалит volumes с данными!
+
+cd deployment/supabase
+docker compose down -v  # Удалит базу данных!
+```
+
+## Структура окружения
+
+### Корневой `.env` (для frontend и Caddy)
+
+Содержит:
+- `APP_HOSTNAME`, `SUPABASE_HOSTNAME` - домены
+- `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` - для React приложения
+- `LETSENCRYPT_EMAIL` - для SSL сертификатов
+- `SUPABASE_DB_URL` - для миграций через Supabase CLI
+
+### `deployment/supabase/.env` (для Docker контейнеров)
+
+Содержит:
+- `POSTGRES_PASSWORD`, `JWT_SECRET` - базовые секреты
+- `ANON_KEY`, `SERVICE_ROLE_KEY` - ключи Supabase
+- Настройки для 13 Docker контейнеров (Kong, GoTrue, PostgREST, Storage и т.д.)
+- S3 конфигурация (Timeweb.cloud)
+- SMTP настройки
+- Edge Functions переменные (`RESEND_API_KEY`, `APP_URL`)
+
+### Симлинк `deployment/.env`
+
+Указывает на `../.env` чтобы Docker Compose в `deployment/docker-compose.yml` видел переменные для app, caddy и monitoring.
+
+## Обновление кода
+
+```bash
 git pull origin main
 
-# 2. Пересобери и перезапусти приложение
-cd deployment/app
-docker compose down
-docker compose build --no-cache
-docker compose up -d
+# Пересобрать app контейнер
+cd deployment
+docker compose build app --no-cache
+docker compose up -d app
 
-# 3. Примени новые миграции (если есть)
-cd ../..
-bash scripts/apply-migrations.sh
-
-# 4. Обнови Edge Functions (если изменились)
-cp -r deployment/supabase/functions/* deployment/supabase/volumes/functions/
+# Перезапустить Edge Functions (если изменились)
 cd deployment/supabase
 docker compose restart functions
 ```
 
----
-
-## 🔒 SSL/HTTPS
-
-Caddy автоматически получает SSL сертификаты от Let's Encrypt:
-
-1. При первом запуске Caddy запросит сертификаты
-2. Процесс занимает 30-60 секунд
-3. Сертификаты автоматически обновляются каждые 60 дней
-
-**Проверка SSL:**
-```bash
-curl -I https://app.portalchina.ru
-```
-
-**Логи получения сертификатов:**
-```bash
-cd deployment/caddy && docker compose logs caddy | grep certificate
-```
-
----
-
-## 🗄️ Бэкапы базы данных
-
-### Ручной бэкап
+## Бэкапы
 
 ```bash
+# Дамп базы данных
 source .env
-pg_dump "$SUPABASE_DB_URL" > backup-$(date +%Y%m%d-%H%M%S).sql
+pg_dump "$SUPABASE_DB_URL" > backup-$(date +%Y%m%d).sql
+
+# Или через Supabase CLI
+supabase db dump --db-url "$SUPABASE_DB_URL" -f backup.sql
 ```
 
-### Восстановление из бэкапа
+## Отладка
 
-```bash
-source .env
-psql "$SUPABASE_DB_URL" < backup-20250101-120000.sql
-```
+### Supabase недоступен
 
-### Автоматические бэкапы (cron)
+1. Проверьте логи Kong (API Gateway):
+   ```bash
+   cd deployment/supabase && docker compose logs kong
+   ```
 
-```bash
-# Добавь в crontab
-crontab -e
+2. Проверьте что база данных запустилась:
+   ```bash
+   docker compose logs db
+   ```
 
-# Бэкап каждый день в 3:00
-0 3 * * * cd /root/china-student-portal && source .env && pg_dump "$SUPABASE_DB_URL" | gzip > /backups/db-$(date +\%Y\%m\%d).sql.gz
-```
+3. Проверьте health контейнеров:
+   ```bash
+   docker compose ps
+   ```
 
----
+### SSL не работает
 
-## 🚨 Troubleshooting
+1. Проверьте логи Caddy:
+   ```bash
+   cd deployment && docker compose logs caddy
+   ```
 
-### Проблема: Контейнеры не стартуют
+2. Убедитесь что DNS записи настроены (A записи → IP сервера)
 
-```bash
-# Проверь логи
-cd deployment/supabase && docker compose logs
+3. Проверьте открытые порты 80 и 443
 
-# Проверь порты
-netstat -tulpn | grep -E ':(80|443|8000|8080|5432)'
+### Edge Functions не работают
 
-# Убей процессы на портах если заняты
-sudo fuser -k 8000/tcp
-```
+1. Проверьте логи functions контейнера:
+   ```bash
+   cd deployment/supabase && docker compose logs functions
+   ```
 
----
+2. Убедитесь что функции скопированы в `volumes/functions/`
 
-### Проблема: SSL сертификаты не получены
-
-```bash
-# Проверь DNS
-dig app.portalchina.ru
-
-# Проверь firewall
-sudo ufw status
-
-# Проверь Caddy логи
-cd deployment/caddy && docker compose logs caddy
-```
-
----
-
-### Проблема: База данных не отвечает
-
-```bash
-# Проверь статус PostgreSQL
-cd deployment/supabase
-docker compose ps db
-
-# Посмотри логи
-docker compose logs db
-
-# Перезапусти БД
-docker compose restart db
-```
-
----
-
-### Проблема: Edge Functions не работают
-
-```bash
-# Проверь статус
-cd deployment/supabase
-docker compose ps functions
-
-# Логи
-docker compose logs functions
-
-# Пересоздай functions
-docker compose restart functions
-```
-
----
-
-## 📝 Переменные окружения
-
-### Определение окружения
-
-Используй переменную `NODE_ENV` для переключения:
-
-```bash
-# Production
-NODE_ENV=production
-
-# Development
-NODE_ENV=development
-
-# Staging
-NODE_ENV=staging
-```
-
-Приложение автоматически определяет окружение из `NODE_ENV`.
-
----
-
-## ✅ Чеклист после деплоя
-
-- [ ] Все контейнеры running и healthy
-- [ ] SSL сертификаты получены (https работает)
-- [ ] Приложение открывается по https://app.portalchina.ru
-- [ ] API отвечает на https://api.portalchina.ru/rest/v1/
-- [ ] Админ может залогиниться (j0hnni3@id4.tech)
-- [ ] Загрузка файлов работает (S3)
-- [ ] Email уведомления отправляются (Resend)
-- [ ] Настроены автоматические бэкапы
-- [ ] Мониторинг настроен (опционально)
-
----
-
-## 🆘 Поддержка
-
-При проблемах с деплоем:
-
-1. Проверь логи: `docker compose logs`
-2. Проверь `.env` файл (все переменные заполнены?)
-3. Проверь DNS записи (домены указывают на сервер?)
-4. Проверь firewall (порты 80, 443 открыты?)
-5. Создай issue на GitHub с логами
-
----
-
-**Успешного деплоя! 🚀**
+3. Проверьте переменные окружения в `deployment/supabase/.env`:
+   - `RESEND_API_KEY`
+   - `APP_URL`
+   - `EMAIL_FROM`
