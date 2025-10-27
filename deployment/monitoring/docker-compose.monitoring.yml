@@ -65,6 +65,9 @@ services:
       - postgresus-data:/postgresus-data
     ports:
       - "4005:4005"
+    networks:
+      - default
+      - supabase_default
 
 volumes:
   prometheus-data:
