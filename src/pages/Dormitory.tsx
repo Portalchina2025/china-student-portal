@@ -1,30 +1,30 @@
 import { useState, useEffect } from "react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Label } from "@/components/ui/label";
-import { Button } from "@/components/ui/button";
-import { Textarea } from "@/components/ui/textarea";
-import { Badge } from "@/components/ui/badge";
+import { Card, CardContent, CardHeader, CardTitle } from "@shared/ui/card";
+import { Label } from "@shared/ui/label";
+import { Button } from "@shared/ui/button";
+import { Textarea } from "@shared/ui/textarea";
+import { Badge } from "@shared/ui/badge";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select";
+} from "@shared/ui/select";
 import {
   Dialog,
   DialogContent,
   DialogHeader,
   DialogTitle,
   DialogTrigger,
-} from "@/components/ui/dialog";
-import { supabase } from "@/integrations/supabase/client";
-import { useAuth } from "@/hooks/useAuth";
-import { useToast } from "@/hooks/use-toast";
+} from "@shared/ui/dialog";
+import { supabase } from "@shared/api/supabase/client";
+import { useAuth } from "@entities/session/model/useAuth";
+import { useToast } from "@shared/hooks/use-toast";
 import { useParams } from "react-router-dom";
-import { useAdminViewMode } from "@/hooks/useAdminViewMode";
+import { useAdminViewMode } from "@features/admin-view/model/useAdminViewMode";
 import { Building2, Plus } from "lucide-react";
-import { getDormitoryNotification, getEntityLink } from "@/utils/notificationTemplates";
+import { getDormitoryNotification, getEntityLink } from "@shared/lib/notificationTemplates";
 
 // Status info for dormitory requests
 const getDormitoryStatusInfo = (status: string) => {

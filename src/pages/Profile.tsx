@@ -1,16 +1,16 @@
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
+import { Card, CardContent, CardHeader, CardTitle } from "@shared/ui/card";
+import { Input } from "@shared/ui/input";
+import { Label } from "@shared/ui/label";
+import { Textarea } from "@shared/ui/textarea";
+import { Button } from "@shared/ui/button";
+import { Badge } from "@shared/ui/badge";
 import { User, Mail, Phone, MapPin, Calendar, FileText, Upload, Eye, Check } from "lucide-react";
-import { useProfile } from "@/hooks/useProfile";
-import { useAuth } from "@/hooks/useAuth";
-import { useDocuments } from "@/hooks/useDocuments";
+import { useProfile } from "@entities/profile/model/useProfile";
+import { useAuth } from "@entities/session/model/useAuth";
+import { useDocuments } from "@entities/document/model/useDocuments";
 import { useEffect, useState, useRef } from "react";
 import { useParams } from "react-router-dom";
-import { useAdminViewMode } from "@/hooks/useAdminViewMode";
+import { useAdminViewMode } from "@features/admin-view/model/useAdminViewMode";
 
 const requiredDocuments = [
   { type: 'passport', label: "Загран. паспорт", multiple: false },

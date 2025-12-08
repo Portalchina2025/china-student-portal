@@ -1,14 +1,14 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Label } from "@/components/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
-import { useToast } from "@/hooks/use-toast";
+import { Card, CardContent, CardHeader, CardTitle } from "@shared/ui/card";
+import { Badge } from "@shared/ui/badge";
+import { Button } from "@shared/ui/button";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@shared/ui/dialog";
+import { Label } from "@shared/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@shared/ui/select";
+import { Input } from "@shared/ui/input";
+import { Textarea } from "@shared/ui/textarea";
+import { useToast } from "@shared/hooks/use-toast";
 import {
   Users,
   FileText,
@@ -33,11 +33,11 @@ import {
   Settings,
   UserPlus
 } from "lucide-react";
-import { getApplicationStatusInfo, APPLICATION_STATUS_MAP } from "@/lib/applicationStatus";
-import { supabase } from "@/integrations/supabase/client";
-import type { Tables } from "@/integrations/supabase/types";
-import ApplicationEditDialog from "@/components/admin/ApplicationEditDialog";
-import { EDIT_DIALOG_STYLES } from "@/styles/editDialogStyles";
+import { getApplicationStatusInfo, APPLICATION_STATUS_MAP } from "@shared/lib/applicationStatus";
+import { supabase } from "@shared/api/supabase/client";
+import type { Tables } from "@shared/api/supabase/types";
+import ApplicationEditDialog from "@features/application-edit/ui/ApplicationEditDialog";
+import { EDIT_DIALOG_STYLES } from "@shared/styles/editDialogStyles";
 
 // Helper для отображения ФИО
 const formatFullName = (student: any) => {

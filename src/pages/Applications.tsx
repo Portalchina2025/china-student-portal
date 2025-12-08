@@ -1,15 +1,15 @@
 import { useState, useEffect, useRef } from "react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@shared/ui/card";
+import { Badge } from "@shared/ui/badge";
+import { Button } from "@shared/ui/button";
 import {
   Dialog,
   DialogContent,
   DialogHeader,
   DialogTitle,
   DialogTrigger,
-} from "@/components/ui/dialog";
-import { Label } from "@/components/ui/label";
+} from "@shared/ui/dialog";
+import { Label } from "@shared/ui/label";
 import {
   FileText,
   University,
@@ -18,13 +18,13 @@ import {
   ChevronUp,
   ChevronDown
 } from "lucide-react";
-import { useApplications } from "@/hooks/useApplications";
+import { useApplications } from "@entities/application/model/useApplications";
 import { useParams } from "react-router-dom";
-import { useAdminViewMode } from "@/hooks/useAdminViewMode";
-import { getApplicationStatusInfo, getProgressByStatus } from "@/lib/applicationStatus";
-import { EDIT_DIALOG_STYLES } from "@/styles/editDialogStyles";
-import { useDocuments } from "@/hooks/useDocuments";
-import { useAuth } from "@/hooks/useAuth";
+import { useAdminViewMode } from "@features/admin-view/model/useAdminViewMode";
+import { getApplicationStatusInfo, getProgressByStatus } from "@shared/lib/applicationStatus";
+import { EDIT_DIALOG_STYLES } from "@shared/styles/editDialogStyles";
+import { useDocuments } from "@entities/document/model/useDocuments";
+import { useAuth } from "@entities/session/model/useAuth";
 
 export default function Applications() {
   const { user } = useAuth();

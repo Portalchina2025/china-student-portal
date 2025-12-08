@@ -5,7 +5,7 @@
  * based on role and ownership.
  */
 
-import { supabase } from '@/integrations/supabase/client';
+import { supabase } from '@shared/api/supabase/client';
 import type { FileAccessResult } from '../model/types';
 
 /**

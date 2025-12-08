@@ -1,16 +1,16 @@
 import { useState, useEffect } from "react";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Badge } from "@/components/ui/badge";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Button } from "@shared/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@shared/ui/card";
+import { Input } from "@shared/ui/input";
+import { Badge } from "@shared/ui/badge";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@shared/ui/select";
 import {
   Dialog,
   DialogContent,
   DialogHeader,
   DialogTitle,
-} from "@/components/ui/dialog";
-import { Label } from "@/components/ui/label";
+} from "@shared/ui/dialog";
+import { Label } from "@shared/ui/label";
 import {
   Search,
   ChevronUp,
@@ -21,10 +21,10 @@ import {
   Settings,
   Trash2,
 } from "lucide-react";
-import { supabase } from "@/integrations/supabase/client";
-import { useToast } from "@/hooks/use-toast";
-import { EDIT_DIALOG_STYLES } from "@/styles/editDialogStyles";
-import { logAdminActivity } from "@/lib/activityLog";
+import { supabase } from "@shared/api/supabase/client";
+import { useToast } from "@shared/hooks/use-toast";
+import { EDIT_DIALOG_STYLES } from "@shared/styles/editDialogStyles";
+import { logAdminActivity } from "@shared/lib/activityLog";
 
 // Status info for referral requests
 const getReferralStatusInfo = (status: string) => {

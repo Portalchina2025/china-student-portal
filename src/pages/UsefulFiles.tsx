@@ -1,9 +1,9 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Badge } from "@/components/ui/badge";
+import { Card, CardContent, CardHeader, CardTitle } from "@shared/ui/card";
+import { Button } from "@shared/ui/button";
+import { Input } from "@shared/ui/input";
+import { Badge } from "@shared/ui/badge";
 import {
   FolderOpen,
   Download,
@@ -11,10 +11,10 @@ import {
   Search,
   Filter
 } from "lucide-react";
-import { useUsefulFiles } from "@/hooks/useUsefulFiles";
-import { useAdminViewMode } from "@/hooks/useAdminViewMode";
-import { supabase } from "@/integrations/supabase/client";
-import type { Tables } from "@/integrations/supabase/types";
+import { useUsefulFiles } from "@entities/file/model/useUsefulFiles";
+import { useAdminViewMode } from "@features/admin-view/model/useAdminViewMode";
+import { supabase } from "@shared/api/supabase/client";
+import type { Tables } from "@shared/api/supabase/types";
 
 type FileCategory = Tables<"file_categories">;
 

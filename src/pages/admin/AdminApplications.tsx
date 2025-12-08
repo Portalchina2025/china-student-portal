@@ -1,18 +1,18 @@
 import { useState, useEffect } from "react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Card, CardContent, CardHeader, CardTitle } from "@shared/ui/card";
+import { Input } from "@shared/ui/input";
+import { Button } from "@shared/ui/button";
+import { Badge } from "@shared/ui/badge";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@shared/ui/select";
 import {
   Dialog,
   DialogContent,
   DialogHeader,
   DialogTitle,
   DialogTrigger,
-} from "@/components/ui/dialog";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
+} from "@shared/ui/dialog";
+import { Label } from "@shared/ui/label";
+import { Textarea } from "@shared/ui/textarea";
 import {
   Search,
   University,
@@ -26,13 +26,13 @@ import {
   Trash2,
   Upload,
 } from "lucide-react";
-import { supabase } from "@/integrations/supabase/client";
-import { useToast } from "@/hooks/use-toast";
-import { getApplicationStatusInfo, getProgressByStatus } from "@/lib/applicationStatus";
-import { EDIT_DIALOG_STYLES } from "@/styles/editDialogStyles";
-import { useDocuments } from "@/hooks/useDocuments";
-import { logAdminActivity } from "@/lib/activityLog";
-import { getApplicationNotification, getEntityLink } from "@/utils/notificationTemplates";
+import { supabase } from "@shared/api/supabase/client";
+import { useToast } from "@shared/hooks/use-toast";
+import { getApplicationStatusInfo, getProgressByStatus } from "@shared/lib/applicationStatus";
+import { EDIT_DIALOG_STYLES } from "@shared/styles/editDialogStyles";
+import { useDocuments } from "@entities/document/model/useDocuments";
+import { logAdminActivity } from "@shared/lib/activityLog";
+import { getApplicationNotification, getEntityLink } from "@shared/lib/notificationTemplates";
 
 // Helper function to format full name
 const formatFullName = (student: any) => {

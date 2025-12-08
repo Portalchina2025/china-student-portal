@@ -1,17 +1,17 @@
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@shared/ui/button";
+import { Input } from "@shared/ui/input";
+import { Card, CardContent, CardHeader, CardTitle } from "@shared/ui/card";
 import {
   Dialog,
   DialogContent,
   DialogHeader,
   DialogTitle,
   DialogTrigger,
-} from "@/components/ui/dialog";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
+} from "@shared/ui/dialog";
+import { Label } from "@shared/ui/label";
+import { Textarea } from "@shared/ui/textarea";
 import { Plus, Search, FileText, Download, Upload as UploadIcon, ChevronUp, ChevronDown, Settings, Trash2, Edit2, GripVertical } from "lucide-react";
 import {
   Select,
@@ -19,19 +19,19 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select";
-import { Checkbox } from "@/components/ui/checkbox";
-import { Progress } from "@/components/ui/progress";
-import { Badge } from "@/components/ui/badge";
-import { useToast } from "@/hooks/use-toast";
+} from "@shared/ui/select";
+import { Checkbox } from "@shared/ui/checkbox";
+import { Progress } from "@shared/ui/progress";
+import { Badge } from "@shared/ui/badge";
+import { useToast } from "@shared/hooks/use-toast";
 import { useFileUpload, useFileDownload, useFileDelete } from "@/shared/hooks";
 import { validateFile, formatFileSize, generateUniqueFileName } from "@/shared/lib/validation";
 import type { StorageBucket } from "@/shared/types";
-import { supabase } from "@/integrations/supabase/client";
-import type { Tables } from "@/integrations/supabase/types";
-import FileEditDialog from "@/components/admin/FileEditDialog";
-import FileReplaceDialog from "@/components/admin/FileReplaceDialog";
-import { logAdminActivity } from "@/lib/activityLog";
+import { supabase } from "@shared/api/supabase/client";
+import type { Tables } from "@shared/api/supabase/types";
+import FileEditDialog from "@features/file-edit/ui/FileEditDialog";
+import FileReplaceDialog from "@features/file-replace/ui/FileReplaceDialog";
+import { logAdminActivity } from "@shared/lib/activityLog";
 
 type UsefulFile = Tables<"useful_files">;
 type FileCategory = Tables<"file_categories">;

@@ -1,14 +1,14 @@
 import { useState, useEffect } from "react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Badge } from "@/components/ui/badge";
-import { supabase } from "@/integrations/supabase/client";
-import { useAuth } from "@/hooks/useAuth";
-import { useToast } from "@/hooks/use-toast";
+import { Card, CardContent, CardHeader, CardTitle } from "@shared/ui/card";
+import { Button } from "@shared/ui/button";
+import { Input } from "@shared/ui/input";
+import { Label } from "@shared/ui/label";
+import { Badge } from "@shared/ui/badge";
+import { supabase } from "@shared/api/supabase/client";
+import { useAuth } from "@entities/session/model/useAuth";
+import { useToast } from "@shared/hooks/use-toast";
 import { useParams } from "react-router-dom";
-import { useAdminViewMode } from "@/hooks/useAdminViewMode";
+import { useAdminViewMode } from "@features/admin-view/model/useAdminViewMode";
 import {
   Shield,
   CheckCircle,
@@ -17,7 +17,7 @@ import {
   Download,
   FileText
 } from "lucide-react";
-import { getVisaNotification, getEntityLink } from "@/utils/notificationTemplates";
+import { getVisaNotification, getEntityLink } from "@shared/lib/notificationTemplates";
 
 interface VisaSettings {
   cost: number;

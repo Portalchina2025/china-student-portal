@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
+import { Card, CardContent, CardHeader, CardTitle } from "@shared/ui/card";
+import { Button } from "@shared/ui/button";
+import { Badge } from "@shared/ui/badge";
 import {
   CreditCard,
   Download,
@@ -11,8 +11,8 @@ import {
   Smartphone,
   FileText
 } from "lucide-react";
-import { useAdminViewMode } from "@/hooks/useAdminViewMode";
-import { supabase } from "@/integrations/supabase/client";
+import { useAdminViewMode } from "@features/admin-view/model/useAdminViewMode";
+import { supabase } from "@shared/api/supabase/client";
 
 const paymentMethods = [
   {

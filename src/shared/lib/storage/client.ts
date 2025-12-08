@@ -5,7 +5,7 @@
  * with additional utility functions for working with storage buckets.
  */
 
-import { supabase } from '@/integrations/supabase/client';
+import { supabase } from '@shared/api/supabase/client';
 import type { StorageBucket } from '@/shared/types';
 import { createStorageError, STORAGE_ERROR_CODES } from './errors';
 

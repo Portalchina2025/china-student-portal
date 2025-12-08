@@ -5,7 +5,7 @@
  *
  * @example
  * ```typescript
- * import { getDocumentMetadata, validateDocumentAccess } from '@/entities/file/lib';
+ * import { getDocumentMetadata, validateDocumentAccess } from '@entities/file/lib';
  * ```
  */
 

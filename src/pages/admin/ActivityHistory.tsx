@@ -1,8 +1,8 @@
 import { useState, useEffect } from "react";
-import { Card, CardContent } from "@/components/ui/card";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { supabase } from "@/integrations/supabase/client";
-import { DataTable, Column } from "@/components/DataTable";
+import { Card, CardContent } from "@shared/ui/card";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@shared/ui/select";
+import { supabase } from "@shared/api/supabase/client";
+import { DataTable, Column } from "@shared/ui/data-table/DataTable";
 
 interface ActivityLog {
   id: string;

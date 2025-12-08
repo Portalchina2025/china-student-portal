@@ -1,14 +1,14 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Progress } from "@/components/ui/progress";
-import { useToast } from "@/hooks/use-toast";
+import { Button } from "@shared/ui/button";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@shared/ui/card";
+import { Input } from "@shared/ui/input";
+import { Alert, AlertDescription } from "@shared/ui/alert";
+import { Progress } from "@shared/ui/progress";
+import { useToast } from "@shared/hooks/use-toast";
 import { Upload, FileText, CheckCircle, XCircle, AlertTriangle, Download, BarChart3 } from "lucide-react";
-import { parseCSV, validateUniversityData, UniversityImportRow, ParseResult } from "@/utils/csvParser";
-import { useUniversityImport } from "@/hooks/useUniversityImport";
+import { parseCSV, validateUniversityData, UniversityImportRow, ParseResult } from "@shared/lib/csvParser";
+import { useUniversityImport } from "@features/university-import/model/useUniversityImport";
 import {
   Table,
   TableBody,
@@ -16,7 +16,7 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from "@/components/ui/table";
+} from "@shared/ui/table";
 
 export default function UniversityImport() {
   const navigate = useNavigate();

@@ -1,41 +1,41 @@
 import { useState, useEffect, useRef } from "react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@shared/ui/button";
 import { Plus, Eye, Check, Upload, Download, Trash2, User, Mail as MailIcon, Phone as PhoneIcon, MapPin as MapPinIcon, Calendar, FileText, Plane, Settings as SettingsIcon, GraduationCap, University as UniversityIcon, MessageSquare, Banknote, Home, Car, Building2 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
-import { supabase } from "@/integrations/supabase/client";
-import { useToast } from "@/hooks/use-toast";
-import { DataTable, Column } from "@/components/DataTable";
+import { supabase } from "@shared/api/supabase/client";
+import { useToast } from "@shared/hooks/use-toast";
+import { DataTable, Column } from "@shared/ui/data-table/DataTable";
 import { Mail, Phone } from "lucide-react";
-import { recordAdminStudentActivity } from "@/lib/adminActivity";
-import { logAdminActivity } from "@/lib/activityLog";
-import { getApplicationStatusInfo, getProgressByStatus } from "@/lib/applicationStatus";
-import { getVisaNotification, getEntityLink } from "@/utils/notificationTemplates";
+import { recordAdminStudentActivity } from "@shared/lib/adminActivity";
+import { logAdminActivity } from "@shared/lib/activityLog";
+import { getApplicationStatusInfo, getProgressByStatus } from "@shared/lib/applicationStatus";
+import { getVisaNotification, getEntityLink } from "@shared/lib/notificationTemplates";
 import {
   Dialog,
   DialogContent,
   DialogHeader,
   DialogTitle,
   DialogTrigger,
-} from "@/components/ui/dialog";
-import { Label } from "@/components/ui/label";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
-import { useDocuments } from "@/hooks/useDocuments";
-import { DocumentUploadDialog } from "@/components/DocumentUploadDialog";
-import { Badge } from "@/components/ui/badge";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+} from "@shared/ui/dialog";
+import { Label } from "@shared/ui/label";
+import { Input } from "@shared/ui/input";
+import { Textarea } from "@shared/ui/textarea";
+import { useDocuments } from "@entities/document/model/useDocuments";
+import { DocumentUploadDialog } from "@features/document-upload/ui/DocumentUploadDialog";
+import { Badge } from "@shared/ui/badge";
+import { Card, CardContent, CardHeader, CardTitle } from "@shared/ui/card";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select";
+} from "@shared/ui/select";
 import {
   Tooltip,
   TooltipContent,
   TooltipTrigger,
-} from "@/components/ui/tooltip";
+} from "@shared/ui/tooltip";
 
 const requiredDocuments = [
   { type: 'passport', label: "Загран. паспорт", multiple: false },

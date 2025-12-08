@@ -1,29 +1,29 @@
 import { useState, useEffect } from "react";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@shared/ui/button";
+import { Input } from "@shared/ui/input";
+import { Card, CardContent, CardHeader, CardTitle } from "@shared/ui/card";
 import {
   Dialog,
   DialogContent,
   DialogHeader,
   DialogTitle,
   DialogTrigger,
-} from "@/components/ui/dialog";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
+} from "@shared/ui/dialog";
+import { Label } from "@shared/ui/label";
+import { Textarea } from "@shared/ui/textarea";
 import { Plus, Search, Trash2, Upload, ChevronUp, ChevronDown, University as UniversityIcon, FileText, Building2 } from "lucide-react";
-import { EDIT_DIALOG_STYLES } from "@/styles/editDialogStyles";
+import { EDIT_DIALOG_STYLES } from "@shared/styles/editDialogStyles";
 import { useNavigate } from "react-router-dom";
-import { supabase } from "@/integrations/supabase/client";
-import { useToast } from "@/hooks/use-toast";
-import { logAdminActivity } from "@/lib/activityLog";
+import { supabase } from "@shared/api/supabase/client";
+import { useToast } from "@shared/hooks/use-toast";
+import { logAdminActivity } from "@shared/lib/activityLog";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select";
+} from "@shared/ui/select";
 
 interface University {
   id: string;

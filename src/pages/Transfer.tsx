@@ -1,29 +1,29 @@
 import { useState, useEffect } from "react";
-import { Card, CardContent } from "@/components/ui/card";
-import { Label } from "@/components/ui/label";
-import { Button } from "@/components/ui/button";
-import { Textarea } from "@/components/ui/textarea";
-import { Input } from "@/components/ui/input";
+import { Card, CardContent } from "@shared/ui/card";
+import { Label } from "@shared/ui/label";
+import { Button } from "@shared/ui/button";
+import { Textarea } from "@shared/ui/textarea";
+import { Input } from "@shared/ui/input";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select";
+} from "@shared/ui/select";
 import {
   Dialog,
   DialogContent,
   DialogHeader,
   DialogTitle,
-} from "@/components/ui/dialog";
-import { supabase } from "@/integrations/supabase/client";
-import { useAuth } from "@/hooks/useAuth";
-import { useToast } from "@/hooks/use-toast";
+} from "@shared/ui/dialog";
+import { supabase } from "@shared/api/supabase/client";
+import { useAuth } from "@entities/session/model/useAuth";
+import { useToast } from "@shared/hooks/use-toast";
 import { useParams } from "react-router-dom";
-import { useAdminViewMode } from "@/hooks/useAdminViewMode";
+import { useAdminViewMode } from "@features/admin-view/model/useAdminViewMode";
 import { Car, Plus, MapPin } from "lucide-react";
-import { getTransferNotification, getEntityLink } from "@/utils/notificationTemplates";
+import { getTransferNotification, getEntityLink } from "@shared/lib/notificationTemplates";
 
 // Status info for transfer requests
 const getTransferStatusInfo = (status: string) => {

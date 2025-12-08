@@ -1,18 +1,18 @@
 import { useState, useEffect } from "react";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@shared/ui/button";
+import { Input } from "@shared/ui/input";
+import { Card, CardContent, CardHeader, CardTitle } from "@shared/ui/card";
 import {
   Dialog,
   DialogContent,
   DialogHeader,
   DialogTitle,
-} from "@/components/ui/dialog";
-import { Label } from "@/components/ui/label";
-import { DataTable, Column } from "@/components/DataTable";
-import { Badge } from "@/components/ui/badge";
-import { supabase } from "@/integrations/supabase/client";
-import { useToast } from "@/hooks/use-toast";
+} from "@shared/ui/dialog";
+import { Label } from "@shared/ui/label";
+import { DataTable, Column } from "@shared/ui/data-table/DataTable";
+import { Badge } from "@shared/ui/badge";
+import { supabase } from "@shared/api/supabase/client";
+import { useToast } from "@shared/hooks/use-toast";
 import { User, Calendar, MapPin, DollarSign, Clock, Settings, Info, Trash2 } from "lucide-react";
 import {
   Select,
@@ -20,8 +20,8 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select";
-import { EDIT_DIALOG_STYLES } from "@/styles/editDialogStyles";
+} from "@shared/ui/select";
+import { EDIT_DIALOG_STYLES } from "@shared/styles/editDialogStyles";
 
 interface VisaRequest {
   id: string;

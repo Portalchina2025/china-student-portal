@@ -5,7 +5,7 @@
  *
  * @example
  * ```typescript
- * import { FileMetadata, FileCategory, FILE_CATEGORY_LABELS } from '@/entities/file/model';
+ * import { FileMetadata, FileCategory, FILE_CATEGORY_LABELS } from '@entities/file/model';
  * ```
  */
 
