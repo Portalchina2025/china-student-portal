@@ -56,7 +56,6 @@ export class StorageError extends Error {
     this.originalError = originalError;
     this.context = context;
 
-    // Maintains proper stack trace for where our error was thrown
     if (Error.captureStackTrace) {
       Error.captureStackTrace(this, StorageError);
     }
@@ -82,17 +81,15 @@ export function createStorageError(
   error: unknown,
   context?: Record<string, unknown>
 ): StorageError {
-  // If it's already a StorageError, return it
+
   if (isStorageError(error)) {
     return error;
   }
 
-  // Handle Supabase storage errors
   if (error && typeof error === 'object' && 'message' in error) {
     const errorMessage = String(error.message || 'Unknown storage error');
     const errorCode = 'error' in error ? String(error.error) : undefined;
 
-    // Map Supabase error codes to our error codes
     let code: StorageErrorCode = STORAGE_ERROR_CODES.UNKNOWN_ERROR;
     let message = errorMessage;
 
@@ -116,7 +113,6 @@ export function createStorageError(
     return new StorageError(message, code, error, context);
   }
 
-  // Handle generic errors
   const errorMessage = error instanceof Error ? error.message : String(error);
   return new StorageError(
     errorMessage || 'Неизвестная ошибка при работе с хранилищем',

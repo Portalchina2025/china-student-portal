@@ -5,7 +5,8 @@
  * based on role and ownership.
  */
 
-import { supabase } from '@/integrations/supabase/client';
+import { supabase } from '@shared/api/supabase/client';
+
 import type { FileAccessResult } from '../model/types';
 
 /**
@@ -43,14 +44,13 @@ export async function validateDocumentAccess(
   userId: string
 ): Promise<FileAccessResult> {
   try {
-    // Check if user is admin
+
     const isAdmin = await isUserAdmin(userId);
 
     if (isAdmin) {
       return { hasAccess: true };
     }
 
-    // Check if user owns the document
     const { data, error } = await supabase
       .from('documents')
       .select('user_id')
@@ -100,15 +100,13 @@ export async function validateUsefulFileAccess(
   userId: string
 ): Promise<FileAccessResult> {
   try {
-    // Check if user is admin
+
     const isAdmin = await isUserAdmin(userId);
 
-    // Admins can access all files (including inactive ones)
     if (isAdmin) {
       return { hasAccess: true };
     }
 
-    // Check if file is active
     const { data, error } = await supabase
       .from('useful_files')
       .select('is_active')

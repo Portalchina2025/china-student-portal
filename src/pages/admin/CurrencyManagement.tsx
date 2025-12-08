@@ -1,11 +1,13 @@
-import { useState, useEffect } from "react";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Label } from "@/components/ui/label";
-import { Input } from "@/components/ui/input";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { supabase } from "@/integrations/supabase/client";
-import { useToast } from "@/hooks/use-toast";
+import { useEffect,useState } from "react";
+
+import { supabase } from "@shared/api/supabase/client";
+import { useToast } from "@shared/hooks/use-toast";
+import { getErrorMessage } from '@shared/lib/error';
+import { Button } from "@shared/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@shared/ui/card";
+import { Input } from "@shared/ui/input";
+import { Label } from "@shared/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@shared/ui/select";
 
 export default function CurrencyManagement() {
   const { toast } = useToast();
@@ -27,7 +29,7 @@ export default function CurrencyManagement() {
       .order('display_order');
 
     if (error) {
-      toast({ title: "Ошибка", description: error.message, variant: "destructive" });
+      toast({ title: "Ошибка", description: getErrorMessage(error), variant: "destructive" });
     } else {
       setCategories(data || []);
     }
@@ -40,7 +42,7 @@ export default function CurrencyManagement() {
       .single();
 
     if (error && error.code !== 'PGRST116') {
-      toast({ title: "Ошибка", description: error.message, variant: "destructive" });
+      toast({ title: "Ошибка", description: getErrorMessage(error), variant: "destructive" });
     } else if (data) {
       setTelegramContact(data.telegram_contact || '');
       setSelectedCategoryId(data.file_category_id || '');
@@ -78,9 +80,11 @@ export default function CurrencyManagement() {
 
     setSaving(false);
     if (error) {
-      toast({ title: "Ошибка", description: error.message, variant: "destructive" });
+      toast({ title: "Ошибка", description: getErrorMessage(error), variant: "destructive" });
     } else {
-      toast({ title: "Успешно", description: "Информация обновлена" });
+      toast({
+        variant: "success",
+        title: "Успешно", description: "Информация обновлена" });
     }
   };
 

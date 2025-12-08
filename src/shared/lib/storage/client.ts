@@ -5,9 +5,11 @@
  * with additional utility functions for working with storage buckets.
  */
 
-import { supabase } from '@/integrations/supabase/client';
-import type { StorageBucket } from '@/shared/types';
+import { supabase } from '@shared/api/supabase/client';
+
 import { createStorageError, STORAGE_ERROR_CODES } from './errors';
+
+import type { StorageBucket } from '@/shared/types';
 
 /**
  * Gets a reference to a storage bucket
@@ -33,7 +35,7 @@ export async function bucketExists(bucketName: StorageBucket): Promise<boolean> 
 
     return data.some((b) => b.name === bucketName);
   } catch (error) {
-    // If we can't list buckets, assume the bucket exists to avoid blocking operations
+
     console.error('Error checking bucket existence:', error);
     return true;
   }

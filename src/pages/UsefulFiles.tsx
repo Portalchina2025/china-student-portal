@@ -1,20 +1,20 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Badge } from "@/components/ui/badge";
 import {
-  FolderOpen,
   Download,
   FileText,
-  Search,
-  Filter
-} from "lucide-react";
-import { useUsefulFiles } from "@/hooks/useUsefulFiles";
-import { useAdminViewMode } from "@/hooks/useAdminViewMode";
-import { supabase } from "@/integrations/supabase/client";
-import type { Tables } from "@/integrations/supabase/types";
+  Filter,
+  FolderOpen,
+  Search} from "lucide-react";
+
+import { supabase } from "@shared/api/supabase/client";
+import type { Tables } from "@shared/api/supabase/types";
+import { Badge } from "@shared/ui/badge";
+import { Button } from "@shared/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@shared/ui/card";
+import { Input } from "@shared/ui/input";
+import { useUsefulFiles } from "@entities/file";
+import { useAdminViewMode } from "@features/admin-view";
 
 type FileCategory = Tables<"file_categories">;
 
@@ -36,7 +36,6 @@ export default function UsefulFiles() {
 
   const { files, loading, downloadFile } = useUsefulFiles();
 
-  // Fetch categories from database
   const { data: categories = [] } = useQuery({
     queryKey: ["file-categories"],
     queryFn: async () => {
@@ -50,13 +49,11 @@ export default function UsefulFiles() {
     },
   });
 
-  // Prepare categories with "all" option
   const categoriesWithAll = [
     { id: 'all', value: 'all', label: 'Все файлы', display_order: 0 },
     ...categories.map((cat) => ({ id: cat.id, value: cat.id, label: cat.label, display_order: cat.display_order })),
   ];
 
-  // Filter and sort files
   const filteredFiles = files
     .filter((file) => {
       const matchesSearch =

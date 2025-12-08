@@ -5,15 +5,14 @@
  * to provide a convenient import path for storage-related modules.
  */
 
-export {
-  FILE_SIZE_LIMITS,
-  ALLOWED_MIME_TYPES,
-  UPLOAD_CONFIG,
-  BUCKETS,
-  STORAGE_CONFIG,
-  getBucketConfig,
-  isMimeTypeAllowed,
-  getMaxFileSize,
-} from '@/shared/config/storage';
-
 export type { BucketConfig } from '@/shared/config/storage';
+export {
+  ALLOWED_MIME_TYPES,
+  BUCKETS,
+  FILE_SIZE_LIMITS,
+  getBucketConfig,
+  getMaxFileSize,
+  isMimeTypeAllowed,
+  STORAGE_CONFIG,
+  UPLOAD_CONFIG,
+} from '@/shared/config/storage';

@@ -1,23 +1,24 @@
-import { useState, useEffect } from "react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Badge } from "@/components/ui/badge";
-import { supabase } from "@/integrations/supabase/client";
-import { useAuth } from "@/hooks/useAuth";
-import { useToast } from "@/hooks/use-toast";
+import { useEffect,useState } from "react";
 import { useParams } from "react-router-dom";
-import { useAdminViewMode } from "@/hooks/useAdminViewMode";
 import {
-  Shield,
   CheckCircle,
   Clock,
-  Info,
   Download,
-  FileText
-} from "lucide-react";
-import { getVisaNotification, getEntityLink } from "@/utils/notificationTemplates";
+  FileText,
+  Info,
+  Shield} from "lucide-react";
+
+import { supabase } from "@shared/api/supabase/client";
+import { useToast } from "@shared/hooks/use-toast";
+import { getErrorMessage } from '@shared/lib/error';
+import { getEntityLink,getVisaNotification } from "@shared/lib/notificationTemplates";
+import { Badge } from "@shared/ui/badge";
+import { Button } from "@shared/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@shared/ui/card";
+import { Input } from "@shared/ui/input";
+import { Label } from "@shared/ui/label";
+import { useAuth } from "@entities/session";
+import { useAdminViewMode } from "@features/admin-view";
 
 interface VisaSettings {
   cost: number;
@@ -66,20 +67,29 @@ const getVisaSteps = (currentStep: number) => [
   }
 ];
 
-const getStatusIcon = (status: string) => {
-  switch (status) {
-    case 'completed': return <CheckCircle className="h-5 w-5 text-green-500" />;
-    case 'current': return <Clock className="h-5 w-5 text-yellow-500" />;
-    default: return <div className="w-5 h-5 rounded-full border-2 border-gray-400" />;
+const STEP_STATUS_CONFIG = {
+  completed: {
+    icon: <CheckCircle className="h-5 w-5 text-green-500" />,
+    badge: { variant: 'default' as const, label: 'Выполнено', className: 'bg-green-500' }
+  },
+  current: {
+    icon: <Clock className="h-5 w-5 text-yellow-500" />,
+    badge: { variant: 'default' as const, label: 'В процессе', className: 'bg-yellow-500' }
+  },
+  pending: {
+    icon: <div className="w-5 h-5 rounded-full border-2 border-gray-400" />,
+    badge: { variant: 'secondary' as const, label: 'Ожидание', className: 'bg-gray-400' }
   }
+} as const;
+
+type StepStatus = keyof typeof STEP_STATUS_CONFIG;
+
+const getStatusIcon = (status: string) => {
+  return STEP_STATUS_CONFIG[status as StepStatus]?.icon ?? STEP_STATUS_CONFIG.pending.icon;
 };
 
 const getStatusBadge = (status: string) => {
-  switch (status) {
-    case 'completed': return { variant: 'default' as const, label: 'Выполнено', className: 'bg-green-500' };
-    case 'current': return { variant: 'default' as const, label: 'В процессе', className: 'bg-yellow-500' };
-    default: return { variant: 'secondary' as const, label: 'Ожидание', className: 'bg-gray-400' };
-  }
+  return STEP_STATUS_CONFIG[status as StepStatus]?.badge ?? STEP_STATUS_CONFIG.pending.badge;
 };
 
 export default function Visa() {
@@ -137,7 +147,7 @@ export default function Visa() {
         setCurrentStep(data.current_step || 1);
       }
     } catch (error) {
-      // No request found - that's ok
+
       setHasVisaRequest(false);
     }
   };
@@ -169,9 +179,9 @@ export default function Visa() {
 
     setLoading(false);
     if (error) {
-      toast({ title: "Ошибка", description: error.message, variant: "destructive" });
+      toast({ title: "Ошибка", description: getErrorMessage(error), variant: "destructive" });
     } else {
-      // Send notification about new visa request
+
       const notification = getVisaNotification(1);
       const link = getEntityLink("visa");
 
@@ -188,10 +198,12 @@ export default function Visa() {
         });
       } catch (notificationError) {
         console.error("Failed to send visa notification:", notificationError);
-        // Don't block the creation if notification fails
+
       }
 
-      toast({ title: "Успешно", description: "Заявка на визу отправлена" });
+      toast({
+        variant: "success",
+        title: "Успешно", description: "Заявка на визу отправлена" });
       setHasVisaRequest(true);
       setCity("");
       setDepartureDate("");

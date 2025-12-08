@@ -1,27 +1,30 @@
-import { useState, useEffect } from "react";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { useEffect,useState } from "react";
+import { Calendar, Clock, DollarSign, Info, MapPin, Settings, Trash2,User } from "lucide-react";
+
+import { supabase } from "@shared/api/supabase/client";
+import { VISA_STEPS } from "@shared/const";
+import { useToast } from "@shared/hooks/use-toast";
+import { getErrorMessage } from '@shared/lib/error';
+import { EDIT_DIALOG_STYLES } from "@shared/styles/editDialogStyles";
+import { Badge } from "@shared/ui/badge";
+import { Button } from "@shared/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@shared/ui/card";
+import { Column,DataTable } from "@shared/ui/data-table/DataTable";
 import {
   Dialog,
   DialogContent,
   DialogHeader,
   DialogTitle,
-} from "@/components/ui/dialog";
-import { Label } from "@/components/ui/label";
-import { DataTable, Column } from "@/components/DataTable";
-import { Badge } from "@/components/ui/badge";
-import { supabase } from "@/integrations/supabase/client";
-import { useToast } from "@/hooks/use-toast";
-import { User, Calendar, MapPin, DollarSign, Clock, Settings, Info, Trash2 } from "lucide-react";
+} from "@shared/ui/dialog";
+import { Input } from "@shared/ui/input";
+import { Label } from "@shared/ui/label";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select";
-import { EDIT_DIALOG_STYLES } from "@/styles/editDialogStyles";
+} from "@shared/ui/select";
 
 interface VisaRequest {
   id: string;
@@ -43,15 +46,6 @@ interface VisaSettings {
   parent_visa_contact: string;
   instruction_url: string;
 }
-
-const VISA_STEPS = [
-  { value: 1, label: 'Сбор документов' },
-  { value: 2, label: 'Ожидание одобрения' },
-  { value: 3, label: 'Запрос доп. документов' },
-  { value: 4, label: 'Подача документов' },
-  { value: 5, label: 'Документы в посольстве' },
-  { value: 6, label: 'Паспорт получен' },
-];
 
 export default function VisaManagement() {
   const { toast } = useToast();
@@ -85,7 +79,7 @@ export default function VisaManagement() {
   const fetchData = async () => {
     setLoading(true);
     try {
-      // Fetch visa requests
+
       const { data: requestsData, error: requestsError } = await supabase
         .from('visa_requests')
         .select(`
@@ -100,7 +94,6 @@ export default function VisaManagement() {
 
       if (requestsError) throw requestsError;
 
-      // Transform data to flat structure
       const transformedData = (requestsData || []).map((req: any) => ({
         id: req.id,
         student_id: req.student_id,
@@ -116,7 +109,6 @@ export default function VisaManagement() {
 
       setVisaRequests(transformedData);
 
-      // Fetch visa settings
       const { data: settingsData, error: settingsError } = await supabase
         .from('visa_settings')
         .select('*')
@@ -127,10 +119,10 @@ export default function VisaManagement() {
         setVisaSettings(settingsData);
         setSettingsId(settingsData.id);
       }
-    } catch (error: any) {
+    } catch (error) {
       toast({
         title: "Ошибка",
-        description: error.message,
+        description: getErrorMessage(error),
         variant: "destructive",
       });
     } finally {
@@ -154,16 +146,17 @@ export default function VisaManagement() {
       if (error) throw error;
 
       toast({
+        variant: "success",
         title: "Успешно",
         description: "Настройки визового сервиса обновлены",
       });
 
       setIsSettingsDialogOpen(false);
       fetchData();
-    } catch (error: any) {
+    } catch (error) {
       toast({
         title: "Ошибка",
-        description: error.message,
+        description: getErrorMessage(error),
         variant: "destructive",
       });
     }
@@ -185,16 +178,17 @@ export default function VisaManagement() {
       if (error) throw error;
 
       toast({
+        variant: "success",
         title: "Успешно",
         description: "Заявка обновлена",
       });
 
       setIsEditDialogOpen(false);
       fetchData();
-    } catch (error: any) {
+    } catch (error) {
       toast({
         title: "Ошибка",
-        description: error.message,
+        description: getErrorMessage(error),
         variant: "destructive",
       });
     }
@@ -214,16 +208,17 @@ export default function VisaManagement() {
       if (error) throw error;
 
       toast({
+        variant: "success",
         title: "Успешно",
         description: "Заявка на визу удалена",
       });
 
       setIsEditDialogOpen(false);
       fetchData();
-    } catch (error: any) {
+    } catch (error) {
       toast({
         title: "Ошибка",
-        description: error.message,
+        description: getErrorMessage(error),
         variant: "destructive",
       });
     }
@@ -234,10 +229,10 @@ export default function VisaManagement() {
     if (!step) return { label: 'Неизвестно', variant: 'secondary' as const, className: 'bg-gray-400' };
 
     if (currentStep === 6) {
-      // Паспорт получен - завершено
+
       return { label: step.label, variant: 'default' as const, className: 'bg-green-500' };
     } else {
-      // Любой шаг от 1 до 5 - в процессе
+
       return { label: step.label, variant: 'default' as const, className: 'bg-yellow-500' };
     }
   };

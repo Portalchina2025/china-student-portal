@@ -10,21 +10,20 @@
  * ```
  */
 
-export {
-  validateFileSize,
-  validateFileMimeType,
-  validateFileExtension,
-  validateFile,
-  validateImageFile,
-  validateDocumentFile,
-  formatFileSize,
-  getFileExtension,
-  isImageFile,
-  isDocumentFile,
-  validateMultipleFiles,
-  getValidationErrorMessage,
-  sanitizeFileName,
-  generateUniqueFileName,
-} from './fileValidation';
-
 export type { FileValidationOptions } from './fileValidation';
+export {
+  formatFileSize,
+  generateUniqueFileName,
+  getFileExtension,
+  getValidationErrorMessage,
+  isDocumentFile,
+  isImageFile,
+  sanitizeFileName,
+  validateDocumentFile,
+  validateFile,
+  validateFileExtension,
+  validateFileMimeType,
+  validateFileSize,
+  validateImageFile,
+  validateMultipleFiles,
+} from './fileValidation';

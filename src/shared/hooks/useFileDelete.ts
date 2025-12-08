@@ -21,9 +21,10 @@
  * ```
  */
 
-import { useState, useCallback } from 'react';
-import type { DeleteOptions, FileDeleteResult } from '@/shared/types';
+import { useCallback,useState } from 'react';
+
 import { deleteFileWithRollback } from '@/shared/lib/storage';
+import type { DeleteOptions, FileDeleteResult } from '@/shared/types';
 
 interface UseFileDeleteReturn {
   /** Delete a file from storage */

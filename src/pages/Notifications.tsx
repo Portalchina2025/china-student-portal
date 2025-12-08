@@ -1,20 +1,22 @@
-import { useState, useEffect } from "react";
-import { Card, CardContent } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { Bell, Check, CheckCheck, FileText, Plane, Building2, Car } from "lucide-react";
-import { supabase } from "@/integrations/supabase/client";
-import { useAuth } from "@/hooks/useAuth";
-import { useToast } from "@/hooks/use-toast";
-import { useParams, useNavigate } from "react-router-dom";
-import { useAdminViewMode } from "@/hooks/useAdminViewMode";
+import { useEffect,useState } from "react";
+import { useNavigate,useParams } from "react-router-dom";
+import { Bell, Building2, Car,Check, CheckCheck, FileText, Plane } from "lucide-react";
+
+import { supabase } from "@shared/api/supabase/client";
+import { useToast } from "@shared/hooks/use-toast";
+import { getErrorMessage } from '@shared/lib/error';
+import { Badge } from "@shared/ui/badge";
+import { Button } from "@shared/ui/button";
+import { Card, CardContent } from "@shared/ui/card";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select";
+} from "@shared/ui/select";
+import { useAuth } from "@entities/session";
+import { useAdminViewMode } from "@features/admin-view";
 
 interface Notification {
   id: string;
@@ -57,19 +59,18 @@ export default function Notifications() {
 
       if (error) throw error;
       setNotifications(data || []);
-    } catch (error: any) {
+    } catch (error) {
       toast({
-        title: "Ошибка",
-        description: error.message,
         variant: "destructive",
-      });
+        title: "Ошибка",
+        description: getErrorMessage(error)});
     } finally {
       setLoading(false);
     }
   };
 
   const handleNotificationClick = async (notification: Notification) => {
-    // Mark as read
+
     if (!notification.read) {
       await markAsRead(notification.id);
     }
@@ -87,12 +88,11 @@ export default function Notifications() {
       setNotifications((prev) =>
         prev.map((n) => (n.id === notificationId ? { ...n, read: true } : n))
       );
-    } catch (error: any) {
+    } catch (error) {
       toast({
-        title: "Ошибка",
-        description: error.message,
         variant: "destructive",
-      });
+        title: "Ошибка",
+        description: getErrorMessage(error)});
     }
   };
 
@@ -110,12 +110,11 @@ export default function Notifications() {
 
       await fetchNotifications();
       toast({ title: "Все уведомления прочитаны" });
-    } catch (error: any) {
+    } catch (error) {
       toast({
-        title: "Ошибка",
-        description: error.message,
         variant: "destructive",
-      });
+        title: "Ошибка",
+        description: getErrorMessage(error)});
     }
   };
 

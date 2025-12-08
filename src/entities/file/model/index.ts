@@ -5,31 +5,28 @@
  *
  * @example
  * ```typescript
- * import { FileMetadata, FileCategory, FILE_CATEGORY_LABELS } from '@/entities/file/model';
+ * import { FileMetadata, FileCategory, FILE_CATEGORY_LABELS } from '@entities/file/model';
  * ```
  */
 
-// Types
 export type {
-  FileMetadata,
   DocumentMetadata,
-  UsefulFileMetadata,
-  FileUploadWithMetadata,
   FileAccessResult,
   FileDownloadInfo,
+  FileMetadata,
   FileQueryOptions,
   FileStatistics,
+  FileUploadWithMetadata,
+  UsefulFileMetadata,
 } from './types';
-
 export { FileCategory } from './types';
 
-// Constants
 export {
   ALLOWED_MIME_TYPES,
+  FILE_CATEGORY_LABELS,
+  MAX_DOCUMENT_SIZE,
   MAX_FILE_SIZE,
   MAX_IMAGE_SIZE,
-  MAX_DOCUMENT_SIZE,
-  FILE_CATEGORY_LABELS,
   USEFUL_FILE_CATEGORIES,
   USEFUL_FILE_CATEGORY_LABELS,
 } from './constants';

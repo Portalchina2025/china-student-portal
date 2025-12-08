@@ -1,0 +1,146 @@
+import { useEffect,useState } from "react";
+import { Upload } from "lucide-react";
+
+import { Button } from "@shared/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from "@shared/ui/dialog";
+import { Input } from "@shared/ui/input";
+import { Label } from "@shared/ui/label";
+import { DOCUMENT_TYPES } from "@shared/const";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@shared/ui/select";
+
+interface DocumentUploadDialogProps {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  onUpload: (file: File, type: string, name: string) => Promise<void>;
+  uploading: boolean;
+  preselectedType?: string; // Предустановленный тип документа
+}
+
+export function DocumentUploadDialog({
+  open,
+  onOpenChange,
+  onUpload,
+  uploading,
+  preselectedType,
+}: DocumentUploadDialogProps) {
+  const [files, setFiles] = useState<File[]>([]);
+  const [documentType, setDocumentType] = useState(preselectedType || "");
+  const [documentName, setDocumentName] = useState("");
+  const [uploadProgress, setUploadProgress] = useState({ current: 0, total: 0 });
+
+  useEffect(() => {
+    if (open && preselectedType) {
+      setDocumentType(preselectedType);
+    }
+  }, [open, preselectedType]);
+
+  const handleSubmit = async () => {
+    if (files.length === 0 || !documentType) return;
+
+    if (documentType === "other" && !documentName) return;
+
+    setUploadProgress({ current: 0, total: files.length });
+
+    for (let i = 0; i < files.length; i++) {
+      const file = files[i];
+
+      const finalName = documentName || file.name;
+      await onUpload(file, documentType, finalName);
+      setUploadProgress({ current: i + 1, total: files.length });
+    }
+
+    setFiles([]);
+    setDocumentType(preselectedType || "");
+    setDocumentName("");
+    setUploadProgress({ current: 0, total: 0 });
+    onOpenChange(false);
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Загрузить документ</DialogTitle>
+        </DialogHeader>
+        <div className="space-y-4">
+          {/* Поле названия показываем только для типа "other" */}
+          {documentType === "other" && (
+            <div>
+              <Label>Название документа *</Label>
+              <Input
+                value={documentName}
+                onChange={(e) => setDocumentName(e.target.value)}
+                placeholder="Введите название документа"
+              />
+            </div>
+          )}
+
+          <div>
+            <Label>Файлы *</Label>
+            <Input
+              type="file"
+              multiple
+              onChange={(e) => setFiles(Array.from(e.target.files || []))}
+              accept=".pdf,.jpg,.jpeg,.png,.doc,.docx"
+            />
+            {files.length > 0 && (
+              <div className="mt-2 space-y-1">
+                {files.map((file, idx) => (
+                  <p key={idx} className="text-sm text-muted-foreground">
+                    {file.name} ({(file.size / 1024 / 1024).toFixed(2)} MB)
+                  </p>
+                ))}
+                <p className="text-sm font-medium text-foreground mt-2">
+                  Всего файлов: {files.length}
+                </p>
+              </div>
+            )}
+          </div>
+
+          {uploading && uploadProgress.total > 0 && (
+            <div className="space-y-2">
+              <div className="flex items-center justify-between text-sm">
+                <span className="text-muted-foreground">Загрузка файлов...</span>
+                <span className="font-medium">{uploadProgress.current} / {uploadProgress.total}</span>
+              </div>
+              <div className="w-full bg-secondary rounded-full h-2">
+                <div
+                  className="bg-accent h-2 rounded-full transition-all duration-300"
+                  style={{ width: `${(uploadProgress.current / uploadProgress.total) * 100}%` }}
+                />
+              </div>
+            </div>
+          )}
+
+          <Button
+            onClick={handleSubmit}
+            disabled={
+              files.length === 0 ||
+              !documentType ||
+              (documentType === "other" && !documentName) ||
+              uploading
+            }
+            className="w-full bg-primary hover:bg-primary/90 text-white"
+          >
+            <Upload className="h-4 w-4 mr-2" />
+            {uploading
+              ? `Загрузка ${uploadProgress.current}/${uploadProgress.total}...`
+              : `Загрузить ${files.length > 0 ? `(${files.length})` : 'документы'}`
+            }
+          </Button>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}

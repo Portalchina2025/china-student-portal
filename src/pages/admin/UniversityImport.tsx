@@ -1,14 +1,15 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Progress } from "@/components/ui/progress";
-import { useToast } from "@/hooks/use-toast";
-import { Upload, FileText, CheckCircle, XCircle, AlertTriangle, Download, BarChart3 } from "lucide-react";
-import { parseCSV, validateUniversityData, UniversityImportRow, ParseResult } from "@/utils/csvParser";
-import { useUniversityImport } from "@/hooks/useUniversityImport";
+import { AlertTriangle, BarChart3,CheckCircle, Download, FileText, Upload, XCircle } from "lucide-react";
+
+import { useToast } from "@shared/hooks/use-toast";
+import { parseCSV, ParseResult,UniversityImportRow, validateUniversityData } from "@shared/lib/csvParser";
+import { getErrorMessage } from '@shared/lib/error';
+import { Alert, AlertDescription } from "@shared/ui/alert";
+import { Button } from "@shared/ui/button";
+import { Card, CardContent, CardDescription,CardHeader, CardTitle } from "@shared/ui/card";
+import { Input } from "@shared/ui/input";
+import { Progress } from "@shared/ui/progress";
 import {
   Table,
   TableBody,
@@ -16,7 +17,8 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from "@/components/ui/table";
+} from "@shared/ui/table";
+import { useUniversityImport } from "@features/university-import";
 
 export default function UniversityImport() {
   const navigate = useNavigate();
@@ -58,10 +60,10 @@ export default function UniversityImport() {
           variant: "default"
         });
       }
-    } catch (error: any) {
+    } catch (error) {
       toast({
         title: "Ошибка",
-        description: error.message,
+        description: getErrorMessage(error),
         variant: "destructive"
       });
     }
@@ -79,10 +81,10 @@ export default function UniversityImport() {
         title: "Импорт завершен",
         description: `Добавлено: ${report.inserted}, Обновлено: ${report.updated}, Ошибок: ${report.failed}`,
       });
-    } catch (error: any) {
+    } catch (error) {
       toast({
         title: "Ошибка импорта",
-        description: error.message,
+        description: getErrorMessage(error),
         variant: "destructive"
       });
     }

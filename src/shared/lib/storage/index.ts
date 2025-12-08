@@ -10,55 +10,49 @@
  * ```
  */
 
-// Client
-export { storageClient, bucket, bucketExists, getPublicUrl, getSignedUrl, listFiles, getFileMetadata } from './client';
+export { bucket, bucketExists, getFileMetadata,getPublicUrl, getSignedUrl, listFiles, storageClient } from './client';
 
-// Errors
+export type { StorageErrorCode } from './errors';
 export {
-  StorageError,
-  STORAGE_ERROR_CODES,
-  isStorageError,
   createStorageError,
   getErrorMessage,
+  isStorageError,
+  STORAGE_ERROR_CODES,
+  StorageError,
 } from './errors';
-export type { StorageErrorCode } from './errors';
 
-// Upload
 export {
+  replaceFile,
   uploadFile,
   uploadFileWithRetry,
   uploadMultipleFiles,
-  replaceFile,
 } from './upload';
 
-// Download
 export {
   downloadFile,
-  getDownloadUrl,
   downloadFileFromUrl,
   downloadMultipleFilesAsZip,
+  getDownloadUrl,
   openFileInNewTab,
 } from './download';
 
-// Delete
 export {
   deleteFile,
   deleteFileWithRollback,
-  deleteMultipleFiles,
   deleteFolder,
+  deleteMultipleFiles,
   fileExists,
   safeDeleteFile,
 } from './delete';
 
-// Config
-export {
-  FILE_SIZE_LIMITS,
-  ALLOWED_MIME_TYPES,
-  UPLOAD_CONFIG,
-  BUCKETS,
-  STORAGE_CONFIG,
-  getBucketConfig,
-  isMimeTypeAllowed,
-  getMaxFileSize,
-} from './config';
 export type { BucketConfig } from './config';
+export {
+  ALLOWED_MIME_TYPES,
+  BUCKETS,
+  FILE_SIZE_LIMITS,
+  getBucketConfig,
+  getMaxFileSize,
+  isMimeTypeAllowed,
+  STORAGE_CONFIG,
+  UPLOAD_CONFIG,
+} from './config';

@@ -1,22 +1,24 @@
-import { useState, useEffect } from "react";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { useEffect,useState } from "react";
+import { Mail, Plus, Trash2, User } from "lucide-react";
+
+import { supabase } from "@shared/api/supabase/client";
+import { useToast } from "@shared/hooks/use-toast";
+import { logAdminActivity } from "@shared/lib/activityLog";
+import { getErrorMessage } from '@shared/lib/error';
+import { EDIT_DIALOG_STYLES } from "@shared/styles/editDialogStyles";
+import { Badge } from "@shared/ui/badge";
+import { Button } from "@shared/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@shared/ui/card";
+import { Column,DataTable } from "@shared/ui/data-table/DataTable";
 import {
   Dialog,
   DialogContent,
   DialogHeader,
   DialogTitle,
   DialogTrigger,
-} from "@/components/ui/dialog";
-import { Label } from "@/components/ui/label";
-import { Plus, Trash2, Mail, User } from "lucide-react";
-import { supabase } from "@/integrations/supabase/client";
-import { useToast } from "@/hooks/use-toast";
-import { Badge } from "@/components/ui/badge";
-import { DataTable, Column } from "@/components/DataTable";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { EDIT_DIALOG_STYLES } from "@/styles/editDialogStyles";
-import { logAdminActivity } from "@/lib/activityLog";
+} from "@shared/ui/dialog";
+import { Input } from "@shared/ui/input";
+import { Label } from "@shared/ui/label";
 
 interface Admin {
   id: string;
@@ -57,10 +59,10 @@ export default function Admins() {
 
       if (error) throw error;
       setAdmins(data || []);
-    } catch (error: any) {
+    } catch (error) {
       toast({
         title: "Ошибка",
-        description: error.message,
+        description: getErrorMessage(error),
         variant: "destructive",
       });
     } finally {
@@ -86,7 +88,6 @@ export default function Admins() {
 
       if (error) throw error;
 
-      // Log create activity
       if (data?.user_id) {
         await logAdminActivity({
           actionType: 'create',
@@ -98,6 +99,7 @@ export default function Admins() {
       }
 
       toast({
+        variant: "success",
         title: "Успешно",
         description: "Администратор создан, учетные данные отправлены на email",
       });
@@ -105,10 +107,10 @@ export default function Admins() {
       setIsCreateDialogOpen(false);
       setNewAdmin({ email: "", last_name: "", first_name: "", middle_name: "" });
       fetchAdmins();
-    } catch (error: any) {
+    } catch (error) {
       toast({
         title: "Ошибка",
-        description: error.message,
+        description: getErrorMessage(error),
         variant: "destructive",
       });
     } finally {
@@ -118,15 +120,23 @@ export default function Admins() {
 
   const handleDeleteAdmin = async (adminId: string) => {
     try {
-      // Get admin info before deletion
+
       const admin = admins.find(a => a.id === adminId);
       const adminName = admin ? `${admin.last_name} ${admin.first_name}` : 'Неизвестный администратор';
 
-      // Delete user from auth
-      const { error: authError } = await supabase.auth.admin.deleteUser(adminId);
-      if (authError) throw authError;
+      const { data, error } = await supabase.functions.invoke("delete-admin", {
+        body: { adminId },
+      });
 
-      // Log deletion
+      if (error) {
+        console.error("Delete admin error:", error);
+        throw new Error(getErrorMessage(error) || "Не удалось удалить администратора");
+      }
+
+      if (data?.error) {
+        throw new Error(data.error);
+      }
+
       await logAdminActivity({
         actionType: 'delete',
         entityType: 'admin',
@@ -135,17 +145,17 @@ export default function Admins() {
         details: admin ? { email: admin.email } : undefined,
       });
 
-      // Profile will be deleted automatically via cascade
       toast({
+        variant: "success",
         title: "Успешно",
         description: "Администратор удален",
       });
 
       fetchAdmins();
-    } catch (error: any) {
+    } catch (error) {
       toast({
         title: "Ошибка",
-        description: error.message,
+        description: getErrorMessage(error) || "Не удалось удалить администратора",
         variant: "destructive",
       });
     }
@@ -226,7 +236,6 @@ export default function Admins() {
 
       if (error) throw error;
 
-      // Log edit activity
       await logAdminActivity({
         actionType: 'edit',
         entityType: 'admin',
@@ -235,14 +244,16 @@ export default function Admins() {
         details: { email: selectedAdmin.email },
       });
 
-      toast({ title: "Успешно", description: "Профиль администратора обновлен" });
+      toast({
+        variant: "success",
+        title: "Успешно", description: "Профиль администратора обновлен" });
       setIsEditDialogOpen(false);
       setSelectedAdmin(null);
       fetchAdmins();
-    } catch (error: any) {
+    } catch (error) {
       toast({
         title: "Ошибка",
-        description: error.message,
+        description: getErrorMessage(error),
         variant: "destructive",
       });
     }

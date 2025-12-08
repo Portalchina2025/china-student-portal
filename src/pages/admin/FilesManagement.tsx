@@ -1,42 +1,44 @@
 import { useState } from "react";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { ChevronDown, ChevronUp, Download, Edit2, FileText, GripVertical,Plus, Search, Settings, Trash2, Upload as UploadIcon } from "lucide-react";
+
+import { supabase } from "@shared/api/supabase/client";
+import type { Tables } from "@shared/api/supabase/types";
+import { useToast } from "@shared/hooks/use-toast";
+import { logAdminActivity } from "@shared/lib/activityLog";
+import { getErrorMessage } from '@shared/lib/error';
+import { Badge } from "@shared/ui/badge";
+import { Button } from "@shared/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@shared/ui/card";
+import { Checkbox } from "@shared/ui/checkbox";
 import {
   Dialog,
   DialogContent,
   DialogHeader,
   DialogTitle,
   DialogTrigger,
-} from "@/components/ui/dialog";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
-import { Plus, Search, FileText, Download, Upload as UploadIcon, ChevronUp, ChevronDown, Settings, Trash2, Edit2, GripVertical } from "lucide-react";
+} from "@shared/ui/dialog";
+import { Input } from "@shared/ui/input";
+import { Label } from "@shared/ui/label";
+import { Progress } from "@shared/ui/progress";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select";
-import { Checkbox } from "@/components/ui/checkbox";
-import { Progress } from "@/components/ui/progress";
-import { Badge } from "@/components/ui/badge";
-import { useToast } from "@/hooks/use-toast";
-import { useFileUpload, useFileDownload, useFileDelete } from "@/shared/hooks";
-import { validateFile, formatFileSize, generateUniqueFileName } from "@/shared/lib/validation";
+} from "@shared/ui/select";
+import { Textarea } from "@shared/ui/textarea";
+import { FileEditDialog } from "@features/file-edit";
+import { FileReplaceDialog } from "@features/file-replace";
+
+import { useFileDelete,useFileDownload, useFileUpload } from "@/shared/hooks";
+import { formatFileSize, generateUniqueFileName,validateFile } from "@/shared/lib/validation";
 import type { StorageBucket } from "@/shared/types";
-import { supabase } from "@/integrations/supabase/client";
-import type { Tables } from "@/integrations/supabase/types";
-import FileEditDialog from "@/components/admin/FileEditDialog";
-import FileReplaceDialog from "@/components/admin/FileReplaceDialog";
-import { logAdminActivity } from "@/lib/activityLog";
 
 type UsefulFile = Tables<"useful_files">;
 type FileCategory = Tables<"file_categories">;
 
-// Allowed MIME types for useful files
 const ALLOWED_MIME_TYPES = [
   'application/pdf',
   'application/msword',
@@ -77,7 +79,6 @@ export default function FilesManagement() {
   const { upload, isUploading, progress, error: uploadError, reset: resetUpload } = useFileUpload();
   const { download, isDownloading } = useFileDownload();
 
-  // Fetch all useful files
   const { data: files = [], isLoading } = useQuery({
     queryKey: ["useful-files"],
     queryFn: async () => {
@@ -91,7 +92,6 @@ export default function FilesManagement() {
     },
   });
 
-  // Fetch categories
   const { data: categories = [], isLoading: isCategoriesLoading } = useQuery({
     queryKey: ["file-categories"],
     queryFn: async () => {
@@ -105,7 +105,6 @@ export default function FilesManagement() {
     },
   });
 
-  // Upload file mutation
   const uploadMutation = useMutation({
     mutationFn: async ({
       file,
@@ -120,7 +119,7 @@ export default function FilesManagement() {
       category: string;
       isImportant: boolean;
     }) => {
-      // 1. Validate file
+
       const validation = validateFile(file, {
         maxSize: MAX_FILE_SIZE,
         allowedMimeTypes: ALLOWED_MIME_TYPES,
@@ -130,7 +129,6 @@ export default function FilesManagement() {
         throw new Error(validation.errors.join(", "));
       }
 
-      // 2. Upload to S3 with sanitized file name
       const fileName = generateUniqueFileName(file.name, category);
       const result = await upload({
         bucket: "useful-files" as StorageBucket,
@@ -142,7 +140,6 @@ export default function FilesManagement() {
         throw new Error(result.error || "Ошибка загрузки в S3");
       }
 
-      // 3. Save metadata to DB
       const { error: dbError } = await supabase.from("useful_files").insert({
         name,
         description: description || null,
@@ -162,7 +159,7 @@ export default function FilesManagement() {
       return result;
     },
     onSuccess: async (_data, variables) => {
-      // Log upload activity
+
       await logAdminActivity({
         actionType: 'upload',
         entityType: 'useful_file',
@@ -174,6 +171,7 @@ export default function FilesManagement() {
       });
 
       toast({
+        variant: "success",
         title: "Успешно",
         description: "Файл загружен",
       });
@@ -185,13 +183,11 @@ export default function FilesManagement() {
     onError: (error: Error) => {
       toast({
         title: "Ошибка загрузки",
-        description: error.message,
-        variant: "destructive",
+        description: getErrorMessage(error),
       });
     },
   });
 
-  // Download file mutation
   const downloadMutation = useMutation({
     mutationFn: async (file: UsefulFile) => {
       const blob = await download({
@@ -199,7 +195,6 @@ export default function FilesManagement() {
         path: file.s3_key,
       });
 
-      // Trigger browser download
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
@@ -209,7 +204,6 @@ export default function FilesManagement() {
       document.body.removeChild(a);
       URL.revokeObjectURL(url);
 
-      // Increment download count
       await supabase
         .from("useful_files")
         .update({ downloads: (file.downloads || 0) + 1 })
@@ -217,6 +211,7 @@ export default function FilesManagement() {
     },
     onSuccess: () => {
       toast({
+        variant: "success",
         title: "Успешно",
         description: "Файл скачан",
       });
@@ -225,15 +220,13 @@ export default function FilesManagement() {
     onError: (error: Error) => {
       toast({
         title: "Ошибка скачивания",
-        description: error.message,
-        variant: "destructive",
+        description: getErrorMessage(error),
       });
     },
   });
 
-  // Helper to generate value from label
   const generateValue = (label: string): string => {
-    // Simple transliteration and slug generation
+
     const translitMap: { [key: string]: string } = {
       'а': 'a', 'б': 'b', 'в': 'v', 'г': 'g', 'д': 'd', 'е': 'e', 'ё': 'yo', 'ж': 'zh',
       'з': 'z', 'и': 'i', 'й': 'y', 'к': 'k', 'л': 'l', 'м': 'm', 'н': 'n', 'о': 'o',
@@ -250,7 +243,6 @@ export default function FilesManagement() {
       .replace(/^-+|-+$/g, '');
   };
 
-  // Create category mutation
   const createCategoryMutation = useMutation({
     mutationFn: async (label: string) => {
       const value = generateValue(label);
@@ -263,36 +255,38 @@ export default function FilesManagement() {
       if (error) throw error;
     },
     onSuccess: () => {
-      toast({ title: "Успешно", description: "Категория создана" });
+      toast({
+        variant: "success",
+        title: "Успешно", description: "Категория создана" });
       queryClient.invalidateQueries({ queryKey: ["file-categories"] });
       setCategoryFormData({ label: "" });
     },
     onError: (error: Error) => {
-      toast({ title: "Ошибка", description: error.message, variant: "destructive" });
+      toast({ title: "Ошибка", description: getErrorMessage(error), variant: "destructive" });
     },
   });
 
-  // Update category mutation
   const updateCategoryMutation = useMutation({
     mutationFn: async ({ id, label }: { id: string; label: string }) => {
       const { error } = await supabase.from("file_categories").update({ label }).eq("id", id);
       if (error) throw error;
     },
     onSuccess: () => {
-      toast({ title: "Успешно", description: "Категория обновлена" });
+      toast({
+        variant: "success",
+        title: "Успешно", description: "Категория обновлена" });
       queryClient.invalidateQueries({ queryKey: ["file-categories"] });
       setEditingCategory(null);
       setCategoryFormData({ label: "" });
     },
     onError: (error: Error) => {
-      toast({ title: "Ошибка", description: error.message, variant: "destructive" });
+      toast({ title: "Ошибка", description: getErrorMessage(error), variant: "destructive" });
     },
   });
 
-  // Reorder categories mutation
   const reorderCategoriesMutation = useMutation({
     mutationFn: async (reorderedCategories: FileCategory[]) => {
-      // Update display_order for all categories
+
       const updates = reorderedCategories.map((cat, index) =>
         supabase.from("file_categories").update({ display_order: index + 1 }).eq("id", cat.id)
       );
@@ -306,28 +300,28 @@ export default function FilesManagement() {
     },
   });
 
-  // Delete category mutation
   const deleteCategoryMutation = useMutation({
     mutationFn: async (id: string) => {
       const { error } = await supabase.from("file_categories").delete().eq("id", id);
       if (error) throw error;
     },
     onSuccess: () => {
-      toast({ title: "Успешно", description: "Категория удалена" });
+      toast({
+        variant: "success",
+        title: "Успешно", description: "Категория удалена" });
       queryClient.invalidateQueries({ queryKey: ["file-categories"] });
     },
     onError: (error: Error) => {
-      toast({ title: "Ошибка", description: error.message, variant: "destructive" });
+      toast({ title: "Ошибка", description: getErrorMessage(error), variant: "destructive" });
     },
   });
 
   const handleSubmit = async () => {
     if (!selectedFile || !formData.name) {
       toast({
-        title: "Ошибка",
-        description: "Выберите файл и укажите название",
         variant: "destructive",
-      });
+        title: "Ошибка",
+        description: "Выберите файл и укажите название"});
       return;
     }
 
@@ -381,7 +375,6 @@ export default function FilesManagement() {
     reordered.splice(draggedIndex, 1);
     reordered.splice(targetIndex, 0, draggedCategory);
 
-    // Update locally for immediate feedback
     queryClient.setQueryData(["file-categories"], reordered);
   };
 
@@ -404,11 +397,11 @@ export default function FilesManagement() {
 
   const handleSortClick = (field: "name" | "category" | "size" | "downloads") => {
     if (sortBy === field) {
-      // Toggle between asc, desc, and off
+
       if (sortOrder === "asc") {
         setSortOrder("desc");
       } else if (sortOrder === "desc") {
-        // Turn off sorting - go back to default (name asc)
+
         if (field !== "name") {
           setSortBy("name");
           setSortOrder("asc");
@@ -422,13 +415,11 @@ export default function FilesManagement() {
     }
   };
 
-  // Prepare categories for select (with "all" option)
   const categoriesWithAll = [
     { value: "all", label: "Все категории" },
     ...categories.map((cat) => ({ value: cat.value, label: cat.label })),
   ];
 
-  // Filtering and sorting
   const filteredFiles = files
     .filter((file) => {
       const matchesSearch =

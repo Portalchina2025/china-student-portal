@@ -15,9 +15,16 @@ CREATE TABLE IF NOT EXISTS public.profiles (
   role user_role DEFAULT 'student',
   dormitory_enabled BOOLEAN DEFAULT false,
   transfer_enabled BOOLEAN DEFAULT false,
+  is_adult BOOLEAN DEFAULT false,
+  program TEXT,
+  tariff TEXT,
   created_at TIMESTAMPTZ DEFAULT NOW(),
   updated_at TIMESTAMPTZ DEFAULT NOW()
 );
+
+COMMENT ON COLUMN public.profiles.is_adult IS 'Студенту есть 18 лет (true) или нет (false)';
+COMMENT ON COLUMN public.profiles.program IS 'Программа обучения (языковой год, бакалавриат, магистратура, и т.д.)';
+COMMENT ON COLUMN public.profiles.tariff IS 'Тариф (Минимальный, Оптимальный 1+4, Максимальный 1+4, и т.д.)';
 
 -- Enable RLS
 ALTER TABLE public.profiles ENABLE ROW LEVEL SECURITY;
@@ -59,3 +66,9 @@ CREATE TRIGGER update_profiles_updated_at
   BEFORE UPDATE ON public.profiles
   FOR EACH ROW
   EXECUTE FUNCTION public.update_updated_at_column();
+
+-- Indexes for performance
+CREATE INDEX IF NOT EXISTS idx_profiles_role ON public.profiles(role);
+CREATE INDEX IF NOT EXISTS idx_profiles_created_at ON public.profiles(created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_profiles_role_created ON public.profiles(role, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_profiles_email ON public.profiles(email);

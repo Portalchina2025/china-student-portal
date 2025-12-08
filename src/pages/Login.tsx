@@ -1,12 +1,12 @@
-import { useState, useEffect } from "react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Button } from "@/components/ui/button";
-import { Mail, Lock, User } from "lucide-react";
+import { useEffect,useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { supabase } from "@/integrations/supabase/client";
-import { useToast } from "@/hooks/use-toast";
+import { Lock, Mail, User } from "lucide-react";
+
+import { supabase } from "@shared/api/supabase/client";
+import { useToast } from "@shared/hooks/use-toast";
+import { getErrorMessage } from '@shared/lib/error';
+import { Button } from "@shared/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@shared/ui/card";
 import {
   Dialog,
   DialogContent,
@@ -14,7 +14,9 @@ import {
   DialogHeader,
   DialogTitle,
   DialogTrigger,
-} from "@/components/ui/dialog";
+} from "@shared/ui/dialog";
+import { Input } from "@shared/ui/input";
+import { Label } from "@shared/ui/label";
 
 export default function Login() {
   const [email, setEmail] = useState("");
@@ -27,10 +29,10 @@ export default function Login() {
   const { toast } = useToast();
 
   useEffect(() => {
-    // Check if already logged in
+
     supabase.auth.getSession().then(({ data: { session } }) => {
       if (session?.user) {
-        // Check role and redirect
+
         supabase
           .from('profiles')
           .select('role')
@@ -60,7 +62,7 @@ export default function Login() {
       if (error) throw error;
 
       if (data.user) {
-        // Check user role
+
         const { data: profile } = await supabase
           .from('profiles')
           .select('role')
@@ -72,18 +74,16 @@ export default function Login() {
           description: "Вы вошли в систему",
         });
 
-        // Redirect based on role
         if (profile?.role === 'admin') {
           navigate('/admin');
         } else {
           navigate('/profile');
         }
       }
-    } catch (error: any) {
+    } catch (error) {
       toast({
         title: "Ошибка входа",
-        description: error.message || "Неверный email или пароль",
-        variant: "destructive",
+        description: getErrorMessage(error) || "Неверный email или пароль",
       });
     } finally {
       setLoading(false);
@@ -122,12 +122,11 @@ export default function Login() {
       });
       setIsResetDialogOpen(false);
       setResetEmail("");
-    } catch (error: any) {
+    } catch (error) {
       toast({
-        title: "Ошибка",
-        description: error.message || "Не удалось отправить письмо",
         variant: "destructive",
-      });
+        title: "Ошибка",
+        description: getErrorMessage(error) || "Не удалось отправить письмо"});
     } finally {
       setResetLoading(false);
     }

@@ -5,10 +5,11 @@
  * and triggering browser downloads.
  */
 
-import type { DownloadOptions, FileDownloadResult, StorageBucket } from '@/shared/types';
 import { bucket, getPublicUrl, getSignedUrl } from './client';
-import { createStorageError } from './errors';
 import { getBucketConfig } from './config';
+import { createStorageError } from './errors';
+
+import type { DownloadOptions, FileDownloadResult, StorageBucket } from '@/shared/types';
 
 /**
  * Triggers a browser download for a Blob
@@ -50,7 +51,6 @@ export async function downloadFile(options: DownloadOptions): Promise<FileDownlo
       );
     }
 
-    // Trigger browser download if requested
     if (triggerDownload) {
       const downloadFilename = filename || path.split('/').pop() || 'download';
       triggerBrowserDownload(data, downloadFilename);
@@ -84,10 +84,10 @@ export async function getDownloadUrl(
   const bucketConfig = getBucketConfig(bucketName);
 
   if (bucketConfig.isPublic) {
-    // For public buckets, return the public URL
+
     return getPublicUrl(bucketName, path);
   } else {
-    // For private buckets, create a signed URL
+
     return getSignedUrl(bucketName, path, expiresIn);
   }
 }
@@ -122,8 +122,7 @@ export async function downloadMultipleFilesAsZip(
   files: DownloadOptions[],
   zipFilename: string = 'files.zip'
 ): Promise<FileDownloadResult> {
-  // TODO: Implement zip functionality using a library like JSZip
-  // For now, return an error
+
   return {
     success: false,
     error: 'Массовая загрузка файлов пока не реализована',

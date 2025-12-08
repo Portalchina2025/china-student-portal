@@ -1,12 +1,14 @@
 import { useState } from "react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Button } from "@/components/ui/button";
-import { supabase } from "@/integrations/supabase/client";
-import { useToast } from "@/hooks/use-toast";
-import { useAdminViewMode } from "@/hooks/useAdminViewMode";
 import { Users } from "lucide-react";
+
+import { supabase } from "@shared/api/supabase/client";
+import { useToast } from "@shared/hooks/use-toast";
+import { getErrorMessage } from '@shared/lib/error';
+import { Button } from "@shared/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@shared/ui/card";
+import { Input } from "@shared/ui/input";
+import { Label } from "@shared/ui/label";
+import { useAdminViewMode } from "@features/admin-view";
 
 export default function PartnershipApplication() {
   const { toast } = useToast();
@@ -31,9 +33,11 @@ export default function PartnershipApplication() {
 
     setLoading(false);
     if (error) {
-      toast({ title: "Ошибка", description: error.message, variant: "destructive" });
+      toast({ title: "Ошибка", description: getErrorMessage(error), variant: "destructive" });
     } else {
-      toast({ title: "Успешно", description: "Заявка отправлена" });
+      toast({
+        variant: "success",
+        title: "Успешно", description: "Заявка отправлена" });
       setFormData({
         telegram: "",
         phone: "",

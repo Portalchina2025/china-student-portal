@@ -1,30 +1,30 @@
-import { useState, useEffect, useRef } from "react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { useEffect, useRef,useState } from "react";
+import { useParams } from "react-router-dom";
+import {
+  Banknote,
+  ChevronDown,
+  ChevronUp,
+  Download,
+  FileText,
+  University} from "lucide-react";
+
+import { getApplicationStatusInfo, getProgressByStatus } from "@shared/lib/applicationStatus";
+import { EDIT_DIALOG_STYLES } from "@shared/styles/editDialogStyles";
+import { Badge } from "@shared/ui/badge";
+import { Button } from "@shared/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@shared/ui/card";
 import {
   Dialog,
   DialogContent,
   DialogHeader,
   DialogTitle,
   DialogTrigger,
-} from "@/components/ui/dialog";
-import { Label } from "@/components/ui/label";
-import {
-  FileText,
-  University,
-  Download,
-  Banknote,
-  ChevronUp,
-  ChevronDown
-} from "lucide-react";
-import { useApplications } from "@/hooks/useApplications";
-import { useParams } from "react-router-dom";
-import { useAdminViewMode } from "@/hooks/useAdminViewMode";
-import { getApplicationStatusInfo, getProgressByStatus } from "@/lib/applicationStatus";
-import { EDIT_DIALOG_STYLES } from "@/styles/editDialogStyles";
-import { useDocuments } from "@/hooks/useDocuments";
-import { useAuth } from "@/hooks/useAuth";
+} from "@shared/ui/dialog";
+import { Label } from "@shared/ui/label";
+import { useApplications } from "@entities/application";
+import { useDocuments } from "@entities/document";
+import { useAuth } from "@entities/session";
+import { useAdminViewMode } from "@features/admin-view";
 
 export default function Applications() {
   const { user } = useAuth();
@@ -56,7 +56,6 @@ export default function Applications() {
     }
   };
 
-  // Close menu when clicking outside
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
       if (openMenuId && menuRefs.current[openMenuId]) {
@@ -131,12 +130,10 @@ export default function Applications() {
                   const progressA = getProgressByStatus(a.status);
                   const progressB = getProgressByStatus(b.status);
 
-                  // Если включена сортировка по статусу
                   if (sortBy === "status") {
-                    // Сортируем по прогрессу
+
                     let compareResult = progressA - progressB;
 
-                    // При одинаковом прогрессе (100%): invitation_received выше rejected
                     if (progressA === progressB && progressA === 100) {
                       if (a.status === 'invitation_received' && b.status === 'rejected') {
                         compareResult = -1;
@@ -148,7 +145,6 @@ export default function Applications() {
                     return sortOrder === "asc" ? compareResult : -compareResult;
                   }
 
-                  // Сортировка по умолчанию: от новых к старым (по дате создания)
                   const dateA = new Date(a.created_at).getTime();
                   const dateB = new Date(b.created_at).getTime();
                   return dateB - dateA; // От новых к старым
@@ -219,7 +215,6 @@ export default function Applications() {
                               );
                             }
 
-                            // Если файлов больше одного - показываем выпадающее меню
                             return (
                               <div className="flex justify-center">
                                 <div className="relative" ref={(el) => (menuRefs.current[`invitation-${app.id}`] = el)}>

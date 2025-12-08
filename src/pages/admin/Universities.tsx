@@ -1,29 +1,31 @@
-import { useState, useEffect } from "react";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { useEffect,useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { Building2,ChevronDown, ChevronUp, FileText, Plus, Search, Trash2, University as UniversityIcon, Upload } from "lucide-react";
+
+import { supabase } from "@shared/api/supabase/client";
+import { useToast } from "@shared/hooks/use-toast";
+import { logAdminActivity } from "@shared/lib/activityLog";
+import { getErrorMessage } from '@shared/lib/error';
+import { EDIT_DIALOG_STYLES } from "@shared/styles/editDialogStyles";
+import { Button } from "@shared/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@shared/ui/card";
 import {
   Dialog,
   DialogContent,
   DialogHeader,
   DialogTitle,
   DialogTrigger,
-} from "@/components/ui/dialog";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
-import { Plus, Search, Trash2, Upload, ChevronUp, ChevronDown, University as UniversityIcon, FileText, Building2 } from "lucide-react";
-import { EDIT_DIALOG_STYLES } from "@/styles/editDialogStyles";
-import { useNavigate } from "react-router-dom";
-import { supabase } from "@/integrations/supabase/client";
-import { useToast } from "@/hooks/use-toast";
-import { logAdminActivity } from "@/lib/activityLog";
+} from "@shared/ui/dialog";
+import { Input } from "@shared/ui/input";
+import { Label } from "@shared/ui/label";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select";
+} from "@shared/ui/select";
+import { Textarea } from "@shared/ui/textarea";
 
 interface University {
   id: string;
@@ -46,7 +48,6 @@ export default function Universities() {
   const { toast } = useToast();
   const navigate = useNavigate();
 
-  // Form state
   const [formData, setFormData] = useState({
     name_en: "",
     city: "",
@@ -67,12 +68,11 @@ export default function Universities() {
 
       if (error) throw error;
       setUniversities(data || []);
-    } catch (error: any) {
+    } catch (error) {
       toast({
-        title: "Ошибка",
-        description: error.message,
         variant: "destructive",
-      });
+        title: "Ошибка",
+        description: getErrorMessage(error)});
     } finally {
       setLoading(false);
     }
@@ -93,7 +93,6 @@ export default function Universities() {
 
         if (error) throw error;
 
-        // Log edit activity
         await logAdminActivity({
           actionType: 'edit',
           entityType: 'university',
@@ -104,7 +103,7 @@ export default function Universities() {
 
         toast({ title: "Университет обновлен" });
       } else {
-        // Generate next university_id
+
         const maxId = universities
           .filter(u => u.university_id && !isNaN(parseInt(u.university_id)))
           .map(u => parseInt(u.university_id || "0"))
@@ -122,7 +121,6 @@ export default function Universities() {
 
         if (error) throw error;
 
-        // Log create activity
         if (data) {
           await logAdminActivity({
             actionType: 'create',
@@ -139,12 +137,11 @@ export default function Universities() {
       setIsDialogOpen(false);
       resetForm();
       fetchUniversities();
-    } catch (error: any) {
+    } catch (error) {
       toast({
-        title: "Ошибка",
-        description: error.message,
         variant: "destructive",
-      });
+        title: "Ошибка",
+        description: getErrorMessage(error)});
     }
   };
 
@@ -152,7 +149,7 @@ export default function Universities() {
     if (!confirm("Удалить университет?")) return;
 
     try {
-      // Get university name before deletion
+
       const university = universities.find(u => u.id === id);
       const universityName = university?.name_en || 'Неизвестный университет';
 
@@ -160,7 +157,6 @@ export default function Universities() {
 
       if (error) throw error;
 
-      // Log deletion
       await logAdminActivity({
         actionType: 'delete',
         entityType: 'university',
@@ -170,12 +166,11 @@ export default function Universities() {
 
       toast({ title: "Университет удален" });
       fetchUniversities();
-    } catch (error: any) {
+    } catch (error) {
       toast({
-        title: "Ошибка",
-        description: error.message,
         variant: "destructive",
-      });
+        title: "Ошибка",
+        description: getErrorMessage(error)});
     }
   };
 
@@ -200,10 +195,8 @@ export default function Universities() {
     setEditingUniversity(null);
   };
 
-  // Get unique cities for filter
   const cities = Array.from(new Set(universities.map(u => u.city).filter(Boolean) as string[]));
 
-  // Filter and sort
   const filteredUniversities = universities
     .filter((u) => {
       const matchesSearch =

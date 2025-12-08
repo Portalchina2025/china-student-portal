@@ -65,3 +65,5 @@ CREATE TRIGGER update_useful_files_updated_at
 CREATE INDEX IF NOT EXISTS idx_useful_files_uploaded_by ON public.useful_files(uploaded_by);
 CREATE INDEX IF NOT EXISTS idx_useful_files_category ON public.useful_files(category);
 CREATE INDEX IF NOT EXISTS idx_useful_files_is_active ON public.useful_files(is_active);
+CREATE INDEX IF NOT EXISTS idx_useful_files_created_at ON public.useful_files(created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_useful_files_active_category ON public.useful_files(category) WHERE is_active = true;

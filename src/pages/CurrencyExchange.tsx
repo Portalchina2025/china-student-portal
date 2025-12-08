@@ -1,18 +1,18 @@
-import { useState, useEffect } from "react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
+import { useEffect,useState } from "react";
 import {
+  AlertCircle,
   CreditCard,
   Download,
   ExternalLink,
-  AlertCircle,
+  FileText,
   MessageCircle,
-  Smartphone,
-  FileText
-} from "lucide-react";
-import { useAdminViewMode } from "@/hooks/useAdminViewMode";
-import { supabase } from "@/integrations/supabase/client";
+  Smartphone} from "lucide-react";
+
+import { supabase } from "@shared/api/supabase/client";
+import { Badge } from "@shared/ui/badge";
+import { Button } from "@shared/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@shared/ui/card";
+import { useAdminViewMode } from "@features/admin-view";
 
 const paymentMethods = [
   {
@@ -69,7 +69,7 @@ export default function CurrencyExchange() {
   const fetchCurrencyFiles = async () => {
     setLoadingFiles(true);
     try {
-      // Сначала получаем настройки обменника
+
       const { data: settings, error: settingsError } = await supabase
         .from('currency_exchange_info')
         .select('file_category_id')
@@ -77,14 +77,12 @@ export default function CurrencyExchange() {
 
       if (settingsError && settingsError.code !== 'PGRST116') throw settingsError;
 
-      // Если категория не выбрана, не загружаем файлы
       if (!settings?.file_category_id) {
         setCurrencyFiles([]);
         setLoadingFiles(false);
         return;
       }
 
-      // Загружаем файлы из выбранной категории
       const { data, error } = await supabase
         .from('useful_files')
         .select('*')
@@ -134,7 +132,6 @@ export default function CurrencyExchange() {
       window.document.body.removeChild(a);
       URL.revokeObjectURL(url);
 
-      // Increment download count
       await supabase
         .from('useful_files')
         .update({ downloads: (file.downloads || 0) + 1 })

@@ -1,71 +1,43 @@
-import { useState, useEffect } from "react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { useEffect,useState } from "react";
+import {
+  Car,
+  ChevronDown,
+  ChevronUp,
+  FileText,
+  MapPin,
+  MessageSquare,
+  Plus,
+  Search,
+  Trash2,
+  User,
+} from "lucide-react";
+
+import { supabase } from "@shared/api/supabase/client";
+import { useToast } from "@shared/hooks/use-toast";
+import { logAdminActivity } from "@shared/lib/activityLog";
+import { getErrorMessage } from '@shared/lib/error';
+import { getEntityLink,getTransferNotification } from "@shared/lib/notificationTemplates";
+import { EDIT_DIALOG_STYLES } from "@shared/styles/editDialogStyles";
+import { formatFullName } from "@shared/types";
+import { Badge } from "@shared/ui/badge";
+import { Button } from "@shared/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@shared/ui/card";
 import {
   Dialog,
   DialogContent,
   DialogHeader,
   DialogTitle,
   DialogTrigger,
-} from "@/components/ui/dialog";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
-import {
-  Search,
-  Plus,
-  User,
-  ChevronUp,
-  ChevronDown,
-  FileText,
-  MessageSquare,
-  Trash2,
-  Car,
-  MapPin,
-} from "lucide-react";
-import { supabase } from "@/integrations/supabase/client";
-import { useToast } from "@/hooks/use-toast";
-import { EDIT_DIALOG_STYLES } from "@/styles/editDialogStyles";
-import { logAdminActivity } from "@/lib/activityLog";
-import { getTransferNotification, getEntityLink } from "@/utils/notificationTemplates";
+} from "@shared/ui/dialog";
+import { Input } from "@shared/ui/input";
+import { Label } from "@shared/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@shared/ui/select";
+import { Textarea } from "@shared/ui/textarea";
 
-// Helper function to format full name
-const formatFullName = (student: any) => {
-  if (!student) return 'Не указано';
-  const parts = [student.last_name, student.first_name, student.middle_name].filter(Boolean);
-  return parts.join(' ');
-};
+import { getTransferStatusInfo, TRANSFER_STATUS_PROGRESS, TransferStatus } from "@shared/const";
 
-// Status info for transfer requests
-const getTransferStatusInfo = (status: string) => {
-  switch (status) {
-    case 'pending':
-      return { label: 'На рассмотрении', variant: 'secondary' as const, emoji: '⏳' };
-    case 'processing':
-      return { label: 'В обработке', variant: 'default' as const, emoji: '🔄' };
-    case 'approved':
-      return { label: 'Одобрено', variant: 'default' as const, emoji: '✅' };
-    case 'completed':
-      return { label: 'Завершено', variant: 'default' as const, emoji: '🏁' };
-    case 'rejected':
-      return { label: 'Отклонено', variant: 'destructive' as const, emoji: '❌' };
-    default:
-      return { label: status, variant: 'secondary' as const, emoji: '❓' };
-  }
-};
-
-// Progress calculation based on status
 const getProgressByStatus = (status: string): number => {
-  switch (status) {
-    case 'pending': return 25;
-    case 'processing': return 50;
-    case 'approved': return 75;
-    case 'completed': return 100;
-    case 'rejected': return 0;
-    default: return 0;
-  }
+  return TRANSFER_STATUS_PROGRESS[status as TransferStatus] ?? 0;
 };
 
 export default function AdminTransfers() {
@@ -109,7 +81,7 @@ export default function AdminTransfers() {
     ]);
 
     if (requestsRes.error) {
-      toast({ title: "Ошибка", description: requestsRes.error.message, variant: "destructive" });
+      toast({ title: "Ошибка", description: requestsRes.getErrorMessage(error), variant: "destructive" });
     } else {
       setRequests(requestsRes.data || []);
     }
@@ -149,7 +121,7 @@ export default function AdminTransfers() {
     `).single();
 
     if (error) {
-      toast({ title: "Ошибка", description: error.message, variant: "destructive" });
+      toast({ title: "Ошибка", description: getErrorMessage(error), variant: "destructive" });
     } else {
       const studentName = data.profile ? `${data.profile.last_name} ${data.profile.first_name}` : 'Неизвестный студент';
 
@@ -164,7 +136,6 @@ export default function AdminTransfers() {
         },
       });
 
-      // Send notification about new transfer request
       const notification = getTransferNotification('pending');
       const link = getEntityLink("transfer");
 
@@ -181,10 +152,12 @@ export default function AdminTransfers() {
         });
       } catch (notificationError) {
         console.error("Failed to send transfer notification:", notificationError);
-        // Don't block the creation if notification fails
+
       }
 
-      toast({ title: "Успешно", description: "Заявка создана" });
+      toast({
+        variant: "success",
+        title: "Успешно", description: "Заявка создана" });
       setShowCreateDialog(false);
       setNewRequest({
         student_id: "",
@@ -217,7 +190,7 @@ export default function AdminTransfers() {
       .eq('id', selectedRequest.id);
 
     if (error) {
-      toast({ title: "Ошибка", description: error.message, variant: "destructive" });
+      toast({ title: "Ошибка", description: getErrorMessage(error), variant: "destructive" });
     } else {
       const studentName = formatFullName(selectedRequest.profile);
 
@@ -231,7 +204,6 @@ export default function AdminTransfers() {
         },
       });
 
-      // Send notification if status changed
       if (originalTransferStatus && originalTransferStatus !== selectedRequest.status) {
         const notification = getTransferNotification(selectedRequest.status);
         const link = getEntityLink("transfer");
@@ -249,11 +221,13 @@ export default function AdminTransfers() {
           });
         } catch (notificationError) {
           console.error("Failed to send transfer notification:", notificationError);
-          // Don't block the update if notification fails
+
         }
       }
 
-      toast({ title: "Успешно", description: "Заявка обновлена" });
+      toast({
+        variant: "success",
+        title: "Успешно", description: "Заявка обновлена" });
       fetchData();
     }
   };
@@ -268,7 +242,7 @@ export default function AdminTransfers() {
       .eq('id', requestId);
 
     if (error) {
-      toast({ title: "Ошибка", description: error.message, variant: "destructive" });
+      toast({ title: "Ошибка", description: getErrorMessage(error), variant: "destructive" });
     } else {
       await logAdminActivity({
         actionType: 'delete',
@@ -278,7 +252,9 @@ export default function AdminTransfers() {
         details: req ? { status: req.status } : undefined,
       });
 
-      toast({ title: "Успешно", description: "Заявка удалена" });
+      toast({
+        variant: "success",
+        title: "Успешно", description: "Заявка удалена" });
       setSelectedRequest(null);
       fetchData();
     }

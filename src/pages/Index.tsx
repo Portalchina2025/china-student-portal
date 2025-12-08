@@ -1,4 +1,4 @@
-// Redirect to Applications page as the main student portal page
+
 import { Navigate } from "react-router-dom";
 
 const Index = () => {

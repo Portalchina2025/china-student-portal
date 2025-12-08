@@ -1,8 +1,9 @@
-import { useState, useEffect } from "react";
-import { Card, CardContent } from "@/components/ui/card";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { supabase } from "@/integrations/supabase/client";
-import { DataTable, Column } from "@/components/DataTable";
+import { useEffect,useState } from "react";
+
+import { supabase } from "@shared/api/supabase/client";
+import { Card, CardContent } from "@shared/ui/card";
+import { Column,DataTable } from "@shared/ui/data-table/DataTable";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@shared/ui/select";
 
 interface ActivityLog {
   id: string;
@@ -60,7 +61,6 @@ export default function ActivityHistory() {
         throw error;
       }
 
-      console.log('Fetched activities:', data);
       setActivities(data || []);
     } catch (error) {
       console.error('Error fetching activities:', error);
@@ -70,7 +70,6 @@ export default function ActivityHistory() {
     }
   };
 
-  // Колонки таблицы
   const columns: Column<ActivityLog>[] = [
     {
       key: "admin",
@@ -172,14 +171,12 @@ export default function ActivityHistory() {
     },
   ];
 
-  // Фильтрация
   const filteredActivities = activities.filter(activity => {
     const matchesAction = actionFilter === "all" || activity.action_type === actionFilter;
     const matchesEntity = entityFilter === "all" || activity.entity_type === entityFilter;
     return matchesAction && matchesEntity;
   });
 
-  // Поиск
   const searchFn = (activity: ActivityLog, query: string) => {
     const searchLower = query.toLowerCase();
     return (

@@ -33,3 +33,7 @@ CREATE TRIGGER update_universities_updated_at
   BEFORE UPDATE ON public.universities
   FOR EACH ROW
   EXECUTE FUNCTION public.update_updated_at_column();
+
+-- Indexes for performance
+CREATE INDEX IF NOT EXISTS idx_universities_city ON public.universities(city);
+CREATE INDEX IF NOT EXISTS idx_universities_name ON public.universities(name_en);

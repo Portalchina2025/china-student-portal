@@ -6,12 +6,12 @@
  *
  * @example
  * ```typescript
- * import { FileMetadata, getDocumentMetadata, validateDocumentAccess } from '@/entities/file';
+ * import { FileMetadata, getDocumentMetadata, validateDocumentAccess } from '@entities/file';
  * ```
  */
 
-// Re-export everything from model
 export * from './model';
 
-// Re-export everything from lib
 export * from './lib';
+
+export { useUsefulFiles } from './model/useUsefulFiles';

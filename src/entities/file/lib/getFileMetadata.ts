@@ -4,8 +4,9 @@
  * This module provides functions for retrieving file metadata from the database.
  */
 
-import { supabase } from '@/integrations/supabase/client';
-import type { FileMetadata, DocumentMetadata, UsefulFileMetadata } from '../model/types';
+import { supabase } from '@shared/api/supabase/client';
+
+import type { DocumentMetadata, FileMetadata, UsefulFileMetadata } from '../model/types';
 
 /**
  * Gets document metadata by ID

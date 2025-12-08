@@ -1,45 +1,41 @@
-import { useState, useEffect } from "react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { useEffect,useState } from "react";
+import {
+  Banknote,
+  ChevronDown,
+  ChevronUp,
+  FileText,
+  MessageSquare,
+  Plus,
+  Search,
+  Trash2,
+  University,
+  Upload,
+  User,
+} from "lucide-react";
+
+import { supabase } from "@shared/api/supabase/client";
+import { useToast } from "@shared/hooks/use-toast";
+import { logAdminActivity } from "@shared/lib/activityLog";
+import { getApplicationStatusInfo, getProgressByStatus } from "@shared/lib/applicationStatus";
+import { getErrorMessage } from '@shared/lib/error';
+import { getApplicationNotification, getEntityLink } from "@shared/lib/notificationTemplates";
+import { EDIT_DIALOG_STYLES } from "@shared/styles/editDialogStyles";
+import { formatFullName } from "@shared/types";
+import { Badge } from "@shared/ui/badge";
+import { Button } from "@shared/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@shared/ui/card";
 import {
   Dialog,
   DialogContent,
   DialogHeader,
   DialogTitle,
   DialogTrigger,
-} from "@/components/ui/dialog";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
-import {
-  Search,
-  University,
-  Plus,
-  User,
-  ChevronUp,
-  ChevronDown,
-  FileText,
-  MessageSquare,
-  Banknote,
-  Trash2,
-  Upload,
-} from "lucide-react";
-import { supabase } from "@/integrations/supabase/client";
-import { useToast } from "@/hooks/use-toast";
-import { getApplicationStatusInfo, getProgressByStatus } from "@/lib/applicationStatus";
-import { EDIT_DIALOG_STYLES } from "@/styles/editDialogStyles";
-import { useDocuments } from "@/hooks/useDocuments";
-import { logAdminActivity } from "@/lib/activityLog";
-import { getApplicationNotification, getEntityLink } from "@/utils/notificationTemplates";
-
-// Helper function to format full name
-const formatFullName = (student: any) => {
-  if (!student) return 'Не указано';
-  const parts = [student.last_name, student.first_name, student.middle_name].filter(Boolean);
-  return parts.join(' ');
-};
+} from "@shared/ui/dialog";
+import { Input } from "@shared/ui/input";
+import { Label } from "@shared/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@shared/ui/select";
+import { Textarea } from "@shared/ui/textarea";
+import { useDocuments } from "@entities/document";
 
 export default function AdminApplications() {
   const { toast } = useToast();
@@ -65,21 +61,18 @@ export default function AdminApplications() {
   const [isUploading, setIsUploading] = useState(false);
   const [uploadProgress, setUploadProgress] = useState({ current: 0, total: 0 });
 
-  // Hook для работы с документами студента
   const { uploadDocument, documents, fetchDocuments, deleteDocument } = useDocuments(selectedApplication?.student_id);
 
   useEffect(() => {
     fetchData();
   }, []);
 
-  // Загрузка документов приглашения при открытии диалога
   useEffect(() => {
     if (selectedApplication?.student_id) {
       fetchDocuments();
     }
   }, [selectedApplication?.student_id]);
 
-  // Обновление списка загруженных файлов приглашения из документов
   useEffect(() => {
     const fetchApplicationInvitations = async () => {
       if (!selectedApplication?.id) {
@@ -87,7 +80,6 @@ export default function AdminApplications() {
         return;
       }
 
-      // Получаем документы приглашения, связанные с текущей заявкой
       const { data, error } = await supabase
         .from('application_documents')
         .select(`
@@ -125,14 +117,13 @@ export default function AdminApplications() {
     ]);
 
     if (appsRes.error) {
-      toast({ title: "Ошибка", description: appsRes.error.message, variant: "destructive" });
+      toast({ title: "Ошибка", description: appsRes.getErrorMessage(error), variant: "destructive" });
     } else {
       setApplications(appsRes.data || []);
     }
 
     if (!studentsRes.error) setStudents(studentsRes.data || []);
     if (!universitiesRes.error) {
-      // Сортируем университеты по university_id как число
       const sorted = (universitiesRes.data || []).sort((a, b) => {
         const idA = parseInt(a.university_id || '0');
         const idB = parseInt(b.university_id || '0');
@@ -160,9 +151,9 @@ export default function AdminApplications() {
     `).single();
 
     if (error) {
-      toast({ title: "Ошибка", description: error.message, variant: "destructive" });
+      toast({ title: "Ошибка", description: getErrorMessage(error), variant: "destructive" });
     } else {
-      // Log create activity
+
       const studentName = data.profile ? `${data.profile.last_name} ${data.profile.first_name}` : 'Неизвестный студент';
       const universityName = data.university?.name_en || 'Неизвестный университет';
 
@@ -174,7 +165,6 @@ export default function AdminApplications() {
         details: { program: newApplication.program },
       });
 
-      // Send notification about new application
       const notification = getApplicationNotification('pending', universityName);
       const link = getEntityLink("application");
 
@@ -191,10 +181,12 @@ export default function AdminApplications() {
         });
       } catch (notificationError) {
         console.error("Failed to send notification:", notificationError);
-        // Don't block the creation if notification fails
+
       }
 
-      toast({ title: "Успешно", description: "Заявка создана" });
+      toast({
+        variant: "success",
+        title: "Успешно", description: "Заявка создана" });
       setShowCreateDialog(false);
       setNewApplication({ student_id: "", university_id: "", program: "" });
       fetchData();
@@ -204,20 +196,17 @@ export default function AdminApplications() {
   const handleUpdateApplication = async () => {
     if (!selectedApplication) return;
 
-    // Проверка: если статус "Приглашение получено", должен быть файл приглашения
     if (selectedApplication.status === 'invitation_received') {
       const invitationDocs = documents.filter(doc => doc.document_type === 'invitation');
       if (invitationDocs.length === 0) {
         toast({
+          variant: "destructive",
           title: "Ошибка",
-          description: "Для статуса 'Приглашение получено' необходимо загрузить файл приглашения",
-          variant: "destructive"
-        });
+          description: "Для статуса 'Приглашение получено' необходимо загрузить файл приглашения"});
         return;
       }
     }
 
-    // Автоматически рассчитываем прогресс на основе статуса
     const progress = getProgressByStatus(selectedApplication.status);
 
     const { error } = await supabase
@@ -232,9 +221,9 @@ export default function AdminApplications() {
       .eq('id', selectedApplication.id);
 
     if (error) {
-      toast({ title: "Ошибка", description: error.message, variant: "destructive" });
+      toast({ title: "Ошибка", description: getErrorMessage(error), variant: "destructive" });
     } else {
-      // Log update activity
+
       const studentName = formatFullName(selectedApplication.profile);
       const universityName = selectedApplication.university?.name_en || 'Неизвестный университет';
 
@@ -249,7 +238,6 @@ export default function AdminApplications() {
         },
       });
 
-      // Send notification if status changed
       if (originalApplicationStatus && originalApplicationStatus !== selectedApplication.status) {
         const notification = getApplicationNotification(selectedApplication.status, universityName);
         const link = getEntityLink("application");
@@ -267,23 +255,25 @@ export default function AdminApplications() {
           });
         } catch (notificationError) {
           console.error("Failed to send notification:", notificationError);
-          // Don't block the update if notification fails
+
         }
       }
 
-      toast({ title: "Успешно", description: "Заявка обновлена" });
+      toast({
+        variant: "success",
+        title: "Успешно", description: "Заявка обновлена" });
       fetchData();
     }
   };
 
   const handleDeleteApplication = async (applicationId: string) => {
-    // Get application info before deletion
+
     const app = applications.find(a => a.id === applicationId);
     const studentName = app ? formatFullName(app.profile) : 'Неизвестный студент';
     const universityName = app?.university?.name_en || 'Неизвестный университет';
 
     try {
-      // 1. Get all documents linked to this application
+
       const { data: linkedDocs, error: fetchError } = await supabase
         .from('application_documents')
         .select('document_id, documents(id, s3_key, s3_bucket)')
@@ -293,7 +283,6 @@ export default function AdminApplications() {
         console.error('Failed to fetch linked documents:', fetchError);
       }
 
-      // 2. Delete files from Storage
       if (linkedDocs && linkedDocs.length > 0) {
         for (const link of linkedDocs) {
           const doc = link.documents as any;
@@ -308,7 +297,6 @@ export default function AdminApplications() {
           }
         }
 
-        // 3. Delete document records (CASCADE will delete application_documents links)
         const documentIds = linkedDocs.map(link => link.document_id);
         const { error: docsDeleteError } = await supabase
           .from('documents')
@@ -320,16 +308,15 @@ export default function AdminApplications() {
         }
       }
 
-      // 4. Delete the application itself (CASCADE will clean up application_documents)
       const { error } = await supabase
         .from('applications')
         .delete()
         .eq('id', applicationId);
 
       if (error) {
-        toast({ title: "Ошибка", description: error.message, variant: "destructive" });
+        toast({ title: "Ошибка", description: getErrorMessage(error), variant: "destructive" });
       } else {
-        // Log delete activity
+
         await logAdminActivity({
           actionType: 'delete',
           entityType: 'application',
@@ -338,16 +325,17 @@ export default function AdminApplications() {
           details: app ? { program: app.program, status: app.status } : undefined,
         });
 
-        toast({ title: "Успешно", description: "Заявка и связанные файлы удалены" });
+        toast({
+        variant: "success",
+        title: "Успешно", description: "Заявка и связанные файлы удалены" });
         setSelectedApplication(null);
         fetchData();
       }
-    } catch (error: any) {
+    } catch (error) {
       toast({
+        variant: "destructive",
         title: "Ошибка",
-        description: error.message || "Не удалось удалить заявку",
-        variant: "destructive"
-      });
+        description: getErrorMessage(error) || "Не удалось удалить заявку"});
     }
   };
 
@@ -376,10 +364,8 @@ export default function AdminApplications() {
       for (let i = 0; i < selectedInvitationFiles.length; i++) {
         const file = selectedInvitationFiles[i];
 
-        // Загружаем файл в Supabase Storage с типом 'invitation'
         const uploadedDoc = await uploadDocument(file, 'invitation', file.name);
 
-        // Создаем связь документа с заявкой
         if (uploadedDoc) {
           const { error: linkError } = await supabase
             .from('application_documents')
@@ -398,13 +384,13 @@ export default function AdminApplications() {
         setUploadProgress({ current: i + 1, total: selectedInvitationFiles.length });
       }
 
-      toast({ title: "Успешно", description: `Загружено файлов: ${selectedInvitationFiles.length}` });
+      toast({
+        variant: "success",
+        title: "Успешно", description: `Загружено файлов: ${selectedInvitationFiles.length}` });
 
-      // Сброс выбранных файлов после успешной загрузки
       setSelectedInvitationFiles([]);
       setUploadProgress({ current: 0, total: 0 });
 
-      // Обновляем список документов
       await fetchDocuments();
     } catch (error) {
       toast({ title: "Ошибка", description: "Не удалось загрузить файлы", variant: "destructive" });
@@ -417,7 +403,7 @@ export default function AdminApplications() {
     if (!selectedApplication?.id) return;
 
     try {
-      // Находим документ через application_documents для текущей заявки
+
       const { data, error } = await supabase
         .from('application_documents')
         .select(`
@@ -440,19 +426,19 @@ export default function AdminApplications() {
       if (!docItem?.document) return;
 
       await deleteDocument(docItem.document.id, docItem.document.s3_key, false);
-      // После удаления список обновится автоматически через useEffect
+
     } catch (error) {
-      // Ошибка уже обработана в deleteDocument
+
     }
   };
 
   const handleSortClick = (field: "student" | "university" | "status" | "progress") => {
     if (sortBy === field) {
-      // Toggle between asc, desc, and off
+
       if (sortOrder === "asc") {
         setSortOrder("desc");
       } else if (sortOrder === "desc") {
-        // Turn off sorting - go back to default (student asc)
+
         if (field !== "student") {
           setSortBy("student");
           setSortOrder("asc");

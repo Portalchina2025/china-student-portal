@@ -22,9 +22,10 @@
  * ```
  */
 
-import { useState, useCallback } from 'react';
-import type { UploadOptions, FileUploadResult, UploadProgress } from '@/shared/types';
+import { useCallback,useState } from 'react';
+
 import { uploadFileWithRetry } from '@/shared/lib/storage';
+import type { FileUploadResult, UploadOptions, UploadProgress } from '@/shared/types';
 
 interface UseFileUploadReturn {
   /** Upload a file to storage */
@@ -58,7 +59,7 @@ export function useFileUpload(): UseFileUploadReturn {
     });
 
     try {
-      // Wrap the onProgress callback to update our state
+
       const onProgress = (progressData: UploadProgress) => {
         setProgress(progressData);
         options.onProgress?.(progressData);
@@ -72,7 +73,7 @@ export function useFileUpload(): UseFileUploadReturn {
       if (!result.success) {
         setError(result.error || 'Не удалось загрузить файл');
       } else {
-        // Set progress to 100% on success
+
         setProgress({
           loaded: options.file.size,
           total: options.file.size,

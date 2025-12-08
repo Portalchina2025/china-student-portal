@@ -5,24 +5,22 @@
  *
  * @example
  * ```typescript
- * import { getDocumentMetadata, validateDocumentAccess } from '@/entities/file/lib';
+ * import { getDocumentMetadata, validateDocumentAccess } from '@entities/file/lib';
  * ```
  */
 
-// Metadata functions
 export {
-  getDocumentMetadata,
-  getUsefulFileMetadata,
-  getFileMetadata,
-  getUserDocuments,
   getActiveUsefulFiles,
+  getDocumentMetadata,
+  getFileMetadata,
+  getUsefulFileMetadata,
+  getUserDocuments,
 } from './getFileMetadata';
 
-// Access validation functions
 export {
-  validateDocumentAccess,
-  validateUsefulFileAccess,
-  validateUploadAccess,
-  validateDeleteAccess,
   getCurrentUserId,
+  validateDeleteAccess,
+  validateDocumentAccess,
+  validateUploadAccess,
+  validateUsefulFileAccess,
 } from './validateFileAccess';

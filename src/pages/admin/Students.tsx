@@ -1,107 +1,60 @@
-import { useState, useEffect, useRef } from "react";
-import { Button } from "@/components/ui/button";
-import { Plus, Eye, Check, Upload, Download, Trash2, User, Mail as MailIcon, Phone as PhoneIcon, MapPin as MapPinIcon, Calendar, FileText, Plane, Settings as SettingsIcon, GraduationCap, University as UniversityIcon, MessageSquare, Banknote, Home, Car, Building2 } from "lucide-react";
+import { useEffect, useRef,useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { supabase } from "@/integrations/supabase/client";
-import { useToast } from "@/hooks/use-toast";
-import { DataTable, Column } from "@/components/DataTable";
+import { Banknote, Building2,Calendar, Car, Check, Download, Eye, FileText, GraduationCap, Home, Mail as MailIcon, MapPin as MapPinIcon, MessageSquare, Phone as PhoneIcon, Plane, Plus, Settings as SettingsIcon, Trash2, University as UniversityIcon, Upload, User } from "lucide-react";
 import { Mail, Phone } from "lucide-react";
-import { recordAdminStudentActivity } from "@/lib/adminActivity";
-import { logAdminActivity } from "@/lib/activityLog";
-import { getApplicationStatusInfo, getProgressByStatus } from "@/lib/applicationStatus";
-import { getVisaNotification, getEntityLink } from "@/utils/notificationTemplates";
+
+import { supabase } from "@shared/api/supabase/client";
+import { useToast } from "@shared/hooks/use-toast";
+import { logAdminActivity } from "@shared/lib/activityLog";
+import { recordAdminStudentActivity } from "@shared/lib/adminActivity";
+import { getApplicationStatusInfo, getProgressByStatus } from "@shared/lib/applicationStatus";
+import { getErrorMessage } from '@shared/lib/error';
+import { getEntityLink,getVisaNotification } from "@shared/lib/notificationTemplates";
+import { Badge } from "@shared/ui/badge";
+import { Button } from "@shared/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@shared/ui/card";
+import { Column,DataTable } from "@shared/ui/data-table/DataTable";
 import {
   Dialog,
   DialogContent,
   DialogHeader,
   DialogTitle,
   DialogTrigger,
-} from "@/components/ui/dialog";
-import { Label } from "@/components/ui/label";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
-import { useDocuments } from "@/hooks/useDocuments";
-import { DocumentUploadDialog } from "@/components/DocumentUploadDialog";
-import { Badge } from "@/components/ui/badge";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+} from "@shared/ui/dialog";
+import { Input } from "@shared/ui/input";
+import { Label } from "@shared/ui/label";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select";
+} from "@shared/ui/select";
+import { Textarea } from "@shared/ui/textarea";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@shared/ui/popover";
 import {
   Tooltip,
   TooltipContent,
   TooltipTrigger,
-} from "@/components/ui/tooltip";
+} from "@shared/ui/tooltip";
+import { useDocuments } from "@entities/document";
+import { DocumentUploadDialog } from "@features/document-upload";
 
-const requiredDocuments = [
-  { type: 'passport', label: "Загран. паспорт", multiple: false },
-  { type: 'certificate', label: "Аттестат", multiple: false },
-  { type: 'study_reference', label: "Справка об обучении", multiple: false },
-  { type: 'criminal_record', label: "Справка о несудимости", multiple: false },
-  { type: 'photo', label: "Фотография 3х4", multiple: false },
-  { type: 'medical', label: "Медицинская справка", multiple: false },
-  { type: 'language_cert', label: "Сертификат о владении языком", multiple: false },
-  { type: 'recommendation', label: "Рекомендательные письма", multiple: true },
-  { type: 'motivation_letter', label: "Мотивационное письмо", multiple: false },
-  { type: 'portfolio', label: "Портфолио", multiple: true }
-];
-
-const VISA_STEPS = [
-  { value: 1, label: 'Сбор документов' },
-  { value: 2, label: 'Ожидание одобрения' },
-  { value: 3, label: 'Запрос доп. документов' },
-  { value: 4, label: 'Подача документов' },
-  { value: 5, label: 'Документы в посольстве' },
-  { value: 6, label: 'Паспорт получен' },
-];
-
-const getDormitoryStatusInfo = (status: string) => {
-  switch (status) {
-    case 'pending':
-      return { label: 'На рассмотрении', variant: 'secondary' as const, emoji: '⏳' };
-    case 'processing':
-      return { label: 'В обработке', variant: 'default' as const, emoji: '🔄' };
-    case 'approved':
-      return { label: 'Одобрено', variant: 'default' as const, emoji: '✅' };
-    case 'completed':
-      return { label: 'Заселен', variant: 'default' as const, emoji: '🏠' };
-    case 'rejected':
-      return { label: 'Отклонено', variant: 'destructive' as const, emoji: '❌' };
-    default:
-      return { label: status, variant: 'secondary' as const, emoji: '❓' };
-  }
-};
-
-const getTransferStatusInfo = (status: string) => {
-  switch (status) {
-    case 'pending':
-      return { label: 'На рассмотрении', variant: 'secondary' as const, emoji: '⏳' };
-    case 'processing':
-      return { label: 'В обработке', variant: 'default' as const, emoji: '🔄' };
-    case 'approved':
-      return { label: 'Одобрено', variant: 'default' as const, emoji: '✅' };
-    case 'completed':
-      return { label: 'Завершено', variant: 'default' as const, emoji: '🏁' };
-    case 'rejected':
-      return { label: 'Отклонено', variant: 'destructive' as const, emoji: '❌' };
-    default:
-      return { label: status, variant: 'secondary' as const, emoji: '❓' };
-  }
-};
+import {
+  getDormitoryStatusInfo,
+  getTransferStatusInfo,
+  DORMITORY_STATUS_PROGRESS,
+  DormitoryStatus,
+  REQUIRED_DOCUMENTS,
+  VISA_STEPS
+} from "@shared/const";
 
 const getDormitoryTransferProgressByStatus = (status: string): number => {
-  switch (status) {
-    case 'pending': return 25;
-    case 'processing': return 50;
-    case 'approved': return 75;
-    case 'completed': return 100;
-    case 'rejected': return 0;
-    default: return 0;
-  }
+  return DORMITORY_STATUS_PROGRESS[status as DormitoryStatus] ?? 0;
 };
 
 interface VisaRequest {
@@ -181,10 +134,8 @@ export default function AdminStudents() {
   const [selectedStudent, setSelectedStudent] = useState<Student | null>(null);
   const [originalStudent, setOriginalStudent] = useState<Student | null>(null);
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
-  const [openMenuId, setOpenMenuId] = useState<string | null>(null);
   const [isUploadDialogOpen, setIsUploadDialogOpen] = useState(false);
   const [preselectedDocumentType, setPreselectedDocumentType] = useState<string>("");
-  const menuRefs = useRef<{ [key: string]: HTMLDivElement | null }>({});
   const [visaRequest, setVisaRequest] = useState<VisaRequest | null>(null);
   const [visaFormData, setVisaFormData] = useState<{ city: string; preferred_date: string; current_step: number }>({ city: '', preferred_date: '', current_step: 1 });
   const [studentVisas, setStudentVisas] = useState<Map<string, VisaRequest>>(new Map());
@@ -201,14 +152,17 @@ export default function AdminStudents() {
   const [selectedTransfer, setSelectedTransfer] = useState<TransferRequest | null>(null);
   const [allStudentApplications, setAllStudentApplications] = useState<Map<string, Application[]>>(new Map());
 
-  // Create student form
+  const [hasMore, setHasMore] = useState(true);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [totalCount, setTotalCount] = useState(0);
+  const PAGE_SIZE = 50;
+
   const [newStudent, setNewStudent] = useState({
     email: "",
     first_name: "",
     last_name: "",
   });
 
-  // Documents hook - загружается только для выбранного студента
   const {
     documents: studentDocuments,
     loading: documentsLoading,
@@ -223,7 +177,6 @@ export default function AdminStudents() {
     fetchStudents();
   }, []);
 
-  // Загрузка документов при выборе студента
   useEffect(() => {
     if (selectedStudent?.id) {
       fetchDocuments();
@@ -234,7 +187,6 @@ export default function AdminStudents() {
     }
   }, [selectedStudent?.id]);
 
-  // Загрузка заявок студента
   const fetchApplications = async () => {
     if (!selectedStudent?.id) return;
 
@@ -258,7 +210,6 @@ export default function AdminStudents() {
     }
   };
 
-  // Загрузка визовой заявки студента
   const fetchVisaRequest = async () => {
     if (!selectedStudent?.id) return;
 
@@ -286,7 +237,6 @@ export default function AdminStudents() {
     }
   };
 
-  // Загрузка заявки на общежитие
   const fetchDormitoryRequest = async () => {
     if (!selectedStudent?.id) return;
 
@@ -310,7 +260,6 @@ export default function AdminStudents() {
     }
   };
 
-  // Загрузка заявки на трансфер
   const fetchTransferRequest = async () => {
     if (!selectedStudent?.id) return;
 
@@ -331,10 +280,9 @@ export default function AdminStudents() {
     }
   };
 
-  // Обновление прогресса студента при изменении документов
   useEffect(() => {
     if (selectedStudent?.id && studentDocuments) {
-      const requiredTypes = requiredDocuments.filter((doc) => doc.type !== "other");
+      const requiredTypes = REQUIRED_DOCUMENTS.filter((doc) => doc.type !== "other");
       const uploadedTypes = new Set(
         studentDocuments
           .filter((doc) => doc.document_type !== "other")
@@ -343,30 +291,13 @@ export default function AdminStudents() {
       const completed = requiredTypes.filter((req) => uploadedTypes.has(req.type)).length;
       const progress = Math.round((completed / requiredTypes.length) * 100);
 
-      // Обновляем прогресс в списке студентов
       setStudents((prev) =>
         prev.map((s) => (s.id === selectedStudent.id ? { ...s, progress } : s))
       );
 
-      // Обновляем прогресс в selectedStudent
       setSelectedStudent((prev) => (prev ? { ...prev, progress } : null));
     }
   }, [studentDocuments, selectedStudent?.id]);
-
-  // Закрытие меню при клике вне
-  useEffect(() => {
-    const handleClickOutside = (event: MouseEvent) => {
-      if (openMenuId && menuRefs.current[openMenuId]) {
-        const menuElement = menuRefs.current[openMenuId];
-        if (menuElement && !menuElement.contains(event.target as Node)) {
-          setOpenMenuId(null);
-        }
-      }
-    };
-
-    document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
-  }, [openMenuId]);
 
   const fetchStudents = async () => {
     setLoading(true);
@@ -379,63 +310,54 @@ export default function AdminStudents() {
 
       if (profilesError) throw profilesError;
 
-      // Загружаем все документы всех студентов
       const { data: documentsData, error: documentsError } = await supabase
         .from("documents")
         .select("user_id, document_type");
 
       if (documentsError) throw documentsError;
 
-      // Загружаем визовые заявки всех студентов
       const { data: visaData, error: visaError } = await supabase
         .from("visa_requests")
         .select("student_id, id, city, preferred_date, current_step, created_at");
 
       if (visaError) throw visaError;
 
-      // Создаем Map визовых заявок по student_id
       const visaMap = new Map<string, VisaRequest>();
       (visaData || []).forEach((visa) => {
         visaMap.set(visa.student_id, visa);
       });
       setStudentVisas(visaMap);
 
-      // Загружаем заявки на общежитие всех студентов
       const { data: dormitoryData, error: dormitoryError } = await supabase
         .from("dormitory_requests")
         .select("student_id, id, status, university_id, created_at");
 
       if (dormitoryError) throw dormitoryError;
 
-      // Создаем Map заявок на общежитие по student_id
       const dormitoryMap = new Map<string, DormitoryRequest>();
       (dormitoryData || []).forEach((dormitory) => {
         dormitoryMap.set(dormitory.student_id, dormitory as any);
       });
       setStudentDormitories(dormitoryMap);
 
-      // Загружаем заявки на трансфер всех студентов
       const { data: transferData, error: transferError } = await supabase
         .from("transfer_requests")
         .select("student_id, id, status, university_city, created_at");
 
       if (transferError) throw transferError;
 
-      // Создаем Map заявок на трансфер по student_id
       const transferMap = new Map<string, TransferRequest>();
       (transferData || []).forEach((transfer) => {
         transferMap.set(transfer.student_id, transfer as any);
       });
       setStudentTransfers(transferMap);
 
-      // Загружаем все заявки всех студентов
       const { data: applicationsData, error: applicationsError } = await supabase
         .from("applications")
         .select("student_id, id, status, progress, created_at");
 
       if (applicationsError) throw applicationsError;
 
-      // Группируем заявки по student_id
       const applicationsMap = new Map<string, Application[]>();
       (applicationsData || []).forEach((app) => {
         if (!applicationsMap.has(app.student_id)) {
@@ -445,7 +367,6 @@ export default function AdminStudents() {
       });
       setAllStudentApplications(applicationsMap);
 
-      // Группируем документы по user_id
       const documentsByUser = (documentsData || []).reduce((acc, doc) => {
         if (!acc[doc.user_id]) {
           acc[doc.user_id] = [];
@@ -454,8 +375,7 @@ export default function AdminStudents() {
         return acc;
       }, {} as Record<string, string[]>);
 
-      // Рассчитываем прогресс для каждого студента
-      const requiredTypes = requiredDocuments.filter((doc) => doc.type !== "other");
+      const requiredTypes = REQUIRED_DOCUMENTS.filter((doc) => doc.type !== "other");
       const studentsWithProgress = (profilesData || []).map((student) => {
         const userDocTypes = documentsByUser[student.id] || [];
         const uploadedTypes = new Set(userDocTypes.filter((type) => type !== "other"));
@@ -469,12 +389,11 @@ export default function AdminStudents() {
       });
 
       setStudents(studentsWithProgress);
-    } catch (error: any) {
+    } catch (error) {
       toast({
-        title: "Ошибка",
-        description: error.message,
         variant: "destructive",
-      });
+        title: "Ошибка",
+        description: getErrorMessage(error)});
     } finally {
       setLoading(false);
     }
@@ -489,7 +408,6 @@ export default function AdminStudents() {
 
       if (error) throw error;
 
-      // Record admin activity for creating student
       if (data?.user_id) {
         await recordAdminStudentActivity(data.user_id, 'create');
         await logAdminActivity({
@@ -502,6 +420,7 @@ export default function AdminStudents() {
       }
 
       toast({
+        variant: "success",
         title: "Успешно",
         description: "Студент создан, учетные данные отправлены на email",
       });
@@ -513,31 +432,49 @@ export default function AdminStudents() {
         last_name: "",
       });
       fetchStudents();
-    } catch (error: any) {
+    } catch (error) {
       toast({
-        title: "Ошибка",
-        description: error.message,
         variant: "destructive",
-      });
+        title: "Ошибка",
+        description: getErrorMessage(error)});
     } finally {
       setCreateLoading(false);
     }
   };
 
-  // Определяем колонки таблицы
   const columns: Column<Student>[] = [
+    {
+      key: "actions",
+      label: "",
+      width: "40px",
+      render: (student) => (
+        <Button
+          size="sm"
+          variant="ghost"
+          className="h-7 w-7 p-0 text-accent hover:text-accent hover:bg-accent/10"
+          onClick={async (e) => {
+            e.stopPropagation();
+            await recordAdminStudentActivity(student.id, 'view');
+            navigate(`/admin/students/${student.id}`);
+          }}
+          title="Открыть личный кабинет студента"
+        >
+          <Eye className="h-4 w-4" />
+        </Button>
+      ),
+    },
     {
       key: "last_name",
       label: "Фамилия",
-      width: "minmax(0, 1fr)",
+      width: "130px",
       sortable: true,
       sortFn: (a, b) => (a.last_name || "").localeCompare(b.last_name || ""),
-      render: (student) => <span>{student.last_name || "—"}</span>,
+      render: (student) => <span className="font-medium">{student.last_name || "—"}</span>,
     },
     {
       key: "first_name",
       label: "Имя",
-      width: "minmax(0, 1fr)",
+      width: "100px",
       sortable: true,
       sortFn: (a, b) => (a.first_name || "").localeCompare(b.first_name || ""),
       render: (student) => <span>{student.first_name || "—"}</span>,
@@ -545,52 +482,52 @@ export default function AdminStudents() {
     {
       key: "middle_name",
       label: "Отчество",
-      width: "minmax(0, 1fr)",
+      width: "120px",
       sortable: true,
       sortFn: (a, b) => (a.middle_name || "").localeCompare(b.middle_name || ""),
       render: (student) => (
-        <span className="opacity-70">{student.middle_name || "—"}</span>
+        <span className="text-gray-500">{student.middle_name || "—"}</span>
       ),
     },
     {
       key: "email",
       label: "Почта",
-      width: "minmax(0, 1fr)",
+      width: "180px",
       sortable: true,
       sortFn: (a, b) => a.email.localeCompare(b.email),
-      render: (student) => <span>{student.email}</span>,
+      render: (student) => <span className="text-gray-600 break-all">{student.email}</span>,
     },
     {
       key: "phone",
       label: "Телефон",
-      width: "minmax(0, 1fr)",
+      width: "130px",
       sortable: true,
       sortFn: (a, b) => (a.phone || "").localeCompare(b.phone || ""),
-      render: (student) => <span>{student.phone || "—"}</span>,
+      render: (student) => <span className="text-gray-600">{student.phone || "—"}</span>,
     },
     {
       key: "city",
       label: "Город",
-      width: "minmax(0, 1fr)",
+      width: "130px",
       sortable: true,
       sortFn: (a, b) => (a.city || "").localeCompare(b.city || ""),
-      render: (student) => <span>{student.city || "—"}</span>,
+      render: (student) => <span className="text-gray-600 whitespace-nowrap">{student.city || "—"}</span>,
     },
     {
       key: "progress",
       label: "Оформление",
-      width: "minmax(0, 1fr)",
+      width: "140px",
       sortable: true,
       sortFn: (a, b) => a.progress - b.progress,
       render: (student) => (
-        <div className="flex items-center gap-2">
-          <div className="w-[100px] bg-secondary rounded-full h-2">
+        <div className="flex items-center justify-center gap-2">
+          <div className="w-20 bg-gray-200 rounded-full h-1.5">
             <div
-              className="bg-accent h-2 rounded-full transition-all duration-300"
+              className="bg-primary h-1.5 rounded-full transition-all duration-300"
               style={{ width: `${student.progress}%` }}
             />
           </div>
-          <span className="text-xs whitespace-nowrap opacity-70">
+          <span className="text-xs text-gray-500 w-8">
             {student.progress}%
           </span>
         </div>
@@ -599,13 +536,12 @@ export default function AdminStudents() {
     {
       key: "applications",
       label: "Заявки",
-      width: "minmax(0, 1fr)",
+      width: "80px",
       sortable: false,
       render: (student) => {
         const applications = allStudentApplications.get(student.id) || [];
         if (applications.length === 0) return null;
 
-        // Считаем по категориям
         const successful = applications.filter(app => app.status === 'invitation_received').length;
         const inProgress = applications.filter(app => app.status !== 'rejected' && app.status !== 'invitation_received').length;
         const rejected = applications.filter(app => app.status === 'rejected').length;
@@ -643,12 +579,10 @@ export default function AdminStudents() {
         }
 
         return (
-          <div className="dt-measure inline-flex items-center justify-center px-1.5 w-full">
-            <div className="text-sm text-center">
-              <div className="font-medium">Всего: {applications.length}</div>
-              <div className="flex items-center justify-center gap-1.5 mt-0.5">
-                {parts}
-              </div>
+          <div className="text-xs text-center">
+            <div className="font-medium text-gray-700">{applications.length}</div>
+            <div className="flex items-center justify-center gap-1 mt-0.5">
+              {parts}
             </div>
           </div>
         );
@@ -656,8 +590,8 @@ export default function AdminStudents() {
     },
     {
       key: "visa",
-      label: "Заявки",
-      width: "minmax(0, 1fr)",
+      label: "Виза",
+      width: "110px",
       sortable: true,
       sortFn: (a, b) => {
         const visaA = studentVisas.get(a.id);
@@ -669,27 +603,25 @@ export default function AdminStudents() {
       },
       render: (student) => {
         const visa = studentVisas.get(student.id);
-        if (!visa) return null;
+        if (!visa) return <span className="text-gray-300">—</span>;
 
         const step = VISA_STEPS.find(s => s.value === visa.current_step);
         const isCompleted = visa.current_step === 6;
 
         return (
-          <div className="dt-measure inline-flex items-center justify-center px-1.5 w-full">
-            <Badge
-              variant="default"
-              className={`text-xs whitespace-nowrap ${isCompleted ? 'bg-green-500' : 'bg-yellow-500'}`}
-            >
-              {step?.label || 'Неизвестно'}
-            </Badge>
-          </div>
+          <Badge
+            variant="default"
+            className={`text-[10px] leading-tight px-1.5 py-0.5 ${isCompleted ? 'bg-green-500' : 'bg-yellow-500'}`}
+          >
+            {step?.label || 'Неизвестно'}
+          </Badge>
         );
       },
     },
     {
       key: "dormitory",
       label: "Общежитие",
-      width: "minmax(0, 1fr)",
+      width: "110px",
       sortable: true,
       sortFn: (a, b) => {
         const dormA = studentDormitories.get(a.id);
@@ -701,22 +633,20 @@ export default function AdminStudents() {
       },
       render: (student) => {
         const dormitory = studentDormitories.get(student.id);
-        if (!dormitory) return null;
+        if (!dormitory) return <span className="text-gray-300">—</span>;
 
         const statusInfo = getDormitoryStatusInfo(dormitory.status);
         return (
-          <div className="dt-measure inline-flex items-center justify-center px-1.5 w-full">
-            <Badge variant={statusInfo.variant} className="text-xs whitespace-nowrap">
-              {statusInfo.label}
-            </Badge>
-          </div>
+          <Badge variant={statusInfo.variant} className="text-[10px] leading-tight px-1.5 py-0.5">
+            {statusInfo.label}
+          </Badge>
         );
       },
     },
     {
       key: "transfer",
       label: "Трансфер",
-      width: "1fr",
+      width: "110px",
       sortable: true,
       sortFn: (a, b) => {
         const transA = studentTransfers.get(a.id);
@@ -728,43 +658,18 @@ export default function AdminStudents() {
       },
       render: (student) => {
         const transfer = studentTransfers.get(student.id);
-        if (!transfer) return null;
+        if (!transfer) return <span className="text-gray-300">—</span>;
 
         const statusInfo = getTransferStatusInfo(transfer.status);
         return (
-          <div className="dt-measure inline-flex items-center justify-center px-1.5 w-full">
-            <Badge variant={statusInfo.variant} className="text-xs whitespace-nowrap">
-              {statusInfo.label}
-            </Badge>
-          </div>
+          <Badge variant={statusInfo.variant} className="text-[10px] leading-tight px-1.5 py-0.5">
+            {statusInfo.label}
+          </Badge>
         );
       },
     },
-    {
-      key: "actions",
-      label: "",
-      width: "60px",
-      render: (student) => (
-        <div className="flex items-center justify-center -translate-x-8">
-          <Button
-            size="sm"
-            variant="ghost"
-            className="h-8 w-8 p-0 text-accent hover:text-accent hover:bg-accent/10"
-            onClick={async (e) => {
-              e.stopPropagation();
-              await recordAdminStudentActivity(student.id, 'view');
-              navigate(`/admin/students/${student.id}`);
-            }}
-            title="Открыть личный кабинет студента"
-          >
-            <Eye className="h-4 w-4" />
-          </Button>
-        </div>
-      ),
-    },
   ];
 
-  // Функция поиска
   const searchFn = (student: Student, query: string) => {
     const lowerQuery = query.toLowerCase();
 
@@ -780,30 +685,56 @@ export default function AdminStudents() {
   };
 
   const handleSave = async () => {
-    if (!selectedStudent) return;
+    if (!selectedStudent || !originalStudent) return;
 
     try {
-      // Сохранение профиля студента
+      const emailChanged = selectedStudent.email !== originalStudent.email;
+
+      if (emailChanged) {
+        const { data, error: emailError } = await supabase.functions.invoke(
+          "update-student-email",
+          {
+            body: {
+              studentId: selectedStudent.id,
+              newEmail: selectedStudent.email,
+            },
+          }
+        );
+
+        if (emailError) throw emailError;
+        if (data?.error) throw new Error(data.error);
+
+        toast({
+          variant: "success",
+          title: "Email изменён",
+          description: `Уведомления отправлены на ${originalStudent.email} и ${selectedStudent.email}`,
+        });
+      }
+
+      const updateData: Record<string, unknown> = {
+        first_name: selectedStudent.first_name,
+        last_name: selectedStudent.last_name,
+        middle_name: selectedStudent.middle_name,
+        phone: selectedStudent.phone,
+        city: selectedStudent.city,
+        country: selectedStudent.country,
+        birth_date: selectedStudent.birth_date,
+        comment: selectedStudent.comment,
+        transfer_enabled: selectedStudent.transfer_enabled,
+        dormitory_enabled: selectedStudent.dormitory_enabled,
+      };
+
+      if (!emailChanged) {
+        updateData.email = selectedStudent.email;
+      }
+
       const { error } = await supabase
         .from("profiles")
-        .update({
-          first_name: selectedStudent.first_name,
-          last_name: selectedStudent.last_name,
-          middle_name: selectedStudent.middle_name,
-          email: selectedStudent.email,
-          phone: selectedStudent.phone,
-          city: selectedStudent.city,
-          country: selectedStudent.country,
-          birth_date: selectedStudent.birth_date,
-          comment: selectedStudent.comment,
-          transfer_enabled: selectedStudent.transfer_enabled,
-          dormitory_enabled: selectedStudent.dormitory_enabled,
-        })
+        .update(updateData)
         .eq("id", selectedStudent.id);
 
       if (error) throw error;
 
-      // Сохранение визовой заявки если она существует
       if (visaRequest) {
         const oldStep = visaRequest.current_step;
         const newStep = visaFormData.current_step;
@@ -819,10 +750,8 @@ export default function AdminStudents() {
 
         if (visaError) throw visaError;
 
-        // Обновляем локальное состояние визы
         setVisaRequest({ ...visaRequest, ...visaFormData });
 
-        // Send notification if visa step changed
         if (oldStep !== newStep) {
           const notification = getVisaNotification(newStep);
           const link = getEntityLink("visa");
@@ -840,12 +769,10 @@ export default function AdminStudents() {
             });
           } catch (notificationError) {
             console.error("Failed to send visa notification:", notificationError);
-            // Don't block the update if notification fails
           }
         }
       }
 
-      // Record admin activity
       await recordAdminStudentActivity(selectedStudent.id, 'edit');
       await logAdminActivity({
         actionType: 'edit',
@@ -854,40 +781,47 @@ export default function AdminStudents() {
         entityName: `${selectedStudent.last_name} ${selectedStudent.first_name}`,
       });
 
-      toast({ title: "Успешно", description: "Профиль обновлен" });
+      toast({
+        variant: "success",
+        title: "Успешно", description: "Профиль обновлен" });
       setOriginalStudent({ ...selectedStudent });
       fetchStudents();
-    } catch (error: any) {
+    } catch (error) {
       toast({
-        title: "Ошибка",
-        description: error.message,
         variant: "destructive",
-      });
+        title: "Ошибка",
+        description: getErrorMessage(error)});
     }
   };
 
   const handleDeleteStudent = async (studentId: string) => {
     try {
-      // Get student name before deletion
       const student = students.find(s => s.id === studentId);
       const studentName = student ? `${student.last_name} ${student.first_name}` : 'Неизвестный студент';
 
-      const { error } = await supabase
-        .from("profiles")
-        .delete()
-        .eq("id", studentId);
+      const { data, error } = await supabase.functions.invoke("delete-student", {
+        body: { studentId },
+      });
 
-      if (error) throw error;
+      if (error) {
+        console.error("Delete student error:", error);
+        throw new Error(getErrorMessage(error) || "Не удалось удалить студента");
+      }
 
-      // Log deletion
+      if (data?.error) {
+        throw new Error(data.error);
+      }
+
       await logAdminActivity({
         actionType: 'delete',
         entityType: 'student',
         entityId: studentId,
         entityName: studentName,
+        details: student ? { email: student.email } : undefined,
       });
 
       toast({
+        variant: "success",
         title: "Успешно",
         description: "Студент удален"
       });
@@ -895,16 +829,14 @@ export default function AdminStudents() {
       setSelectedStudent(null);
       setOriginalStudent(null);
       fetchStudents();
-    } catch (error: any) {
+    } catch (error) {
       toast({
-        title: "Ошибка",
-        description: error.message,
         variant: "destructive",
-      });
+        title: "Ошибка",
+        description: getErrorMessage(error) || "Не удалось удалить студента"});
     }
   };
 
-  // Проверка наличия изменений
   const hasChanges = () => {
     if (!selectedStudent || !originalStudent) return false;
 
@@ -921,7 +853,6 @@ export default function AdminStudents() {
       selectedStudent.transfer_enabled !== originalStudent.transfer_enabled ||
       selectedStudent.dormitory_enabled !== originalStudent.dormitory_enabled;
 
-    // Проверка изменений визовой заявки
     const visaChanged = visaRequest && (
       visaFormData.city !== visaRequest.city ||
       visaFormData.preferred_date !== visaRequest.preferred_date ||
@@ -931,7 +862,6 @@ export default function AdminStudents() {
     return profileChanged || !!visaChanged;
   };
 
-  // Обработка закрытия диалога
   const handleDialogClose = (open: boolean) => {
     if (!open && hasChanges()) {
       const confirmText = "У вас есть несохраненные изменения. Закрыть без сохранения?";
@@ -947,10 +877,9 @@ export default function AdminStudents() {
     setIsEditDialogOpen(open);
   };
 
-  // Подсчет прогресса на основе документов
   const calculateProgress = () => {
     if (!studentDocuments) return 0;
-    const requiredTypes = requiredDocuments.filter((doc) => doc.type !== "other");
+    const requiredTypes = REQUIRED_DOCUMENTS.filter((doc) => doc.type !== "other");
     const uploadedTypes = new Set(
       studentDocuments
         .filter((doc) => doc.document_type !== "other")
@@ -1232,7 +1161,7 @@ export default function AdminStudents() {
                     ) : (
                       <>
                     <div className="grid grid-cols-2 gap-3">
-                      {requiredDocuments.map((doc, index) => {
+                      {REQUIRED_DOCUMENTS.map((doc, index) => {
                         const docsByType = studentDocuments.filter(
                           (d) => d.document_type === doc.type
                         );
@@ -1271,50 +1200,39 @@ export default function AdminStudents() {
                                     <Eye className="h-3 w-3" />
                                   </Button>
                                 ) : (
-                                  <div
-                                    className="relative"
-                                    ref={(el) =>
-                                      (menuRefs.current[`view-${doc.type}-${index}`] = el)
-                                    }
-                                  >
-                                    <Button
-                                      size="sm"
-                                      variant="ghost"
-                                      className="h-7 w-7 p-0"
-                                      title="Выбрать документ для просмотра"
-                                      onClick={() =>
-                                        setOpenMenuId(
-                                          openMenuId === `view-${doc.type}-${index}`
-                                            ? null
-                                            : `view-${doc.type}-${index}`
-                                        )
-                                      }
+                                  <Popover>
+                                    <PopoverTrigger asChild>
+                                      <Button
+                                        size="sm"
+                                        variant="ghost"
+                                        className="h-7 w-7 p-0"
+                                        title="Выбрать документ для просмотра"
+                                      >
+                                        <Eye className="h-3 w-3" />
+                                      </Button>
+                                    </PopoverTrigger>
+                                    <PopoverContent
+                                      align="start"
+                                      side="top"
+                                      className="w-auto min-w-48 max-w-sm p-2"
                                     >
-                                      <Eye className="h-3 w-3" />
-                                    </Button>
-                                    {openMenuId === `view-${doc.type}-${index}` && (
-                                      <div className="absolute left-0 top-full mt-1 z-50 min-w-64 max-w-md rounded-md border bg-popover p-2 text-popover-foreground shadow-md">
-                                        <div className="space-y-1">
-                                          <p className="text-xs font-medium text-muted-foreground px-2 py-1">
-                                            Выберите документ:
-                                          </p>
-                                          {docsByType.map((document) => (
-                                            <button
-                                              key={document.id}
-                                              onClick={() => {
-                                                downloadDocument(document);
-                                                setOpenMenuId(null);
-                                              }}
-                                              className="w-full flex items-center px-2 py-1.5 text-xs rounded hover:bg-accent hover:text-accent-foreground cursor-pointer"
-                                            >
-                                              <Eye className="h-3 w-3 mr-2 flex-shrink-0" />
-                                              <span className="truncate">{document.name}</span>
-                                            </button>
-                                          ))}
-                                        </div>
+                                      <div className="space-y-1">
+                                        <p className="text-xs font-medium text-muted-foreground px-2 py-1">
+                                          Выберите документ:
+                                        </p>
+                                        {docsByType.map((document) => (
+                                          <button
+                                            key={document.id}
+                                            onClick={() => downloadDocument(document)}
+                                            className="w-full flex items-center px-2 py-1.5 text-xs rounded hover:bg-accent hover:text-accent-foreground cursor-pointer"
+                                          >
+                                            <Eye className="h-3 w-3 mr-2 flex-shrink-0" />
+                                            <span className="truncate">{document.name}</span>
+                                          </button>
+                                        ))}
                                       </div>
-                                    )}
-                                  </div>
+                                    </PopoverContent>
+                                  </Popover>
                                 )
                               )}
 
@@ -1360,78 +1278,63 @@ export default function AdminStudents() {
                                     <Trash2 className="h-3 w-3" />
                                   </Button>
                                 ) : (
-                                  <div
-                                    className="relative"
-                                    ref={(el) =>
-                                      (menuRefs.current[`delete-${doc.type}-${index}`] = el)
-                                    }
-                                  >
-                                    <Button
-                                      size="sm"
-                                      variant="ghost"
-                                      className="h-7 w-7 p-0 text-destructive hover:text-destructive"
-                                      title="Выбрать документ для удаления"
-                                      onClick={() =>
-                                        setOpenMenuId(
-                                          openMenuId === `delete-${doc.type}-${index}`
-                                            ? null
-                                            : `delete-${doc.type}-${index}`
-                                        )
-                                      }
+                                  <Popover>
+                                    <PopoverTrigger asChild>
+                                      <Button
+                                        size="sm"
+                                        variant="ghost"
+                                        className="h-7 w-7 p-0 text-destructive hover:text-destructive"
+                                        title="Выбрать документ для удаления"
+                                      >
+                                        <Trash2 className="h-3 w-3" />
+                                      </Button>
+                                    </PopoverTrigger>
+                                    <PopoverContent
+                                      align="start"
+                                      side="top"
+                                      className="w-auto min-w-48 max-w-sm p-2"
                                     >
-                                      <Trash2 className="h-3 w-3" />
-                                    </Button>
-                                    {openMenuId === `delete-${doc.type}-${index}` && (
-                                      <div className="absolute left-0 top-full mt-1 z-50 min-w-64 max-w-md rounded-md border bg-popover p-2 text-popover-foreground shadow-md">
-                                        <div className="space-y-1">
-                                          <p className="text-xs font-medium text-muted-foreground px-2 py-1">
-                                            Выберите документ для удаления:
-                                          </p>
-                                          {docsByType.map((document) => (
-                                            <button
-                                              key={document.id}
-                                              onClick={() => {
-                                                if (
-                                                  confirm(
-                                                    `Удалить документ "${document.name}"?`
-                                                  )
-                                                ) {
-                                                  deleteDocument(document.id);
-                                                  setOpenMenuId(null);
-                                                }
-                                              }}
-                                              className="w-full flex items-center px-2 py-1.5 text-xs rounded hover:bg-destructive/10 hover:text-destructive cursor-pointer"
-                                            >
-                                              <Trash2 className="h-3 w-3 mr-2 flex-shrink-0" />
-                                              <span className="truncate">{document.name}</span>
-                                            </button>
-                                          ))}
-                                          <div className="border-t my-1" />
+                                      <div className="space-y-1">
+                                        <p className="text-xs font-medium text-muted-foreground px-2 py-1">
+                                          Выберите документ для удаления:
+                                        </p>
+                                        {docsByType.map((document) => (
                                           <button
+                                            key={document.id}
                                             onClick={() => {
-                                              if (
-                                                confirm(
-                                                  `Удалить все документы типа "${doc.label}" (${docsByType.length} шт.)?`
-                                                )
-                                              ) {
-                                                Promise.all(
-                                                  docsByType.map((document) =>
-                                                    deleteDocument(document.id)
-                                                  )
-                                                ).then(() => {
-                                                  setOpenMenuId(null);
-                                                });
+                                              if (confirm(`Удалить документ "${document.name}"?`)) {
+                                                deleteDocument(document.id);
                                               }
                                             }}
-                                            className="w-full flex items-center px-2 py-1.5 text-xs rounded hover:bg-destructive/20 text-destructive font-medium cursor-pointer"
+                                            className="w-full flex items-center px-2 py-1.5 text-xs rounded hover:bg-destructive/10 hover:text-destructive cursor-pointer"
                                           >
                                             <Trash2 className="h-3 w-3 mr-2 flex-shrink-0" />
-                                            Удалить все ({docsByType.length})
+                                            <span className="truncate">{document.name}</span>
                                           </button>
-                                        </div>
+                                        ))}
+                                        <div className="border-t my-1" />
+                                        <button
+                                          onClick={() => {
+                                            if (
+                                              confirm(
+                                                `Удалить все документы типа "${doc.label}" (${docsByType.length} шт.)?`
+                                              )
+                                            ) {
+                                              Promise.all(
+                                                docsByType.map((document) =>
+                                                  deleteDocument(document.id)
+                                                )
+                                              );
+                                            }
+                                          }}
+                                          className="w-full flex items-center px-2 py-1.5 text-xs rounded hover:bg-destructive/20 text-destructive font-medium cursor-pointer"
+                                        >
+                                          <Trash2 className="h-3 w-3 mr-2 flex-shrink-0" />
+                                          Удалить все ({docsByType.length})
+                                        </button>
                                       </div>
-                                    )}
-                                  </div>
+                                    </PopoverContent>
+                                  </Popover>
                                 )
                               )}
                             </div>
@@ -1828,15 +1731,16 @@ export default function AdminStudents() {
 
                         if (error) throw error;
 
-                        toast({ title: "Успешно", description: "Заявка обновлена" });
+                        toast({
+        variant: "success",
+        title: "Успешно", description: "Заявка обновлена" });
                         setIsApplicationDialogOpen(false);
                         fetchApplications();
-                      } catch (error: any) {
+                      } catch (error) {
                         toast({
-                          title: "Ошибка",
-                          description: error.message,
                           variant: "destructive",
-                        });
+                          title: "Ошибка",
+                          description: getErrorMessage(error)});
                       }
                     }}
                     className="flex-1 bg-primary hover:bg-primary/90 text-white"
@@ -1857,16 +1761,17 @@ export default function AdminStudents() {
 
                           if (error) throw error;
 
-                          toast({ title: "Успешно", description: "Заявка удалена" });
+                          toast({
+        variant: "success",
+        title: "Успешно", description: "Заявка удалена" });
                           setIsApplicationDialogOpen(false);
                           setSelectedApplication(null);
                           fetchApplications();
-                        } catch (error: any) {
+                        } catch (error) {
                           toast({
-                            title: "Ошибка",
-                            description: error.message,
                             variant: "destructive",
-                          });
+                            title: "Ошибка",
+                            description: getErrorMessage(error)});
                         }
                       }
                     }}
@@ -1999,10 +1904,12 @@ export default function AdminStudents() {
 
                         if (!error) {
                           setDormitoryRequest(selectedDormitory);
-                          toast({ title: "Успешно", description: "Заявка на общежитие обновлена" });
+                          toast({
+        variant: "success",
+        title: "Успешно", description: "Заявка на общежитие обновлена" });
                           setIsDormitoryDialogOpen(false);
                         } else {
-                          toast({ title: "Ошибка", description: error.message, variant: "destructive" });
+                          toast({ title: "Ошибка", description: getErrorMessage(error), variant: "destructive" });
                         }
                       }
                     }}
@@ -2023,16 +1930,17 @@ export default function AdminStudents() {
 
                           if (error) throw error;
 
-                          toast({ title: "Успешно", description: "Заявка удалена" });
+                          toast({
+        variant: "success",
+        title: "Успешно", description: "Заявка удалена" });
                           setIsDormitoryDialogOpen(false);
                           setDormitoryRequest(null);
                           fetchDormitoryRequest();
-                        } catch (error: any) {
+                        } catch (error) {
                           toast({
-                            title: "Ошибка",
-                            description: error.message,
                             variant: "destructive",
-                          });
+                            title: "Ошибка",
+                            description: getErrorMessage(error)});
                         }
                       }
                     }}
@@ -2200,10 +2108,12 @@ export default function AdminStudents() {
 
                         if (!error) {
                           setTransferRequest(selectedTransfer);
-                          toast({ title: "Успешно", description: "Заявка на трансфер обновлена" });
+                          toast({
+        variant: "success",
+        title: "Успешно", description: "Заявка на трансфер обновлена" });
                           setIsTransferDialogOpen(false);
                         } else {
-                          toast({ title: "Ошибка", description: error.message, variant: "destructive" });
+                          toast({ title: "Ошибка", description: getErrorMessage(error), variant: "destructive" });
                         }
                       }
                     }}
@@ -2224,16 +2134,17 @@ export default function AdminStudents() {
 
                           if (error) throw error;
 
-                          toast({ title: "Успешно", description: "Заявка удалена" });
+                          toast({
+        variant: "success",
+        title: "Успешно", description: "Заявка удалена" });
                           setIsTransferDialogOpen(false);
                           setTransferRequest(null);
                           fetchTransferRequest();
-                        } catch (error: any) {
+                        } catch (error) {
                           toast({
-                            title: "Ошибка",
-                            description: error.message,
                             variant: "destructive",
-                          });
+                            title: "Ошибка",
+                            description: getErrorMessage(error)});
                         }
                       }
                     }}
