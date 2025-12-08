@@ -25,9 +25,17 @@ interface AdminLayoutProps {
 
 export function AdminLayout({ children, currentPage = '' }: AdminLayoutProps) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [isCollapsed, setIsCollapsed] = useState(() => {
+    const saved = localStorage.getItem('sidebar-collapsed');
+    return saved === 'true';
+  });
   const [adminName, setAdminName] = useState("");
   const navigate = useNavigate();
   const { user, isAdmin, loading, signOut } = useAuth();
+
+  useEffect(() => {
+    localStorage.setItem('sidebar-collapsed', String(isCollapsed));
+  }, [isCollapsed]);
 
   useEffect(() => {
     const fetchAdminProfile = async () => {
@@ -81,33 +89,60 @@ export function AdminLayout({ children, currentPage = '' }: AdminLayoutProps) {
       )}
 
       {/* Sidebar */}
-      <div className={`fixed inset-y-0 left-0 z-50 w-72 bg-card border-r transform transition-transform duration-200 ease-in-out lg:translate-x-0 ${
+      <div className={`fixed inset-y-0 left-0 z-50 bg-card border-r transform transition-all duration-200 ease-in-out lg:translate-x-0 ${
         sidebarOpen ? 'translate-x-0' : '-translate-x-full'
-      }`}>
+      } ${isCollapsed ? 'lg:w-16' : 'lg:w-72'} w-72`}>
         <div className="flex flex-col h-full">
           {/* Logo */}
-          <div className="flex items-center justify-between h-16 px-6 border-b">
-            <div className="flex items-center space-x-3">
-              <div className="w-8 h-8 bg-primary rounded-lg flex items-center justify-center">
-                <Shield className="h-5 w-5 text-primary-foreground" />
-              </div>
-              <div>
-                <h1 className="font-semibold text-lg">China Student Portal</h1>
-                <p className="text-xs text-muted-foreground">Admin Panel</p>
-              </div>
-            </div>
-            <Button
-              variant="ghost"
-              size="sm"
-              className="lg:hidden"
-              onClick={() => setSidebarOpen(false)}
-            >
-              <X className="h-4 w-4" />
-            </Button>
+          <div className={`flex items-center h-16 border-b ${isCollapsed ? 'justify-center px-2' : 'justify-between px-4'}`}>
+            {isCollapsed ? (
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => setIsCollapsed(false)}
+                className="h-8 w-8 p-0"
+                title="Развернуть меню"
+              >
+                <Menu className="h-4 w-4" />
+              </Button>
+            ) : (
+              <>
+                <div className="flex items-center space-x-3">
+                  <div className="w-8 h-8 bg-primary rounded-lg flex items-center justify-center flex-shrink-0">
+                    <Shield className="h-5 w-5 text-primary-foreground" />
+                  </div>
+                  <div>
+                    <h1 className="font-semibold text-lg">China Student Portal</h1>
+                    <p className="text-xs text-muted-foreground">Admin Panel</p>
+                  </div>
+                </div>
+                <div className="flex items-center gap-1">
+                  {/* Collapse button - desktop */}
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => setIsCollapsed(true)}
+                    className="hidden lg:flex h-8 w-8 p-0"
+                    title="Свернуть меню"
+                  >
+                    <Menu className="h-4 w-4" />
+                  </Button>
+                  {/* Close button - mobile */}
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="lg:hidden h-8 w-8 p-0"
+                    onClick={() => setSidebarOpen(false)}
+                  >
+                    <X className="h-4 w-4" />
+                  </Button>
+                </div>
+              </>
+            )}
           </div>
 
           {/* Navigation */}
-          <nav className="flex-1 px-4 py-6 space-y-2">
+          <nav className={`flex-1 py-6 space-y-1 ${isCollapsed ? 'px-2' : 'px-4'}`}>
             {navigation.map((item) => {
               if (item.divider) {
                 return (
@@ -120,24 +155,28 @@ export function AdminLayout({ children, currentPage = '' }: AdminLayoutProps) {
                 <Link
                   key={item.name}
                   to={item.href!}
-                  className={`flex items-center space-x-3 px-3 py-2 rounded-lg text-sm font-medium transition-colors ${
+                  className={`flex items-center rounded-lg text-sm font-medium transition-colors ${
+                    isCollapsed ? 'justify-center p-2' : 'space-x-3 px-3 py-2'
+                  } ${
                     isActive
                       ? 'bg-primary text-primary-foreground'
                       : 'text-muted-foreground hover:text-foreground hover:bg-muted'
                   }`}
                   onClick={() => setSidebarOpen(false)}
+                  title={isCollapsed ? item.name : undefined}
                 >
-                  <item.icon className="h-4 w-4" />
-                  <span>{item.name}</span>
+                  <item.icon className="h-4 w-4 flex-shrink-0" />
+                  {!isCollapsed && <span>{item.name}</span>}
                 </Link>
               );
             })}
           </nav>
+
         </div>
       </div>
 
       {/* Main content */}
-      <div className="lg:pl-72">
+      <div className={`transition-all duration-200 ${isCollapsed ? 'lg:pl-16' : 'lg:pl-72'}`}>
         {/* Top header */}
         <header className="h-16 bg-card border-b flex items-center px-6">
           <Button

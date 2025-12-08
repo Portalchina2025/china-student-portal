@@ -57,7 +57,7 @@ export const APPLICATION_STATUS_MAP: Record<ApplicationStatus, StatusInfo> = {
   },
   invitation_received: {
     variant: "success",
-    label: "🎉 Приглашение получено",
+    label: "Приглашение получено",
     icon: Download,
     progress: 100,
     emoji: "🎉"

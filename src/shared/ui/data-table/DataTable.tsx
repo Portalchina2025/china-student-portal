@@ -7,7 +7,6 @@ export interface Column<T> {
   key: string;
   label: string;
   width?: string;
-  minWidth?: string;
   sortable?: boolean;
   render: (item: T) => ReactNode;
   sortFn?: (a: T, b: T) => number;
@@ -111,13 +110,7 @@ export function DataTable<T>({
   };
 
   const gridTemplateColumns = useMemo(() => {
-    return columns
-      .map((col) => {
-        if (col.width) return col.width;
-        if (col.minWidth) return `minmax(${col.minWidth}, 1fr)`;
-        return 'minmax(100px, 1fr)';
-      })
-      .join(' ');
+    return columns.map((col) => col.width || '1fr').join(' ');
   }, [columns]);
 
   const showingCount = sortedData.length;
@@ -130,12 +123,12 @@ export function DataTable<T>({
           {customActions}
           {!hideSearch && (
             <div className="relative flex-1 max-w-md">
-              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-slate-400" />
+              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
               <Input
                 placeholder={searchPlaceholder}
                 value={searchInput}
                 onChange={(e) => setSearchInput(e.target.value)}
-                className="pl-10 bg-white border-slate-200 focus:border-primary/50 focus:ring-primary/20"
+                className="pl-10 bg-white border-gray-200"
               />
             </div>
           )}
@@ -148,113 +141,97 @@ export function DataTable<T>({
         </div>
       ) : (
         <div
-          className="rounded-2xl border border-slate-200 overflow-hidden bg-white shadow-[0_4px_24px_-4px_rgba(0,0,0,0.08)]"
+          className="rounded-xl border border-gray-200 overflow-hidden bg-white"
           style={{ height }}
         >
-          {sortedData.length > 0 && (
-            <div
-              className="grid gap-0 bg-slate-50 border-b border-slate-200 sticky top-0 z-10"
-              style={{ gridTemplateColumns }}
-            >
-              {columns.map((column) => {
-                const isActive = sortBy === column.key;
-                const icon = !column.sortable ? null : isActive ? (
-                  sortOrder === 'asc' ? (
-                    <ChevronUp className="h-3.5 w-3.5" />
-                  ) : (
-                    <ChevronDown className="h-3.5 w-3.5" />
-                  )
-                ) : (
-                  <ChevronUp className="h-3.5 w-3.5 opacity-0 group-hover:opacity-40 transition-opacity" />
-                );
-
-                return column.sortable ? (
-                  <button
-                    key={column.key}
-                    onClick={() => handleSortClick(column.key)}
-                    className={`
-                      group flex items-center justify-center gap-1.5 px-4 py-3.5
-                      text-xs font-semibold tracking-wide text-slate-600
-                      hover:text-slate-900 hover:bg-slate-100/50
-                      transition-all cursor-pointer border-0 bg-transparent
-                      ${isActive ? 'text-primary bg-primary/5' : ''}
-                    `}
-                  >
-                    <span>{column.label}</span>
-                    {icon}
-                  </button>
-                ) : (
-                  <div
-                    key={column.key}
-                    className="flex items-center justify-center px-4 py-3.5 text-xs font-semibold tracking-wide text-slate-600"
-                  >
-                    {column.label}
-                  </div>
-                );
-              })}
-            </div>
-          )}
-
           <div
             ref={scrollContainerRef}
             onScroll={handleScroll}
-            className="overflow-y-auto"
-            style={{ height: sortedData.length > 0 ? 'calc(100% - 90px)' : '100%' }}
+            className="overflow-auto h-full"
           >
-            {sortedData.length === 0 ? (
-              <div className="flex items-center justify-center h-full">
-                <div className="text-center py-16">
-                  <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-slate-100 flex items-center justify-center">
-                    <Search className="h-7 w-7 text-slate-400" />
-                  </div>
-                  <div className="text-lg font-medium text-slate-700 mb-1">{emptyMessage}</div>
-                  <p className="text-sm text-slate-500">{emptyDescription}</p>
-                </div>
-              </div>
-            ) : (
-              <div className="divide-y divide-slate-100">
-                {sortedData.map((item) => (
-                  <div
-                    key={getRowKey(item)}
-                    className={`
-                      grid gap-0 items-center min-h-[72px] bg-white
-                      hover:bg-slate-50/80 transition-colors duration-150
-                      ${onRowClick ? 'cursor-pointer' : ''}
-                    `}
-                    style={{ gridTemplateColumns }}
-                    onClick={() => onRowClick?.(item)}
-                  >
-                    {columns.map((column) => (
-                      <div
+            <table className="w-full border-collapse table-fixed">
+              <thead className="sticky top-0 z-10 bg-white">
+                <tr className="border-b border-gray-200">
+                  {columns.map((column) => {
+                    const isActive = sortBy === column.key;
+                    return (
+                      <th
                         key={column.key}
-                        className={`
-                          px-4 py-4 text-sm flex items-center justify-center
-                          ${sortBy === column.key ? 'bg-primary/[0.02]' : ''}
-                        `}
+                        className="px-3 py-3 text-center text-xs font-medium text-gray-500 bg-gray-50/80"
+                        style={{ width: column.width }}
                       >
-                        {column.render(item)}
+                        {column.sortable ? (
+                          <button
+                            onClick={() => handleSortClick(column.key)}
+                            className={`
+                              inline-flex items-center justify-center gap-1 hover:text-gray-900 transition-colors w-full
+                              ${isActive ? 'text-primary' : ''}
+                            `}
+                          >
+                            {column.label}
+                            {isActive && (
+                              sortOrder === 'asc' 
+                                ? <ChevronUp className="h-3 w-3 flex-shrink-0" />
+                                : <ChevronDown className="h-3 w-3 flex-shrink-0" />
+                            )}
+                          </button>
+                        ) : (
+                          <span className="block text-center">{column.label}</span>
+                        )}
+                      </th>
+                    );
+                  })}
+                </tr>
+              </thead>
+              <tbody>
+                {sortedData.length === 0 ? (
+                  <tr>
+                    <td colSpan={columns.length} className="text-center py-16">
+                      <div className="text-gray-500">
+                        <Search className="h-12 w-12 mx-auto mb-4 text-gray-300" />
+                        <div className="text-lg font-medium mb-1">{emptyMessage}</div>
+                        <p className="text-sm">{emptyDescription}</p>
                       </div>
-                    ))}
-                  </div>
-                ))}
-
-                {(loadingMore || isScrollLoading) && (
-                  <div className="flex items-center justify-center py-6 bg-slate-50/50">
-                    <Loader2 className="h-5 w-5 animate-spin text-primary mr-2" />
-                    <span className="text-sm text-slate-500">Загрузка...</span>
-                  </div>
+                    </td>
+                  </tr>
+                ) : (
+                  sortedData.map((item) => (
+                    <tr
+                      key={getRowKey(item)}
+                      className={`
+                        border-b border-gray-100 hover:bg-gray-50/50 transition-colors
+                        ${onRowClick ? 'cursor-pointer' : ''}
+                      `}
+                      onClick={() => onRowClick?.(item)}
+                    >
+                      {columns.map((column) => (
+                        <td
+                          key={column.key}
+                          className="px-3 py-4 text-sm text-gray-900 align-middle text-center break-words"
+                        >
+                          {column.render(item)}
+                        </td>
+                      ))}
+                    </tr>
+                  ))
                 )}
-              </div>
-            )}
+                {(loadingMore || isScrollLoading) && (
+                  <tr>
+                    <td colSpan={columns.length} className="text-center py-4">
+                      <Loader2 className="h-5 w-5 animate-spin text-primary inline mr-2" />
+                      <span className="text-sm text-gray-500">Загрузка...</span>
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
           </div>
 
           {sortedData.length > 0 && (
-            <div className="flex items-center justify-between px-4 py-3 border-t border-slate-200 bg-slate-50/50 text-xs text-slate-500">
-              <span>
-                Показано <span className="font-medium text-slate-700">{showingCount}</span> из{' '}
-                <span className="font-medium text-slate-700">{total}</span>
-              </span>
-              {hasMore && <span className="text-primary/70">Прокрутите для загрузки ещё ↓</span>}
+            <div className="px-4 py-2 border-t border-gray-100 bg-gray-50/50 text-xs text-gray-500">
+              Показано <span className="font-medium">{showingCount}</span> из{' '}
+              <span className="font-medium">{total}</span>
+              {hasMore && <span className="ml-2 text-primary">↓ Прокрутите для загрузки</span>}
             </div>
           )}
         </div>

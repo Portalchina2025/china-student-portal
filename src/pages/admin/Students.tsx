@@ -444,17 +444,37 @@ export default function AdminStudents() {
 
   const columns: Column<Student>[] = [
     {
+      key: "actions",
+      label: "",
+      width: "40px",
+      render: (student) => (
+        <Button
+          size="sm"
+          variant="ghost"
+          className="h-7 w-7 p-0 text-accent hover:text-accent hover:bg-accent/10"
+          onClick={async (e) => {
+            e.stopPropagation();
+            await recordAdminStudentActivity(student.id, 'view');
+            navigate(`/admin/students/${student.id}`);
+          }}
+          title="Открыть личный кабинет студента"
+        >
+          <Eye className="h-4 w-4" />
+        </Button>
+      ),
+    },
+    {
       key: "last_name",
       label: "Фамилия",
-      width: "minmax(0, 1fr)",
+      width: "130px",
       sortable: true,
       sortFn: (a, b) => (a.last_name || "").localeCompare(b.last_name || ""),
-      render: (student) => <span>{student.last_name || "—"}</span>,
+      render: (student) => <span className="font-medium">{student.last_name || "—"}</span>,
     },
     {
       key: "first_name",
       label: "Имя",
-      width: "minmax(0, 1fr)",
+      width: "100px",
       sortable: true,
       sortFn: (a, b) => (a.first_name || "").localeCompare(b.first_name || ""),
       render: (student) => <span>{student.first_name || "—"}</span>,
@@ -462,52 +482,52 @@ export default function AdminStudents() {
     {
       key: "middle_name",
       label: "Отчество",
-      width: "minmax(0, 1fr)",
+      width: "120px",
       sortable: true,
       sortFn: (a, b) => (a.middle_name || "").localeCompare(b.middle_name || ""),
       render: (student) => (
-        <span className="opacity-70">{student.middle_name || "—"}</span>
+        <span className="text-gray-500">{student.middle_name || "—"}</span>
       ),
     },
     {
       key: "email",
       label: "Почта",
-      width: "minmax(0, 1fr)",
+      width: "180px",
       sortable: true,
       sortFn: (a, b) => a.email.localeCompare(b.email),
-      render: (student) => <span>{student.email}</span>,
+      render: (student) => <span className="text-gray-600 break-all">{student.email}</span>,
     },
     {
       key: "phone",
       label: "Телефон",
-      width: "minmax(0, 1fr)",
+      width: "130px",
       sortable: true,
       sortFn: (a, b) => (a.phone || "").localeCompare(b.phone || ""),
-      render: (student) => <span>{student.phone || "—"}</span>,
+      render: (student) => <span className="text-gray-600">{student.phone || "—"}</span>,
     },
     {
       key: "city",
       label: "Город",
-      width: "minmax(0, 1fr)",
+      width: "130px",
       sortable: true,
       sortFn: (a, b) => (a.city || "").localeCompare(b.city || ""),
-      render: (student) => <span>{student.city || "—"}</span>,
+      render: (student) => <span className="text-gray-600 whitespace-nowrap">{student.city || "—"}</span>,
     },
     {
       key: "progress",
       label: "Оформление",
-      width: "minmax(0, 1fr)",
+      width: "140px",
       sortable: true,
       sortFn: (a, b) => a.progress - b.progress,
       render: (student) => (
-        <div className="flex items-center gap-2">
-          <div className="w-[100px] bg-secondary rounded-full h-2">
+        <div className="flex items-center justify-center gap-2">
+          <div className="w-20 bg-gray-200 rounded-full h-1.5">
             <div
-              className="bg-accent h-2 rounded-full transition-all duration-300"
+              className="bg-primary h-1.5 rounded-full transition-all duration-300"
               style={{ width: `${student.progress}%` }}
             />
           </div>
-          <span className="text-xs whitespace-nowrap opacity-70">
+          <span className="text-xs text-gray-500 w-8">
             {student.progress}%
           </span>
         </div>
@@ -516,7 +536,7 @@ export default function AdminStudents() {
     {
       key: "applications",
       label: "Заявки",
-      width: "minmax(0, 1fr)",
+      width: "80px",
       sortable: false,
       render: (student) => {
         const applications = allStudentApplications.get(student.id) || [];
@@ -559,12 +579,10 @@ export default function AdminStudents() {
         }
 
         return (
-          <div className="dt-measure inline-flex items-center justify-center px-1.5 w-full">
-            <div className="text-sm text-center">
-              <div className="font-medium">Всего: {applications.length}</div>
-              <div className="flex items-center justify-center gap-1.5 mt-0.5">
-                {parts}
-              </div>
+          <div className="text-xs text-center">
+            <div className="font-medium text-gray-700">{applications.length}</div>
+            <div className="flex items-center justify-center gap-1 mt-0.5">
+              {parts}
             </div>
           </div>
         );
@@ -573,7 +591,7 @@ export default function AdminStudents() {
     {
       key: "visa",
       label: "Виза",
-      width: "minmax(0, 1fr)",
+      width: "110px",
       sortable: true,
       sortFn: (a, b) => {
         const visaA = studentVisas.get(a.id);
@@ -585,27 +603,25 @@ export default function AdminStudents() {
       },
       render: (student) => {
         const visa = studentVisas.get(student.id);
-        if (!visa) return null;
+        if (!visa) return <span className="text-gray-300">—</span>;
 
         const step = VISA_STEPS.find(s => s.value === visa.current_step);
         const isCompleted = visa.current_step === 6;
 
         return (
-          <div className="dt-measure inline-flex items-center justify-center px-1.5 w-full">
-            <Badge
-              variant="default"
-              className={`text-xs whitespace-nowrap ${isCompleted ? 'bg-green-500' : 'bg-yellow-500'}`}
-            >
-              {step?.label || 'Неизвестно'}
-            </Badge>
-          </div>
+          <Badge
+            variant="default"
+            className={`text-[10px] leading-tight px-1.5 py-0.5 ${isCompleted ? 'bg-green-500' : 'bg-yellow-500'}`}
+          >
+            {step?.label || 'Неизвестно'}
+          </Badge>
         );
       },
     },
     {
       key: "dormitory",
       label: "Общежитие",
-      width: "minmax(0, 1fr)",
+      width: "110px",
       sortable: true,
       sortFn: (a, b) => {
         const dormA = studentDormitories.get(a.id);
@@ -617,22 +633,20 @@ export default function AdminStudents() {
       },
       render: (student) => {
         const dormitory = studentDormitories.get(student.id);
-        if (!dormitory) return null;
+        if (!dormitory) return <span className="text-gray-300">—</span>;
 
         const statusInfo = getDormitoryStatusInfo(dormitory.status);
         return (
-          <div className="dt-measure inline-flex items-center justify-center px-1.5 w-full">
-            <Badge variant={statusInfo.variant} className="text-xs whitespace-nowrap">
-              {statusInfo.label}
-            </Badge>
-          </div>
+          <Badge variant={statusInfo.variant} className="text-[10px] leading-tight px-1.5 py-0.5">
+            {statusInfo.label}
+          </Badge>
         );
       },
     },
     {
       key: "transfer",
       label: "Трансфер",
-      width: "1fr",
+      width: "110px",
       sortable: true,
       sortFn: (a, b) => {
         const transA = studentTransfers.get(a.id);
@@ -644,39 +658,15 @@ export default function AdminStudents() {
       },
       render: (student) => {
         const transfer = studentTransfers.get(student.id);
-        if (!transfer) return null;
+        if (!transfer) return <span className="text-gray-300">—</span>;
 
         const statusInfo = getTransferStatusInfo(transfer.status);
         return (
-          <div className="dt-measure inline-flex items-center justify-center px-1.5 w-full">
-            <Badge variant={statusInfo.variant} className="text-xs whitespace-nowrap">
-              {statusInfo.label}
-            </Badge>
-          </div>
+          <Badge variant={statusInfo.variant} className="text-[10px] leading-tight px-1.5 py-0.5">
+            {statusInfo.label}
+          </Badge>
         );
       },
-    },
-    {
-      key: "actions",
-      label: "",
-      width: "60px",
-      render: (student) => (
-        <div className="flex items-center justify-center -translate-x-8">
-          <Button
-            size="sm"
-            variant="ghost"
-            className="h-8 w-8 p-0 text-accent hover:text-accent hover:bg-accent/10"
-            onClick={async (e) => {
-              e.stopPropagation();
-              await recordAdminStudentActivity(student.id, 'view');
-              navigate(`/admin/students/${student.id}`);
-            }}
-            title="Открыть личный кабинет студента"
-          >
-            <Eye className="h-4 w-4" />
-          </Button>
-        </div>
-      ),
     },
   ];
 
