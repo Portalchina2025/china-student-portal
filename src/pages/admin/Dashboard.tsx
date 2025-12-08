@@ -190,55 +190,14 @@ export default function AdminDashboard() {
   };
 
   const fetchRecentApplications = async () => {
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) return;
-
-    const { data: activityData } = await supabase
-      .from('admin_student_activity')
-      .select('student_id, created_at')
-      .eq('admin_id', user.id)
-      .order('created_at', { ascending: false })
-      .limit(10);
-
-    if (activityData && activityData.length > 0) {
-      const studentIds = [...new Set(activityData.map(item => item.student_id))];
-
-      const { count } = await supabase
-        .from('applications')
-        .select('*', { count: 'exact', head: true })
-        .in('student_id', studentIds);
-
-      setTotalApplicationsCount(count || 0);
-
-      const { data } = await supabase
-        .from('applications')
-        .select(`
-          *,
-          profile:profiles!applications_student_id_fkey (
-            first_name,
-            last_name,
-            middle_name
-          ),
-          university:universities (
-            name_en
-          )
-        `)
-        .in('student_id', studentIds)
-        .order('created_at', { ascending: false })
-        .limit(3);
-
-      if (data) {
-        setRecentApplications(data as Application[]);
-        return;
-      }
-    }
-
+    // Загружаем общее количество заявок
     const { count } = await supabase
       .from('applications')
       .select('*', { count: 'exact', head: true });
 
     setTotalApplicationsCount(count || 0);
 
+    // Загружаем последние заявки
     const { data } = await supabase
       .from('applications')
       .select(`
