@@ -392,7 +392,7 @@ export default function Universities() {
             <div className="text-muted-foreground">Загрузка университетов...</div>
           </div>
         ) : (
-          <div className="border rounded-lg overflow-hidden flex flex-col" style={{height: "calc(100vh - 240px)", gap: 0}}>
+          <div className="border rounded-lg overflow-hidden flex flex-col" style={{height: "calc(100vh - 180px)", gap: 0}}>
             {/* Header */}
             {filteredUniversities.length > 0 && (
               <div className="grid gap-4 px-4 py-2 text-xs font-bold text-foreground uppercase tracking-wider border-b bg-background" style={{gridTemplateColumns: "2.5fr 0.6fr 2.5fr 2.5fr", flexShrink: 0}}>
