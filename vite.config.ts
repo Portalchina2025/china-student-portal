@@ -1,17 +1,23 @@
 import react from "@vitejs/plugin-react-swc";
 import { componentTagger } from "lovable-tagger";
 import path from "path";
-import { defineConfig } from "vite";
+import { defineConfig, loadEnv } from "vite";
 
 // https://vitejs.dev/config/
-export default defineConfig(({ mode }) => ({
+export default defineConfig(({ mode }) => {
+  const env = loadEnv(mode, process.cwd(), '');
+  // Используем VITE_APP_HOSTNAME из .env или дефолтное значение
+  const appHostname = env.VITE_APP_HOSTNAME || 'app-dev.portalchina.ru';
+  
+  return {
   server: {
     host: "::",
     port: 8080,
     strictPort: true,
-    origin: 'https://app-dev.portalchina.ru',
+    allowedHosts: ['app.portalchina.ru', 'app-dev.portalchina.ru', 'localhost'],
+    origin: `https://${appHostname}`,
     hmr: {
-      host: 'app-dev.portalchina.ru',
+      host: appHostname,
       clientPort: 443,
       protocol: 'wss',
     },
@@ -83,4 +89,5 @@ export default defineConfig(({ mode }) => ({
     // Увеличиваем лимит предупреждения о размере чанка
     chunkSizeWarningLimit: 1000,
   },
-}));
+  };
+});
