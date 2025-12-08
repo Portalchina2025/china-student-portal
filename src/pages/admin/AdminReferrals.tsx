@@ -75,7 +75,7 @@ export default function AdminReferrals() {
     if (error) {
       toast({ title: "Ошибка", description: getErrorMessage(error), variant: "destructive" });
     } else {
-      // Log update activity
+
       await logAdminActivity({
         actionType: 'edit',
         entityType: 'referral_request',
@@ -87,7 +87,7 @@ export default function AdminReferrals() {
       toast({
         variant: "success",
         title: "Успешно", description: "Статус обновлён" });
-      // Обновляем оригинальный статус, чтобы диалог не закрывался
+
       setOriginalStatus(selectedRequest.status);
       fetchData();
     }
@@ -106,9 +106,7 @@ export default function AdminReferrals() {
         toast({
           variant: "destructive",
           title: "Ошибка",
-          description: getErrorMessage(error),
-          variant: "destructive"
-        });
+          description: getErrorMessage(error)});
         return;
       }
 
@@ -127,9 +125,7 @@ export default function AdminReferrals() {
       toast({
         variant: "destructive",
         title: "Ошибка",
-        description: "Не удалось удалить заявку",
-        variant: "destructive"
-      });
+        description: "Не удалось удалить заявку"});
     }
   };
 
@@ -147,7 +143,6 @@ export default function AdminReferrals() {
     return sortOrder === "asc" ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />;
   };
 
-  // Filtering and sorting
   const filteredRequests = requests
     .filter(req => {
       const matchesSearch =

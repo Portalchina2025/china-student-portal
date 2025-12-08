@@ -36,7 +36,6 @@ import { Textarea } from "@shared/ui/textarea";
 
 import { getDormitoryStatusInfo, DORMITORY_STATUS_PROGRESS, DormitoryStatus } from "@shared/const";
 
-// Progress calculation based on status
 const getProgressByStatus = (status: string): number => {
   return DORMITORY_STATUS_PROGRESS[status as DormitoryStatus] ?? 0;
 };
@@ -126,7 +125,6 @@ export default function AdminDormitories() {
         details: {},
       });
 
-      // Send notification about new dormitory request
       const notification = getDormitoryNotification('pending');
       const link = getEntityLink("dormitory");
 
@@ -143,7 +141,7 @@ export default function AdminDormitories() {
         });
       } catch (notificationError) {
         console.error("Failed to send notification:", notificationError);
-        // Don't block the creation if notification fails
+
       }
 
       toast({
@@ -182,7 +180,6 @@ export default function AdminDormitories() {
         },
       });
 
-      // Send notification if status changed
       if (originalDormitoryStatus && originalDormitoryStatus !== selectedRequest.status) {
         const notification = getDormitoryNotification(selectedRequest.status);
         const link = getEntityLink("dormitory");
@@ -200,7 +197,7 @@ export default function AdminDormitories() {
           });
         } catch (notificationError) {
           console.error("Failed to send dormitory notification:", notificationError);
-          // Don't block the update if notification fails
+
         }
       }
 

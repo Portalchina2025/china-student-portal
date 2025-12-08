@@ -10,6 +10,7 @@ import {
 } from "@shared/ui/dialog";
 import { Input } from "@shared/ui/input";
 import { Label } from "@shared/ui/label";
+import { DOCUMENT_TYPES } from "@shared/const";
 import {
   Select,
   SelectContent,
@@ -26,20 +27,6 @@ interface DocumentUploadDialogProps {
   preselectedType?: string; // Предустановленный тип документа
 }
 
-const DOCUMENT_TYPES = [
-  { value: "passport", label: "Загран. паспорт" },
-  { value: "certificate", label: "Аттестат" },
-  { value: "study_reference", label: "Справка об обучении" },
-  { value: "criminal_record", label: "Справка о несудимости" },
-  { value: "photo", label: "Фотография 3х4" },
-  { value: "medical", label: "Медицинская справка" },
-  { value: "language_cert", label: "Сертификат о владении языком" },
-  { value: "recommendation", label: "Рекомендательные письма" },
-  { value: "motivation_letter", label: "Мотивационное письмо" },
-  { value: "portfolio", label: "Портфолио" },
-  { value: "other", label: "Другое" },
-];
-
 export function DocumentUploadDialog({
   open,
   onOpenChange,
@@ -52,7 +39,6 @@ export function DocumentUploadDialog({
   const [documentName, setDocumentName] = useState("");
   const [uploadProgress, setUploadProgress] = useState({ current: 0, total: 0 });
 
-  // Update documentType when preselectedType changes or dialog opens
   useEffect(() => {
     if (open && preselectedType) {
       setDocumentType(preselectedType);
@@ -61,21 +47,19 @@ export function DocumentUploadDialog({
 
   const handleSubmit = async () => {
     if (files.length === 0 || !documentType) return;
-    // Для типа "other" название обязательно
+
     if (documentType === "other" && !documentName) return;
 
-    // Загружаем все файлы по очереди
     setUploadProgress({ current: 0, total: files.length });
 
     for (let i = 0; i < files.length; i++) {
       const file = files[i];
-      // Если название не указано, используем оригинальное имя файла
+
       const finalName = documentName || file.name;
       await onUpload(file, documentType, finalName);
       setUploadProgress({ current: i + 1, total: files.length });
     }
 
-    // Reset form
     setFiles([]);
     setDocumentType(preselectedType || "");
     setDocumentName("");

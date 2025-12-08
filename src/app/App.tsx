@@ -11,20 +11,17 @@ import { TooltipProvider } from "@shared/ui/tooltip";
 import { AdminLayout } from "@widgets/admin-layout";
 import { Layout } from "@widgets/layout";
 
-// Loading component
 const PageLoader = () => (
   <div className="flex items-center justify-center min-h-screen">
     <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
   </div>
 );
 
-// Auth pages - загружаются всегда
 import AdminLogin from "@pages/AdminLogin";
 import Login from "@pages/Login";
 import NotFound from "@pages/NotFound";
 import ResetPassword from "@pages/ResetPassword";
 
-// Student pages - lazy load with prefetch loaders
 const Applications = lazy(() => import("@pages/Applications"));
 const PartnershipApplication = lazy(() => import("@pages/PartnershipApplication"));
 const Visa = lazy(() => import("@pages/Visa"));
@@ -35,7 +32,6 @@ const Dormitory = lazy(() => import("@pages/Dormitory"));
 const Transfer = lazy(() => import("@pages/Transfer"));
 const Profile = lazy(() => import("@pages/Profile"));
 
-// Admin pages - lazy load with prefetch loaders
 const AdminDashboard = lazy(() => import("@pages/admin/Dashboard"));
 const AdminStudents = lazy(() => import("@pages/admin/Students"));
 const Admins = lazy(() => import("@pages/admin/Admins"));
@@ -50,9 +46,8 @@ const FilesManagement = lazy(() => import("@pages/admin/FilesManagement"));
 const CurrencyManagement = lazy(() => import("@pages/admin/CurrencyManagement"));
 const ActivityHistory = lazy(() => import("@pages/admin/ActivityHistory"));
 
-// Prefetch функции для загрузки в фоне
 const prefetchStudentPages = () => {
-  // Загружаем все студенческие страницы кроме главной (она уже загружена)
+
   import("@pages/Profile");
   import("@pages/Notifications");
   import("@pages/Visa");
@@ -64,7 +59,7 @@ const prefetchStudentPages = () => {
 };
 
 const prefetchAdminPages = () => {
-  // Загружаем все админские страницы кроме Dashboard (он уже загружен)
+
   import("@pages/admin/Students");
   import("@pages/admin/Admins");
   import("@pages/admin/Universities");
@@ -79,32 +74,30 @@ const prefetchAdminPages = () => {
   import("@pages/admin/ActivityHistory");
 };
 
-// Оптимизированная конфигурация QueryClient для производительности
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
-      // Данные считаются свежими 5 минут (меньше запросов к API)
+
       staleTime: QUERY_CONFIG.STALE_TIME,
-      // Неиспользуемые данные удаляются через 10 минут (экономим память)
+
       gcTime: QUERY_CONFIG.CACHE_TIME,
-      // Не рефетчим при каждом фокусе окна (экономим трафик)
+
       refetchOnWindowFocus: false,
-      // Ретраи только для важных запросов
+
       retry: 1,
-      // Retryполько для сетевых ошибок
+
       retryOnMount: false,
     },
     mutations: {
-      // Оптимистичные обновления для лучшего UX
+
       retry: 1,
     },
   },
 });
 
-// Wrapper для студенческого Layout с prefetch
 const StudentLayout = () => {
   useEffect(() => {
-    // Через 2 секунды после загрузки начинаем грузить остальные страницы в фоне
+
     const timer = setTimeout(() => {
       prefetchStudentPages();
     }, 2000);
@@ -123,10 +116,9 @@ const StudentLayout = () => {
   );
 };
 
-// Wrapper для админского Layout с prefetch
 const AdminLayoutWrapper = () => {
   useEffect(() => {
-    // Через 2 секунды после загрузки начинаем грузить остальные страницы в фоне
+
     const timer = setTimeout(() => {
       prefetchAdminPages();
     }, 2000);
@@ -145,10 +137,9 @@ const AdminLayoutWrapper = () => {
   );
 };
 
-// Wrapper для просмотра админом ЛК студента - использует студенческий Layout
 const AdminStudentViewWrapper = () => {
   useEffect(() => {
-    // Загружаем студенческие страницы в фоне
+
     const timer = setTimeout(() => {
       prefetchStudentPages();
     }, 2000);

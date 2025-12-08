@@ -9,7 +9,6 @@
  * ```
  */
 
-// Types
 export type {
   DocumentMetadata,
   FileAccessResult,
@@ -22,7 +21,6 @@ export type {
 } from './types';
 export { FileCategory } from './types';
 
-// Constants
 export {
   ALLOWED_MIME_TYPES,
   FILE_CATEGORY_LABELS,

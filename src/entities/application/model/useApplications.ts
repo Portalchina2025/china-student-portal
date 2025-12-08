@@ -24,7 +24,6 @@ export function useApplications(userId?: string) {
   const [applications, setApplications] = useState<Application[]>([]);
   const [loading, setLoading] = useState(true);
 
-  // Используем переданный userId или текущего пользователя
   const effectiveUserId = userId || user?.id;
 
   useEffect(() => {

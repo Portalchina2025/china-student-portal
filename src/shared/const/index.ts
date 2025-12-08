@@ -1,5 +1,6 @@
-// Shared constants public API
+
 export * from './applicationStatus';
+export * from './documents';
 export * from './dormitoryStatus';
 export * from './referralStatus';
 export * from './transferStatus';

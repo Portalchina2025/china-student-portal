@@ -48,3 +48,5 @@ CREATE TRIGGER update_applications_updated_at
 CREATE INDEX IF NOT EXISTS idx_applications_student_id ON public.applications(student_id);
 CREATE INDEX IF NOT EXISTS idx_applications_university_id ON public.applications(university_id);
 CREATE INDEX IF NOT EXISTS idx_applications_status ON public.applications(status);
+CREATE INDEX IF NOT EXISTS idx_applications_created_at ON public.applications(created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_applications_student_status ON public.applications(student_id, status);

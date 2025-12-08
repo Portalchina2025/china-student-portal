@@ -1,4 +1,4 @@
-// Application status constants
+
 export const APPLICATION_STATUSES = [
   'pending',
   'review',

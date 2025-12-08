@@ -36,7 +36,6 @@ import { Textarea } from "@shared/ui/textarea";
 
 import { getTransferStatusInfo, TRANSFER_STATUS_PROGRESS, TransferStatus } from "@shared/const";
 
-// Progress calculation based on status
 const getProgressByStatus = (status: string): number => {
   return TRANSFER_STATUS_PROGRESS[status as TransferStatus] ?? 0;
 };
@@ -137,7 +136,6 @@ export default function AdminTransfers() {
         },
       });
 
-      // Send notification about new transfer request
       const notification = getTransferNotification('pending');
       const link = getEntityLink("transfer");
 
@@ -154,7 +152,7 @@ export default function AdminTransfers() {
         });
       } catch (notificationError) {
         console.error("Failed to send transfer notification:", notificationError);
-        // Don't block the creation if notification fails
+
       }
 
       toast({
@@ -206,7 +204,6 @@ export default function AdminTransfers() {
         },
       });
 
-      // Send notification if status changed
       if (originalTransferStatus && originalTransferStatus !== selectedRequest.status) {
         const notification = getTransferNotification(selectedRequest.status);
         const link = getEntityLink("transfer");
@@ -224,7 +221,7 @@ export default function AdminTransfers() {
           });
         } catch (notificationError) {
           console.error("Failed to send transfer notification:", notificationError);
-          // Don't block the update if notification fails
+
         }
       }
 

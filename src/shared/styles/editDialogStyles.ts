@@ -6,15 +6,12 @@
  */
 
 export const EDIT_DIALOG_STYLES = {
-  // ==================== DIALOG CONTAINER ====================
 
   /** Контейнер диалога: максимальная ширина и высота */
   dialogContent: "max-w-4xl max-h-[90vh]",
 
   /** Прокручиваемая область внутри диалога */
   scrollableArea: "space-y-6 overflow-y-auto max-h-[calc(90vh-200px)] pr-2",
-
-  // ==================== CARDS ====================
 
   /** Стандартная карточка с полями */
   card: "shadow-sm",
@@ -33,8 +30,6 @@ export const EDIT_DIALOG_STYLES = {
 
   /** Иконка в заголовке */
   icon: "h-5 w-5 text-accent",
-
-  // ==================== FORM FIELDS ====================
 
   /** Обертка для поля формы */
   fieldWrapper: "space-y-2",
@@ -57,8 +52,6 @@ export const EDIT_DIALOG_STYLES = {
   /** Иконка внутри input */
   inputIcon: "absolute left-3 top-3 h-4 w-4 text-muted-foreground",
 
-  // ==================== LAYOUT ====================
-
   /** Двухколоночная сетка (для desktop) */
   gridTwoColumns: "grid md:grid-cols-2 gap-6",
 
@@ -67,8 +60,6 @@ export const EDIT_DIALOG_STYLES = {
 
   /** Горизонтальная сетка из 2 полей */
   gridTwoFields: "grid grid-cols-2 gap-4",
-
-  // ==================== TOGGLES (SWITCHES) ====================
 
   /** Контейнер переключателя */
   toggleContainer: "flex items-center justify-between p-3 rounded-lg border bg-card/50",
@@ -85,8 +76,6 @@ export const EDIT_DIALOG_STYLES = {
   /** Визуальный switch */
   toggleVisual: "w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-accent/30 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-accent",
 
-  // ==================== BUTTONS ====================
-
   /** Основная кнопка сохранения (растянутая) */
   primaryButton: "flex-1 bg-primary hover:bg-primary/90 text-white",
 
@@ -95,8 +84,6 @@ export const EDIT_DIALOG_STYLES = {
 
   /** Контейнер для кнопок действий */
   actionButtons: "flex gap-2 pt-4 items-center",
-
-  // ==================== PROGRESS BAR ====================
 
   /** Контейнер прогресс-бара */
   progressContainer: "p-4",
@@ -116,8 +103,6 @@ export const EDIT_DIALOG_STYLES = {
   /** Заполненная часть прогресса */
   progressFill: "bg-accent h-2 rounded-full transition-all duration-300",
 
-  // ==================== LISTS & ITEMS ====================
-
   /** Сетка для списка элементов (2 колонки) */
   itemsGrid: "grid grid-cols-2 gap-3",
 
@@ -129,8 +114,6 @@ export const EDIT_DIALOG_STYLES = {
 
   /** Текст элемента с обрезкой */
   listItemText: "text-sm truncate",
-
-  // ==================== BADGES & STATUS ====================
 
   /** Badge с количеством */
   countBadge: "text-xs px-1.5 py-0",
@@ -144,8 +127,6 @@ export const EDIT_DIALOG_STYLES = {
   /** Иконка номера по умолчанию */
   statusIconDefault: "w-6 h-6 rounded-full bg-secondary flex items-center justify-center text-xs font-medium",
 
-  // ==================== ACTION ICONS ====================
-
   /** Маленькая кнопка-иконка (просмотр, загрузка, удаление) */
   iconButton: "size-sm variant-ghost h-7 w-7 p-0",
 
@@ -154,8 +135,6 @@ export const EDIT_DIALOG_STYLES = {
 
   /** Иконка в маленькой кнопке */
   smallIcon: "h-3 w-3",
-
-  // ==================== DROPDOWN MENUS ====================
 
   /** Выпадающее меню */
   dropdown: "absolute left-0 top-full mt-1 z-50 min-w-64 max-w-md rounded-md border bg-popover p-2 text-popover-foreground shadow-md",
@@ -169,8 +148,6 @@ export const EDIT_DIALOG_STYLES = {
   /** Элемент выпадающего меню (удаление) */
   dropdownItemDelete: "w-full flex items-center px-2 py-1.5 text-xs rounded hover:bg-destructive/20 text-destructive font-medium cursor-pointer",
 } as const;
-
-// ==================== ПРИМЕРЫ ИСПОЛЬЗОВАНИЯ ====================
 
 /**
  * ПРИМЕР 1: Простое поле ввода

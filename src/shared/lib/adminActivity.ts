@@ -15,7 +15,6 @@ export async function recordAdminStudentActivity(
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) return;
 
-    // Check if user is admin
     const { data: profile } = await supabase
       .from('profiles')
       .select('role')
@@ -24,7 +23,6 @@ export async function recordAdminStudentActivity(
 
     if (profile?.role !== 'admin') return;
 
-    // Call the database function to record activity
     const { error } = await supabase.rpc('record_admin_student_activity', {
       p_admin_id: user.id,
       p_student_id: studentId,

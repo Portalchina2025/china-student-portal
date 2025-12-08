@@ -12,7 +12,6 @@ export default function AuthGuard({ children, requiredRole = "student" }: AuthGu
   const { user, loading, isAdmin } = useAuth();
   const location = useLocation();
 
-  // Проверяем, находится ли админ в режиме просмотра ЛК студента
   const isAdminViewingStudent = location.pathname.startsWith('/admin/students/') &&
                                  location.pathname.split('/').length > 3;
 
@@ -28,7 +27,6 @@ export default function AuthGuard({ children, requiredRole = "student" }: AuthGu
     return <Navigate to="/" replace />;
   }
 
-  // Админ может просматривать страницы студентов через /admin/students/:id/*
   if (requiredRole === "student" && isAdmin && !isAdminViewingStudent) {
     return <Navigate to="/admin" replace />;
   }

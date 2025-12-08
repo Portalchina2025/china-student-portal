@@ -24,7 +24,6 @@ function parseCSVLines(text: string): string[][] {
   let currentLine = '';
   let inQuotes = false;
 
-  // First pass: split by newlines while respecting quotes
   for (let i = 0; i < text.length; i++) {
     const char = text[i];
 
@@ -60,7 +59,7 @@ function parseCSVLine(line: string): string[] {
     const char = line[i];
 
     if (char === '"') {
-      // Handle escaped quotes ("")
+
       if (inQuotes && line[i + 1] === '"') {
         current += '"';
         i++; // Skip next quote
@@ -68,7 +67,7 @@ function parseCSVLine(line: string): string[] {
         inQuotes = !inQuotes;
       }
     } else if (char === ',' && !inQuotes) {
-      // End of field
+
       fields.push(current.trim().replace(/^"|"$/g, ''));
       current = '';
     } else {
@@ -76,7 +75,6 @@ function parseCSVLine(line: string): string[] {
     }
   }
 
-  // Add last field
   fields.push(current.trim().replace(/^"|"$/g, ''));
   return fields;
 }
@@ -95,17 +93,14 @@ export async function parseCSV(file: File): Promise<ParseResult> {
   const warnings: string[] = [];
   const data: UniversityImportRow[] = [];
 
-  // Parse CSV properly (handle multiline fields)
   const rows = parseCSVLines(text);
 
   if (rows.length === 0) {
     return { data: [], errors: ['Файл пустой'], warnings: [] };
   }
 
-  // Parse header
   const header = rows[0].map(h => h.trim().toLowerCase());
 
-  // Validate required columns
   const hasNameEn = header.some(h =>
     h.includes('name_en') || h.includes('университет') || h.includes('name')
   );
@@ -115,7 +110,6 @@ export async function parseCSV(file: File): Promise<ParseResult> {
     return { data: [], errors, warnings };
   }
 
-  // Find column indexes - match exact or contains, prioritizing exact matches
   const columnMap: Record<string, number> = {};
   const mappings = [
     { names: ['university_id'], field: 'university_id' },
@@ -125,7 +119,6 @@ export async function parseCSV(file: File): Promise<ParseResult> {
     { names: ['dormitory_description'], field: 'dormitory_description' }
   ];
 
-  // First pass: exact matches
   for (const mapping of mappings) {
     for (let i = 0; i < header.length; i++) {
       if (mapping.names.some(name => header[i] === name)) {
@@ -135,7 +128,6 @@ export async function parseCSV(file: File): Promise<ParseResult> {
     }
   }
 
-  // Second pass: partial matches for any missing columns
   const alternateNames = [
     { names: ['id', 'код'], field: 'university_id' },
     { names: ['университет', 'name', 'название'], field: 'name_en' },
@@ -154,7 +146,6 @@ export async function parseCSV(file: File): Promise<ParseResult> {
     }
   }
 
-  // Parse data rows
   for (let i = 1; i < rows.length; i++) {
     const values = rows[i];
 
@@ -167,7 +158,6 @@ export async function parseCSV(file: File): Promise<ParseResult> {
         dormitory_description: columnMap.dormitory_description !== undefined ? values[columnMap.dormitory_description]?.trim() : undefined,
       };
 
-      // Validate required fields
       if (!row.name_en || row.name_en.trim() === '') {
         warnings.push(`Строка ${i + 1}: Пропущена (нет названия университета)`);
         continue;
@@ -186,8 +176,7 @@ export async function parseCSV(file: File): Promise<ParseResult> {
  * Parse Excel file (using simple XLSX library)
  */
 export async function parseExcel(file: File): Promise<ParseResult> {
-  // For now, suggest converting to CSV
-  // In future, can add xlsx library support
+
   return {
     data: [],
     errors: ['Excel файлы пока не поддерживаются. Пожалуйста, сохраните файл в формате CSV.'],
@@ -210,7 +199,6 @@ export function validateUniversityData(data: UniversityImportRow[]): ParseResult
     const row = data[i];
     const rowNum = i + 2; // +2 because of header and 0-index
 
-    // Check for duplicate university_id
     if (row.university_id) {
       if (seenIds.has(row.university_id)) {
         warnings.push(`Строка ${rowNum}: Дубликат ID "${row.university_id}" (будет обновлен последний)`);
@@ -218,13 +206,11 @@ export function validateUniversityData(data: UniversityImportRow[]): ParseResult
       seenIds.add(row.university_id);
     }
 
-    // Check for duplicate names
     if (seenNames.has(row.name_en)) {
       warnings.push(`Строка ${rowNum}: Дубликат названия "${row.name_en}"`);
     }
     seenNames.add(row.name_en);
 
-    // Validate name length
     if (row.name_en.length > 500) {
       errors.push(`Строка ${rowNum}: Название слишком длинное (макс. 500 символов)`);
       continue;

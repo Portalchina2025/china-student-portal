@@ -35,7 +35,7 @@ export async function bucketExists(bucketName: StorageBucket): Promise<boolean> 
 
     return data.some((b) => b.name === bucketName);
   } catch (error) {
-    // If we can't list buckets, assume the bucket exists to avoid blocking operations
+
     console.error('Error checking bucket existence:', error);
     return true;
   }

@@ -21,7 +21,6 @@ export interface Notification {
 export function useNotifications() {
   const queryClient = useQueryClient();
 
-  // Fetch all notifications for current user
   const {
     data: notifications = [],
     isLoading,
@@ -39,10 +38,8 @@ export function useNotifications() {
     },
   });
 
-  // Get unread count
   const unreadCount = notifications.filter((n) => !n.read).length;
 
-  // Mark notification as read
   const markAsReadMutation = useMutation({
     mutationFn: async (notificationId: string) => {
       const { error } = await supabase
@@ -57,7 +54,6 @@ export function useNotifications() {
     },
   });
 
-  // Mark all as read
   const markAllAsReadMutation = useMutation({
     mutationFn: async () => {
       const { error } = await supabase

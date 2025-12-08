@@ -39,7 +39,7 @@ class Logger {
   private isDevelopment: boolean;
 
   constructor() {
-    // Генерируем session ID для группировки логов одной сессии
+
     this.sessionId = this.generateSessionId();
     this.isDevelopment = import.meta.env.DEV;
   }
@@ -120,18 +120,16 @@ class Logger {
       skipDatabase = false,
     } = options;
 
-    // 1. Консольный вывод (всегда в dev, только errors в prod)
     if (this.isDevelopment || level === 'error' || level === 'critical') {
       const consoleMethod = level === 'error' || level === 'critical' ? 'error' :
                            level === 'warning' ? 'warn' : 'log';
-      // eslint-disable-next-line no-console
+
       console[consoleMethod](
         `[${level.toUpperCase()}]${componentName ? ` [${componentName}]` : ''} ${message}`,
         error || ''
       );
     }
 
-    // 2. Сохранение в БД (пропускаем для info если skipDatabase = true)
     if (!skipDatabase || level !== 'info') {
       const userId = await this.getUserId();
 
@@ -193,5 +191,4 @@ class Logger {
   }
 }
 
-// Singleton instance
 export const logger = new Logger();

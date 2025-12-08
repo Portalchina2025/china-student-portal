@@ -48,7 +48,6 @@ export default function Universities() {
   const { toast } = useToast();
   const navigate = useNavigate();
 
-  // Form state
   const [formData, setFormData] = useState({
     name_en: "",
     city: "",
@@ -73,9 +72,7 @@ export default function Universities() {
       toast({
         variant: "destructive",
         title: "Ошибка",
-        description: getErrorMessage(error),
-        variant: "destructive",
-      });
+        description: getErrorMessage(error)});
     } finally {
       setLoading(false);
     }
@@ -96,7 +93,6 @@ export default function Universities() {
 
         if (error) throw error;
 
-        // Log edit activity
         await logAdminActivity({
           actionType: 'edit',
           entityType: 'university',
@@ -107,7 +103,7 @@ export default function Universities() {
 
         toast({ title: "Университет обновлен" });
       } else {
-        // Generate next university_id
+
         const maxId = universities
           .filter(u => u.university_id && !isNaN(parseInt(u.university_id)))
           .map(u => parseInt(u.university_id || "0"))
@@ -125,7 +121,6 @@ export default function Universities() {
 
         if (error) throw error;
 
-        // Log create activity
         if (data) {
           await logAdminActivity({
             actionType: 'create',
@@ -146,9 +141,7 @@ export default function Universities() {
       toast({
         variant: "destructive",
         title: "Ошибка",
-        description: getErrorMessage(error),
-        variant: "destructive",
-      });
+        description: getErrorMessage(error)});
     }
   };
 
@@ -156,7 +149,7 @@ export default function Universities() {
     if (!confirm("Удалить университет?")) return;
 
     try {
-      // Get university name before deletion
+
       const university = universities.find(u => u.id === id);
       const universityName = university?.name_en || 'Неизвестный университет';
 
@@ -164,7 +157,6 @@ export default function Universities() {
 
       if (error) throw error;
 
-      // Log deletion
       await logAdminActivity({
         actionType: 'delete',
         entityType: 'university',
@@ -178,9 +170,7 @@ export default function Universities() {
       toast({
         variant: "destructive",
         title: "Ошибка",
-        description: getErrorMessage(error),
-        variant: "destructive",
-      });
+        description: getErrorMessage(error)});
     }
   };
 
@@ -205,10 +195,8 @@ export default function Universities() {
     setEditingUniversity(null);
   };
 
-  // Get unique cities for filter
   const cities = Array.from(new Set(universities.map(u => u.city).filter(Boolean) as string[]));
 
-  // Filter and sort
   const filteredUniversities = universities
     .filter((u) => {
       const matchesSearch =

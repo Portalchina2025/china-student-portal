@@ -5,7 +5,6 @@ const supabaseKey = 'YOUR_SUPABASE_ANON_KEY'
 
 export const supabase = createClient(supabaseUrl, supabaseKey)
 
-// Types for the database
 export type Database = {
   public: {
     Tables: {

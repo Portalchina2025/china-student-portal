@@ -59,7 +59,6 @@ export function FileEditDialog({
   const { toast } = useToast();
   const { deleteFile: deleteFromStorage, isDeleting } = useFileDelete();
 
-  // Fetch categories from database
   const { data: categories = [], refetch: refetchCategories } = useQuery({
     queryKey: ["file-categories"],
     queryFn: async () => {
@@ -73,7 +72,6 @@ export function FileEditDialog({
     },
   });
 
-  // Update form when file changes
   useEffect(() => {
     setFormData({
       name: file.name,
@@ -87,7 +85,6 @@ export function FileEditDialog({
   const handleSave = async () => {
     if (!formData.name.trim()) {
       toast({
-        variant: "destructive",
         title: "Ошибка",
         description: "Название файла обязательно",
         variant: "destructive",
@@ -110,7 +107,6 @@ export function FileEditDialog({
 
       if (error) throw error;
 
-      // Log edit activity
       await logAdminActivity({
         actionType: 'edit',
         entityType: 'useful_file',
@@ -147,13 +143,12 @@ export function FileEditDialog({
     }
 
     try {
-      // 1. Delete from S3
+
       await deleteFromStorage({
         bucket: file.s3_bucket as StorageBucket,
         path: file.s3_key,
       });
 
-      // 2. Delete from DB
       const { error: dbError } = await supabase
         .from("useful_files")
         .delete()
@@ -161,7 +156,6 @@ export function FileEditDialog({
 
       if (dbError) throw dbError;
 
-      // Log delete activity
       await logAdminActivity({
         actionType: 'delete',
         entityType: 'useful_file',
@@ -191,7 +185,6 @@ export function FileEditDialog({
     }
   };
 
-  // Helper to generate value from label (transliteration)
   const generateValue = (label: string): string => {
     const translitMap: { [key: string]: string } = {
       'а': 'a', 'б': 'b', 'в': 'v', 'г': 'g', 'д': 'd', 'е': 'e', 'ё': 'yo', 'ж': 'zh',
@@ -233,13 +226,10 @@ export function FileEditDialog({
         variant: "success",
         title: "Успешно", description: "Категория создана" });
 
-      // Refresh categories
       await refetchCategories();
 
-      // Set the new category as selected
       setFormData({ ...formData, category: data.id });
 
-      // Reset form
       setNewCategoryName("");
     } catch (error) {
       const message = error instanceof Error ? getErrorMessage(error) : "Неизвестная ошибка";

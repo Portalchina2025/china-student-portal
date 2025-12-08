@@ -35,7 +35,6 @@ export function useAuth() {
       }
     };
 
-    // 1) Subscribe FIRST
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
       if (!mounted) return;
       setSession(session);
@@ -48,7 +47,6 @@ export function useAuth() {
       }
     });
 
-    // 2) Then initialize current session
     supabase.auth.getSession()
       .then(({ data: { session } }) => {
         if (!mounted) return;

@@ -27,7 +27,6 @@ export function useUniversityImport() {
         try {
           let isUpdate = false;
 
-          // Check if university exists by university_id
           if (row.university_id) {
             const { data: existing } = await supabase
               .from('universities')
@@ -38,7 +37,6 @@ export function useUniversityImport() {
             isUpdate = !!existing;
           }
 
-          // Prepare data for upsert
           const universityData = {
             university_id: row.university_id || null,
             name_en: row.name_en,
@@ -47,7 +45,6 @@ export function useUniversityImport() {
             dormitory_description: row.dormitory_description || null,
           };
 
-          // Upsert using university_id as conflict target
           const { error } = await supabase
             .from('universities')
             .upsert(universityData, {
@@ -75,7 +72,6 @@ export function useUniversityImport() {
       setProgress(0);
     }
 
-    // Generate report
     const report: ImportReport = {
       total: data.length,
       inserted: results.filter(r => r.success && !r.isUpdate).length,

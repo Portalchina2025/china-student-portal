@@ -70,7 +70,6 @@ export default function ActivityHistory() {
     }
   };
 
-  // Колонки таблицы
   const columns: Column<ActivityLog>[] = [
     {
       key: "admin",
@@ -172,14 +171,12 @@ export default function ActivityHistory() {
     },
   ];
 
-  // Фильтрация
   const filteredActivities = activities.filter(activity => {
     const matchesAction = actionFilter === "all" || activity.action_type === actionFilter;
     const matchesEntity = entityFilter === "all" || activity.entity_type === entityFilter;
     return matchesAction && matchesEntity;
   });
 
-  // Поиск
   const searchFn = (activity: ActivityLog, query: string) => {
     const searchLower = query.toLowerCase();
     return (

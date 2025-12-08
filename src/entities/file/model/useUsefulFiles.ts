@@ -120,7 +120,6 @@ export function useUsefulFiles() {
       window.document.body.removeChild(a);
       URL.revokeObjectURL(url);
 
-      // Increment download count
       await supabase
         .from('useful_files')
         .update({ downloads: (fileData.downloads || 0) + 1 })

@@ -50,4 +50,5 @@ CREATE TRIGGER update_visa_requests_updated_at
 -- Indexes for performance
 CREATE INDEX IF NOT EXISTS idx_visa_requests_student_id ON public.visa_requests(student_id);
 CREATE INDEX IF NOT EXISTS idx_visa_requests_status ON public.visa_requests(status);
+CREATE INDEX IF NOT EXISTS idx_visa_requests_current_step ON public.visa_requests(current_step);
 CREATE INDEX IF NOT EXISTS idx_visa_requests_created_at ON public.visa_requests(created_at DESC);

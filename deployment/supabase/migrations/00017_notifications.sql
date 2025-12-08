@@ -83,6 +83,7 @@ CREATE INDEX IF NOT EXISTS idx_notifications_user_id ON public.notifications(use
 CREATE INDEX IF NOT EXISTS idx_notifications_user_id_read ON public.notifications(user_id, read);
 CREATE INDEX IF NOT EXISTS idx_notifications_created_at ON public.notifications(created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_notifications_entity ON public.notifications(entity_type, entity_id);
+CREATE INDEX IF NOT EXISTS idx_notifications_user_unread ON public.notifications(user_id) WHERE read = false;
 
 COMMENT ON TABLE public.notifications IS 'Student notifications about status changes in applications, visas, dormitories, and transfers';
 COMMENT ON COLUMN public.notifications.entity_type IS 'Type of entity (application, visa, dormitory, transfer)';

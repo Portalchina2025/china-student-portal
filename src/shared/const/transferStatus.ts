@@ -1,4 +1,4 @@
-// Transfer request status constants
+
 export const TRANSFER_STATUSES = [
   'pending',
   'processing',

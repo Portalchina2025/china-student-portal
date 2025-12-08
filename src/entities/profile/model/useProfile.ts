@@ -23,7 +23,6 @@ export function useProfile(userId?: string) {
   const [profile, setProfile] = useState<Profile | null>(null);
   const [loading, setLoading] = useState(true);
 
-  // Используем переданный userId или текущего пользователя
   const effectiveUserId = userId || user?.id;
 
   useEffect(() => {

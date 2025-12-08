@@ -61,21 +61,18 @@ export default function AdminApplications() {
   const [isUploading, setIsUploading] = useState(false);
   const [uploadProgress, setUploadProgress] = useState({ current: 0, total: 0 });
 
-  // Hook для работы с документами студента
   const { uploadDocument, documents, fetchDocuments, deleteDocument } = useDocuments(selectedApplication?.student_id);
 
   useEffect(() => {
     fetchData();
   }, []);
 
-  // Загрузка документов приглашения при открытии диалога
   useEffect(() => {
     if (selectedApplication?.student_id) {
       fetchDocuments();
     }
   }, [selectedApplication?.student_id]);
 
-  // Обновление списка загруженных файлов приглашения из документов
   useEffect(() => {
     const fetchApplicationInvitations = async () => {
       if (!selectedApplication?.id) {
@@ -83,7 +80,6 @@ export default function AdminApplications() {
         return;
       }
 
-      // Получаем документы приглашения, связанные с текущей заявкой
       const { data, error } = await supabase
         .from('application_documents')
         .select(`
@@ -128,7 +124,6 @@ export default function AdminApplications() {
 
     if (!studentsRes.error) setStudents(studentsRes.data || []);
     if (!universitiesRes.error) {
-      // Сортируем университеты по university_id как число
       const sorted = (universitiesRes.data || []).sort((a, b) => {
         const idA = parseInt(a.university_id || '0');
         const idB = parseInt(b.university_id || '0');
@@ -158,7 +153,7 @@ export default function AdminApplications() {
     if (error) {
       toast({ title: "Ошибка", description: getErrorMessage(error), variant: "destructive" });
     } else {
-      // Log create activity
+
       const studentName = data.profile ? `${data.profile.last_name} ${data.profile.first_name}` : 'Неизвестный студент';
       const universityName = data.university?.name_en || 'Неизвестный университет';
 
@@ -170,7 +165,6 @@ export default function AdminApplications() {
         details: { program: newApplication.program },
       });
 
-      // Send notification about new application
       const notification = getApplicationNotification('pending', universityName);
       const link = getEntityLink("application");
 
@@ -187,7 +181,7 @@ export default function AdminApplications() {
         });
       } catch (notificationError) {
         console.error("Failed to send notification:", notificationError);
-        // Don't block the creation if notification fails
+
       }
 
       toast({
@@ -202,21 +196,17 @@ export default function AdminApplications() {
   const handleUpdateApplication = async () => {
     if (!selectedApplication) return;
 
-    // Проверка: если статус "Приглашение получено", должен быть файл приглашения
     if (selectedApplication.status === 'invitation_received') {
       const invitationDocs = documents.filter(doc => doc.document_type === 'invitation');
       if (invitationDocs.length === 0) {
         toast({
           variant: "destructive",
           title: "Ошибка",
-          description: "Для статуса 'Приглашение получено' необходимо загрузить файл приглашения",
-          variant: "destructive"
-        });
+          description: "Для статуса 'Приглашение получено' необходимо загрузить файл приглашения"});
         return;
       }
     }
 
-    // Автоматически рассчитываем прогресс на основе статуса
     const progress = getProgressByStatus(selectedApplication.status);
 
     const { error } = await supabase
@@ -233,7 +223,7 @@ export default function AdminApplications() {
     if (error) {
       toast({ title: "Ошибка", description: getErrorMessage(error), variant: "destructive" });
     } else {
-      // Log update activity
+
       const studentName = formatFullName(selectedApplication.profile);
       const universityName = selectedApplication.university?.name_en || 'Неизвестный университет';
 
@@ -248,7 +238,6 @@ export default function AdminApplications() {
         },
       });
 
-      // Send notification if status changed
       if (originalApplicationStatus && originalApplicationStatus !== selectedApplication.status) {
         const notification = getApplicationNotification(selectedApplication.status, universityName);
         const link = getEntityLink("application");
@@ -266,7 +255,7 @@ export default function AdminApplications() {
           });
         } catch (notificationError) {
           console.error("Failed to send notification:", notificationError);
-          // Don't block the update if notification fails
+
         }
       }
 
@@ -278,13 +267,13 @@ export default function AdminApplications() {
   };
 
   const handleDeleteApplication = async (applicationId: string) => {
-    // Get application info before deletion
+
     const app = applications.find(a => a.id === applicationId);
     const studentName = app ? formatFullName(app.profile) : 'Неизвестный студент';
     const universityName = app?.university?.name_en || 'Неизвестный университет';
 
     try {
-      // 1. Get all documents linked to this application
+
       const { data: linkedDocs, error: fetchError } = await supabase
         .from('application_documents')
         .select('document_id, documents(id, s3_key, s3_bucket)')
@@ -294,7 +283,6 @@ export default function AdminApplications() {
         console.error('Failed to fetch linked documents:', fetchError);
       }
 
-      // 2. Delete files from Storage
       if (linkedDocs && linkedDocs.length > 0) {
         for (const link of linkedDocs) {
           const doc = link.documents as any;
@@ -309,7 +297,6 @@ export default function AdminApplications() {
           }
         }
 
-        // 3. Delete document records (CASCADE will delete application_documents links)
         const documentIds = linkedDocs.map(link => link.document_id);
         const { error: docsDeleteError } = await supabase
           .from('documents')
@@ -321,7 +308,6 @@ export default function AdminApplications() {
         }
       }
 
-      // 4. Delete the application itself (CASCADE will clean up application_documents)
       const { error } = await supabase
         .from('applications')
         .delete()
@@ -330,7 +316,7 @@ export default function AdminApplications() {
       if (error) {
         toast({ title: "Ошибка", description: getErrorMessage(error), variant: "destructive" });
       } else {
-        // Log delete activity
+
         await logAdminActivity({
           actionType: 'delete',
           entityType: 'application',
@@ -349,9 +335,7 @@ export default function AdminApplications() {
       toast({
         variant: "destructive",
         title: "Ошибка",
-        description: getErrorMessage(error) || "Не удалось удалить заявку",
-        variant: "destructive"
-      });
+        description: getErrorMessage(error) || "Не удалось удалить заявку"});
     }
   };
 
@@ -380,10 +364,8 @@ export default function AdminApplications() {
       for (let i = 0; i < selectedInvitationFiles.length; i++) {
         const file = selectedInvitationFiles[i];
 
-        // Загружаем файл в Supabase Storage с типом 'invitation'
         const uploadedDoc = await uploadDocument(file, 'invitation', file.name);
 
-        // Создаем связь документа с заявкой
         if (uploadedDoc) {
           const { error: linkError } = await supabase
             .from('application_documents')
@@ -406,11 +388,9 @@ export default function AdminApplications() {
         variant: "success",
         title: "Успешно", description: `Загружено файлов: ${selectedInvitationFiles.length}` });
 
-      // Сброс выбранных файлов после успешной загрузки
       setSelectedInvitationFiles([]);
       setUploadProgress({ current: 0, total: 0 });
 
-      // Обновляем список документов
       await fetchDocuments();
     } catch (error) {
       toast({ title: "Ошибка", description: "Не удалось загрузить файлы", variant: "destructive" });
@@ -423,7 +403,7 @@ export default function AdminApplications() {
     if (!selectedApplication?.id) return;
 
     try {
-      // Находим документ через application_documents для текущей заявки
+
       const { data, error } = await supabase
         .from('application_documents')
         .select(`
@@ -446,19 +426,19 @@ export default function AdminApplications() {
       if (!docItem?.document) return;
 
       await deleteDocument(docItem.document.id, docItem.document.s3_key, false);
-      // После удаления список обновится автоматически через useEffect
+
     } catch (error) {
-      // Ошибка уже обработана в deleteDocument
+
     }
   };
 
   const handleSortClick = (field: "student" | "university" | "status" | "progress") => {
     if (sortBy === field) {
-      // Toggle between asc, desc, and off
+
       if (sortOrder === "asc") {
         setSortOrder("desc");
       } else if (sortOrder === "desc") {
-        // Turn off sorting - go back to default (student asc)
+
         if (field !== "student") {
           setSortBy("student");
           setSortOrder("asc");

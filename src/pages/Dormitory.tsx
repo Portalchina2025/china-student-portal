@@ -30,7 +30,6 @@ import { useAdminViewMode } from "@features/admin-view";
 
 import { getDormitoryStatusInfo, DORMITORY_STATUS_PROGRESS, DormitoryStatus } from "@shared/const";
 
-// Progress calculation based on status
 const getProgressByStatus = (status: string): number => {
   return DORMITORY_STATUS_PROGRESS[status as DormitoryStatus] ?? 0;
 };
@@ -57,7 +56,6 @@ export default function Dormitory() {
   const fetchUniversities = async () => {
     if (!effectiveUserId) return;
 
-    // Загружаем только университеты, где студент получил приглашение
     const { data } = await supabase
       .from('applications')
       .select('university:universities(id, name_en)')
@@ -65,7 +63,7 @@ export default function Dormitory() {
       .eq('status', 'invitation_received');
 
     if (data) {
-      // Убираем дубликаты и извлекаем университеты
+
       const uniqueUniversities = data
         .filter(app => app.university)
         .map(app => app.university)
@@ -76,7 +74,6 @@ export default function Dormitory() {
     }
   };
 
-  // Фильтруем университеты, исключая те, по которым уже есть заявки
   const availableUniversities = universities.filter(
     uni => !requests.some(req => req.university_id === uni.id)
   );
@@ -120,7 +117,7 @@ export default function Dormitory() {
     if (error) {
       toast({ title: "Ошибка", description: getErrorMessage(error), variant: "destructive" });
     } else {
-      // Send notification about new dormitory request
+
       const notification = getDormitoryNotification('pending');
       const link = getEntityLink("dormitory");
 
@@ -137,7 +134,7 @@ export default function Dormitory() {
         });
       } catch (notificationError) {
         console.error("Failed to send notification:", notificationError);
-        // Don't block the creation if notification fails
+
       }
 
       toast({

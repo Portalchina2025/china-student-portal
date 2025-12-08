@@ -41,7 +41,6 @@ export const ALLOWED_MIME_TYPES: AllowedMimeTypes = {
   all: [], // Will be populated below
 };
 
-// Populate 'all' with all allowed types
 ALLOWED_MIME_TYPES.all = [
   ...ALLOWED_MIME_TYPES.documents,
   ...ALLOWED_MIME_TYPES.images,

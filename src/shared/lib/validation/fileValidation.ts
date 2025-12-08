@@ -72,17 +72,14 @@ export function validateFile(file: File, options: FileValidationOptions = {}): F
 
   const errors: string[] = [];
 
-  // Validate file size
   if (!validateFileSize(file, maxSize)) {
     errors.push(`Размер файла превышает максимально допустимый (${formatFileSize(maxSize)})`);
   }
 
-  // Validate MIME type
   if (shouldValidateMimeType && !validateFileMimeType(file, allowedMimeTypes)) {
     errors.push(`Тип файла ${file.type} не разрешен для загрузки`);
   }
 
-  // Validate file extension
   if (shouldValidateExtension && allowedExtensions.length > 0) {
     if (!validateFileExtension(file.name, allowedExtensions)) {
       errors.push(
@@ -243,12 +240,11 @@ function transliterate(text: string): string {
  * sanitizeFileName("25 фраз.pdf") // => "25_fraz.pdf"
  */
 export function sanitizeFileName(fileName: string): string {
-  // Split name and extension
+
   const lastDotIndex = fileName.lastIndexOf('.');
   const name = lastDotIndex > 0 ? fileName.substring(0, lastDotIndex) : fileName;
   const extension = lastDotIndex > 0 ? fileName.substring(lastDotIndex) : '';
 
-  // Sanitize the name part
   const sanitized = transliterate(name)
     .toLowerCase()
     .replace(/\s+/g, '_')           // Replace spaces with underscores

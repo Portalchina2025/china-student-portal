@@ -31,7 +31,6 @@ export async function uploadFile(options: UploadOptions): Promise<FileUploadResu
   try {
     const bucketConfig = getBucketConfig(bucketName);
 
-    // Validate file size
     if (file.size > bucketConfig.maxFileSize) {
       return {
         success: false,
@@ -39,7 +38,6 @@ export async function uploadFile(options: UploadOptions): Promise<FileUploadResu
       };
     }
 
-    // Validate MIME type
     if (!bucketConfig.allowedMimeTypes.includes(file.type)) {
       return {
         success: false,
@@ -47,7 +45,6 @@ export async function uploadFile(options: UploadOptions): Promise<FileUploadResu
       };
     }
 
-    // Prepare upload options
     const uploadOptions: {
       cacheControl?: string;
       contentType?: string;
@@ -58,7 +55,6 @@ export async function uploadFile(options: UploadOptions): Promise<FileUploadResu
       upsert,
     };
 
-    // Upload the file
     const { data, error } = await bucket(bucketName).upload(path, file, uploadOptions);
 
     if (error) {
@@ -74,10 +70,8 @@ export async function uploadFile(options: UploadOptions): Promise<FileUploadResu
       );
     }
 
-    // Get public URL for public buckets
     const publicUrl = bucketConfig.isPublic ? getPublicUrl(bucketName, path) : undefined;
 
-    // Report 100% progress if callback is provided
     if (onProgress) {
       onProgress({
         loaded: file.size,
@@ -119,14 +113,12 @@ export async function uploadFileWithRetry(options: UploadOptions): Promise<FileU
   for (let attempt = 0; attempt < UPLOAD_CONFIG.MAX_RETRIES; attempt++) {
     const result = await uploadFile(options);
 
-    // If successful, return immediately
     if (result.success) {
       return result;
     }
 
     lastError = result;
 
-    // If this is not the last attempt, wait before retrying
     if (attempt < UPLOAD_CONFIG.MAX_RETRIES - 1) {
       const delay = UPLOAD_CONFIG.USE_EXPONENTIAL_BACKOFF
         ? calculateBackoffDelay(attempt)
@@ -136,7 +128,6 @@ export async function uploadFileWithRetry(options: UploadOptions): Promise<FileU
     }
   }
 
-  // All retries failed
   return {
     success: false,
     error: lastError?.error || 'Не удалось загрузить файл после нескольких попыток',
@@ -157,8 +148,6 @@ export async function uploadMultipleFiles(
     const result = await uploadFileWithRetry(fileOptions);
     results.push(result);
 
-    // If a file fails and we want to stop on first error, break
-    // For now, we continue uploading other files even if one fails
   }
 
   return results;

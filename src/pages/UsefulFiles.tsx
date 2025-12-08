@@ -36,7 +36,6 @@ export default function UsefulFiles() {
 
   const { files, loading, downloadFile } = useUsefulFiles();
 
-  // Fetch categories from database
   const { data: categories = [] } = useQuery({
     queryKey: ["file-categories"],
     queryFn: async () => {
@@ -50,13 +49,11 @@ export default function UsefulFiles() {
     },
   });
 
-  // Prepare categories with "all" option
   const categoriesWithAll = [
     { id: 'all', value: 'all', label: 'Все файлы', display_order: 0 },
     ...categories.map((cat) => ({ id: cat.id, value: cat.id, label: cat.label, display_order: cat.display_order })),
   ];
 
-  // Filter and sort files
   const filteredFiles = files
     .filter((file) => {
       const matchesSearch =

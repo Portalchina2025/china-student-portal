@@ -1,30 +1,19 @@
-import { useEffect, useRef,useState } from "react";
+import { useEffect } from "react";
 import { useParams } from "react-router-dom";
-import { Calendar, Check,Eye, FileText, Mail, MapPin, Phone, Upload, User } from "lucide-react";
+import { Calendar, Check, Eye, FileText, Mail, MapPin, Phone, Upload, User } from "lucide-react";
 
+import { REQUIRED_DOCUMENTS } from "@shared/const";
 import { Badge } from "@shared/ui/badge";
 import { Button } from "@shared/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@shared/ui/card";
 import { Input } from "@shared/ui/input";
 import { Label } from "@shared/ui/label";
+import { Popover, PopoverContent, PopoverTrigger } from "@shared/ui/popover";
 import { Textarea } from "@shared/ui/textarea";
 import { useDocuments } from "@entities/document";
 import { useProfile } from "@entities/profile";
 import { useAuth } from "@entities/session";
 import { useAdminViewMode } from "@features/admin-view";
-
-const requiredDocuments = [
-  { type: 'passport', label: "Загран. паспорт", multiple: false },
-  { type: 'certificate', label: "Аттестат", multiple: false },
-  { type: 'study_reference', label: "Справка об обучении", multiple: false },
-  { type: 'criminal_record', label: "Справка о несудимости", multiple: false },
-  { type: 'photo', label: "Фотография 3х4", multiple: false },
-  { type: 'medical', label: "Медицинская справка", multiple: false },
-  { type: 'language_cert', label: "Сертификат о владении языком", multiple: false },
-  { type: 'recommendation', label: "Рекомендательные письма", multiple: true },
-  { type: 'motivation_letter', label: "Мотивационное письмо", multiple: false },
-  { type: 'portfolio', label: "Портфолио", multiple: true }
-];
 
 export default function Profile() {
   const { user } = useAuth();
@@ -34,29 +23,12 @@ export default function Profile() {
 
   const { profile, loading: profileLoading } = useProfile(effectiveUserId);
   const { documents, loading: documentsLoading, fetchDocuments, downloadDocument } = useDocuments(effectiveUserId);
-  const [openMenuId, setOpenMenuId] = useState<string | null>(null);
-  const menuRefs = useRef<{ [key: string]: HTMLDivElement | null }>({});
 
   useEffect(() => {
     if (effectiveUserId) {
       fetchDocuments();
     }
   }, [effectiveUserId]);
-
-  // Close menu when clicking outside
-  useEffect(() => {
-    const handleClickOutside = (event: MouseEvent) => {
-      if (openMenuId && menuRefs.current[openMenuId]) {
-        const menuElement = menuRefs.current[openMenuId];
-        if (menuElement && !menuElement.contains(event.target as Node)) {
-          setOpenMenuId(null);
-        }
-      }
-    };
-
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, [openMenuId]);
 
   if (profileLoading) {
     return (
@@ -85,9 +57,8 @@ export default function Profile() {
     return new Date(dateString).toLocaleDateString('ru-RU');
   };
 
-  // Вычисляем прогресс на основе загруженных документов (без "other")
   const calculateProgress = () => {
-    const requiredTypes = requiredDocuments.filter(doc => doc.type !== 'other');
+    const requiredTypes = REQUIRED_DOCUMENTS.filter(doc => doc.type !== 'other');
     const uploadedTypes = new Set(
       documents
         .filter(doc => doc.document_type !== 'other')
@@ -238,7 +209,7 @@ export default function Profile() {
           </CardHeader>
           <CardContent>
             <div className="grid grid-cols-2 gap-3">
-              {requiredDocuments.map((doc, index) => {
+              {REQUIRED_DOCUMENTS.map((doc, index) => {
                 const docsByType = documents.filter(d => d.document_type === doc.type);
                 const hasDocuments = docsByType.length > 0;
 
@@ -275,39 +246,39 @@ export default function Profile() {
                             <Eye className="h-3 w-3" />
                           </Button>
                         ) : (
-                          <div className="relative" ref={(el) => (menuRefs.current[`${doc.type}-${index}`] = el)}>
-                            <Button
-                              size="sm"
-                              variant="ghost"
-                              className="h-7 w-7 p-0"
-                              title="Выбрать документ для просмотра"
-                              onClick={() => setOpenMenuId(openMenuId === `${doc.type}-${index}` ? null : `${doc.type}-${index}`)}
+                          <Popover>
+                            <PopoverTrigger asChild>
+                              <Button
+                                size="sm"
+                                variant="ghost"
+                                className="h-7 w-7 p-0"
+                                title="Выбрать документ для просмотра"
+                              >
+                                <Eye className="h-3 w-3" />
+                              </Button>
+                            </PopoverTrigger>
+                            <PopoverContent
+                              align="start"
+                              side="top"
+                              className="w-auto min-w-48 max-w-sm p-2"
                             >
-                              <Eye className="h-3 w-3" />
-                            </Button>
-                            {openMenuId === `${doc.type}-${index}` && (
-                              <div className="absolute left-0 top-full mt-1 z-50 min-w-64 max-w-md rounded-md border bg-popover p-2 text-popover-foreground shadow-md">
-                                <div className="space-y-1">
-                                  <p className="text-xs font-medium text-muted-foreground px-2 py-1">
-                                    Выберите документ:
-                                  </p>
-                                  {docsByType.map((document) => (
-                                    <button
-                                      key={document.id}
-                                      onClick={() => {
-                                        downloadDocument(document);
-                                        setOpenMenuId(null);
-                                      }}
-                                      className="w-full flex items-center px-2 py-1.5 text-xs rounded hover:bg-accent hover:text-accent-foreground cursor-pointer"
-                                    >
-                                      <Eye className="h-3 w-3 mr-2 flex-shrink-0" />
-                                      <span className="truncate">{document.name}</span>
-                                    </button>
-                                  ))}
-                                </div>
+                              <div className="space-y-1">
+                                <p className="text-xs font-medium text-muted-foreground px-2 py-1">
+                                  Выберите документ:
+                                </p>
+                                {docsByType.map((document) => (
+                                  <button
+                                    key={document.id}
+                                    onClick={() => downloadDocument(document)}
+                                    className="w-full flex items-center px-2 py-1.5 text-xs rounded hover:bg-accent hover:text-accent-foreground cursor-pointer"
+                                  >
+                                    <Eye className="h-3 w-3 mr-2 flex-shrink-0" />
+                                    <span className="truncate">{document.name}</span>
+                                  </button>
+                                ))}
                               </div>
-                            )}
-                          </div>
+                            </PopoverContent>
+                          </Popover>
                         )}
                         {doc.multiple && docsByType.length > 1 && (
                           <Badge variant="secondary" className="text-xs px-1.5 py-0">

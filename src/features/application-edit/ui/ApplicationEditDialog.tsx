@@ -63,19 +63,16 @@ export function ApplicationEditDialog({
 
   const { uploadDocument, documents, fetchDocuments, deleteDocument } = useDocuments(application?.student_id);
 
-  // Update when application changes
   useEffect(() => {
     setEditedApplication(application);
   }, [application]);
 
-  // Load documents when dialog opens
   useEffect(() => {
     if (application?.student_id && open) {
       fetchDocuments();
     }
   }, [application?.student_id, open]);
 
-  // Update uploaded invitation files list
   useEffect(() => {
     const invitationDocs = documents.filter(doc => doc.document_type === 'invitation');
     setUploadedInvitationFiles(invitationDocs.map(doc => doc.name));
@@ -127,7 +124,7 @@ export function ApplicationEditDialog({
     try {
       await deleteDocument(doc.id, doc.s3_key, false);
     } catch (error) {
-      // Error already handled in deleteDocument
+
     }
   };
 

@@ -33,7 +33,7 @@ interface LayoutProps {
 
 const getNavigationItems = (isAdminView: boolean, studentId?: string) => {
   if (isAdminView && studentId) {
-    // Для админского просмотра - переупорядоченные разделы (без профиля и уведомлений)
+
     return [
       { id: 'applications', label: 'Заявки', icon: FileText, href: `/admin/students/${studentId}` },
       { id: 'dormitory', label: 'Общежитие', icon: Home, href: `/admin/students/${studentId}/dormitory` },
@@ -46,7 +46,6 @@ const getNavigationItems = (isAdminView: boolean, studentId?: string) => {
     ];
   }
 
-  // Для обычного студента - переупорядоченные разделы (без профиля и уведомлений)
   return [
     { id: 'applications', label: 'Заявки', icon: FileText, href: '/' },
     { id: 'dormitory', label: 'Общежитие', icon: Home, href: '/dormitory' },
@@ -66,20 +65,16 @@ const Layout = memo(function Layout({ children, adminViewMode }: LayoutProps) {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
 
-  // Определяем режим админа по URL (независимо от пропса adminViewMode)
   const isAdminViewingStudent = location.pathname.startsWith('/admin/students/') &&
                                  location.pathname.split('/').length > 3;
   const studentIdFromUrl = isAdminViewingStudent ? location.pathname.split('/')[3] : undefined;
 
-  // Извлекаем studentId из URL или из adminViewMode
   const studentId = studentIdFromUrl || (adminViewMode ? location.pathname.split('/')[3] : undefined);
 
-  // Получаем кэшированные данные студента если есть
   const cachedStudentData = studentIdFromUrl
     ? queryClient.getQueryData<{first_name: string; last_name: string; middle_name?: string}>(['student-profile-admin-view', studentIdFromUrl])
     : null;
 
-  // Загружаем профиль просматриваемого студента (для админа)
   const { data: studentProfile } = useQuery({
     queryKey: ['student-profile-admin-view', studentIdFromUrl],
     queryFn: async () => {
@@ -100,7 +95,6 @@ const Layout = memo(function Layout({ children, adminViewMode }: LayoutProps) {
     refetchOnReconnect: false,
   });
 
-  // Загружаем профиль текущего студента (для обычного студента)
   const { data: profile } = useQuery({
     queryKey: ['student-profile', user?.id],
     queryFn: async () => {
@@ -115,13 +109,11 @@ const Layout = memo(function Layout({ children, adminViewMode }: LayoutProps) {
     enabled: !!user?.id && !isAdminViewingStudent,
   });
 
-  // Определяем текущий профиль в зависимости от режима
   const currentProfile = isAdminViewingStudent ? studentProfile : profile;
 
-  // Получаем все пункты меню и фильтруем их по доступным услугам
   const allNavigationItems = getNavigationItems(isAdminViewingStudent, studentId);
   const navigationItems = allNavigationItems.filter(item => {
-    // Показываем все кроме Общежитие и Трансфер, если услуги отключены
+
     if (item.id === 'dormitory' && currentProfile && !currentProfile.dormitory_enabled) {
       return false;
     }
@@ -131,7 +123,6 @@ const Layout = memo(function Layout({ children, adminViewMode }: LayoutProps) {
     return true;
   });
 
-  // Получаем имя студента для кнопки профиля (одинаково для студента и админа)
   const studentName = isAdminViewingStudent
     ? (studentProfile
         ? [studentProfile.first_name, studentProfile.last_name].filter(Boolean).join(' ') || 'Студент'
@@ -142,7 +133,6 @@ const Layout = memo(function Layout({ children, adminViewMode }: LayoutProps) {
         ? `${profile.first_name} ${profile.last_name}`
         : profile?.first_name || user?.email?.split('@')[0] || 'Студент');
 
-  // Полное ФИО для административного баннера
   const studentFullName = isAdminViewingStudent
     ? (studentProfile
         ? [studentProfile.last_name, studentProfile.first_name, studentProfile.middle_name].filter(Boolean).join(' ') || 'Студент'
@@ -199,10 +189,10 @@ const Layout = memo(function Layout({ children, adminViewMode }: LayoutProps) {
           </div>
           <div className="flex items-center space-x-2">
             {/* Notifications Bell */}
-            {!adminViewMode && <NotificationBell />}
+            {!isAdminViewingStudent && <NotificationBell />}
 
             {/* Profile */}
-            <Link to={adminViewMode && studentId ? `/admin/students/${studentId}/profile` : "/profile"}>
+            <Link to={isAdminViewingStudent && studentId ? `/admin/students/${studentId}/profile` : "/profile"}>
               <Button
                 variant="outline"
                 size="sm"
@@ -231,7 +221,7 @@ const Layout = memo(function Layout({ children, adminViewMode }: LayoutProps) {
           <div className="p-4 pt-16 md:pt-4">
             <nav className="space-y-2">
               {navigationItems.map((item, index) => {
-                // Пропускаем separator
+
                 if (item.separator) {
                   return (
                     <div key={item.id} className="my-3 px-3">
@@ -240,17 +230,16 @@ const Layout = memo(function Layout({ children, adminViewMode }: LayoutProps) {
                   );
                 }
 
-                // Проверяем нужен ли заголовок "Дополнительно"
                 const showGroupLabel = item.isAdditional &&
                   (index === 0 || !navigationItems[index - 1]?.isAdditional);
 
                 const Icon = item.icon;
-                // Подсветка активного пункта
+
                 const isActive = location.pathname === item.href ||
                   location.pathname.endsWith(`/${item.id}`) ||
                   (location.pathname === '/' && item.id === 'applications') ||
                   (location.pathname.includes(`/students/`) && location.pathname.endsWith(`/${item.id}`)) ||
-                  // Если путь /admin/students/:id без конкретной страницы - подсветить Заявки
+
                   (location.pathname.match(/\/admin\/students\/[^/]+$/) && item.id === 'applications');
 
                 return (

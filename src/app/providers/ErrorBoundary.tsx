@@ -31,7 +31,7 @@ export class ErrorBoundary extends Component<Props, State> {
   }
 
   static getDerivedStateFromError(error: Error): State {
-    // Обновляем state чтобы показать fallback UI
+
     return {
       hasError: true,
       error,
@@ -40,16 +40,14 @@ export class ErrorBoundary extends Component<Props, State> {
   }
 
   componentDidCatch(error: Error, errorInfo: ErrorInfo) {
-    // Логируем ошибку
+
     console.error('ErrorBoundary caught an error:', error, errorInfo);
 
-    // Сохраняем в state для отображения деталей
     this.setState({
       error,
       errorInfo,
     });
 
-    // Отправляем в logger (сохранится в БД + консоль)
     logger.reactError(error, errorInfo);
   }
 
@@ -63,12 +61,11 @@ export class ErrorBoundary extends Component<Props, State> {
 
   render() {
     if (this.state.hasError) {
-      // Если передан custom fallback - показываем его
+
       if (this.props.fallback) {
         return this.props.fallback;
       }
 
-      // Иначе показываем дефолтный красивый UI
       return (
         <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-background to-muted p-4">
           <div className="max-w-md w-full bg-card border rounded-lg shadow-lg p-8">

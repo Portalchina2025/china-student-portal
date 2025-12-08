@@ -10,10 +10,8 @@
  * ```
  */
 
-// Client
 export { bucket, bucketExists, getFileMetadata,getPublicUrl, getSignedUrl, listFiles, storageClient } from './client';
 
-// Errors
 export type { StorageErrorCode } from './errors';
 export {
   createStorageError,
@@ -23,7 +21,6 @@ export {
   StorageError,
 } from './errors';
 
-// Upload
 export {
   replaceFile,
   uploadFile,
@@ -31,7 +28,6 @@ export {
   uploadMultipleFiles,
 } from './upload';
 
-// Download
 export {
   downloadFile,
   downloadFileFromUrl,
@@ -40,7 +36,6 @@ export {
   openFileInNewTab,
 } from './download';
 
-// Delete
 export {
   deleteFile,
   deleteFileWithRollback,
@@ -50,7 +45,6 @@ export {
   safeDeleteFile,
 } from './delete';
 
-// Config
 export type { BucketConfig } from './config';
 export {
   ALLOWED_MIME_TYPES,

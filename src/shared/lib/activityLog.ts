@@ -25,7 +25,6 @@ export async function logAdminActivity({
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) return;
 
-    // Check if user is admin
     const { data: profile } = await supabase
       .from('profiles')
       .select('role')
@@ -34,7 +33,6 @@ export async function logAdminActivity({
 
     if (profile?.role !== 'admin') return;
 
-    // Call the database function to log activity
     const { error } = await supabase.rpc('log_admin_activity', {
       p_admin_id: user.id,
       p_action_type: actionType,

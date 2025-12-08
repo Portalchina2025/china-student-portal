@@ -22,13 +22,10 @@ export function useAdminViewMode() {
   const { isAdmin } = useAuth();
   const queryClient = useQueryClient();
 
-  // Определяем, находимся ли мы в режиме просмотра админом
   const isAdminView = !!studentId && isAdmin;
 
-  // Пытаемся получить данные из кэша синхронно
   const cachedData = queryClient.getQueryData<StudentProfile>(['student-profile-admin-view', studentId]);
 
-  // Загружаем имя студента, если в режиме админа
   const { data: studentProfile, isLoading } = useQuery<StudentProfile>({
     queryKey: ['student-profile-admin-view', studentId],
     queryFn: async () => {
@@ -54,8 +51,6 @@ export function useAdminViewMode() {
     refetchOnReconnect: false, // Не перезагружать при переподключении
   });
 
-  // Формируем имя студента (Имя Фамилия - как видит сам студент)
-  // Показываем кэшированные данные сразу, или placeholder во время первой загрузки
   const studentName = studentProfile
     ? [studentProfile.first_name, studentProfile.last_name]
         .filter(Boolean)
@@ -64,20 +59,16 @@ export function useAdminViewMode() {
         ? [cachedData.first_name, cachedData.last_name].filter(Boolean).join(' ') || 'Студент'
         : 'Загрузка...');
 
-  // Record admin activity when viewing student page
   useEffect(() => {
     if (isAdminView && studentId) {
       recordAdminStudentActivity(studentId, 'view');
     }
   }, [isAdminView, studentId]);
 
-  // Функция для возврата в админку
   const onBackToAdmin = () => {
     navigate('/admin/students');
   };
 
-  // Возвращаем null если не в режиме админа, иначе объект adminViewMode
-  // ВАЖНО: возвращаем объект сразу, даже если данные еще загружаются
   return isAdminView
     ? {
         studentName,

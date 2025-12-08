@@ -57,7 +57,6 @@ export default function CreateFirstAdmin() {
 
     if (password !== confirmPassword) {
       toast({
-        variant: "destructive",
         title: "Ошибка",
         description: "Пароли не совпадают",
         variant: "destructive",
@@ -67,7 +66,6 @@ export default function CreateFirstAdmin() {
 
     if (password.length < 8) {
       toast({
-        variant: "destructive",
         title: "Ошибка",
         description: "Пароль должен содержать минимум 8 символов",
         variant: "destructive",
@@ -104,7 +102,6 @@ export default function CreateFirstAdmin() {
       }, 2000);
     } catch (error) {
       toast({
-        variant: "destructive",
         title: "Ошибка",
         description: getErrorMessage(error) || "Не удалось создать администратора",
         variant: "destructive",

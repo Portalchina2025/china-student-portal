@@ -62,7 +62,6 @@ export default function UniversityImport() {
       }
     } catch (error) {
       toast({
-        variant: "destructive",
         title: "Ошибка",
         description: getErrorMessage(error),
         variant: "destructive"

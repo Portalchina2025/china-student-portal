@@ -10,11 +10,8 @@
  * ```
  */
 
-// Re-export everything from model
 export * from './model';
 
-// Re-export everything from lib
 export * from './lib';
 
-// Re-export hooks
 export { useUsefulFiles } from './model/useUsefulFiles';

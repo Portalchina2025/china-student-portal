@@ -63,16 +63,14 @@ export default function Notifications() {
       toast({
         variant: "destructive",
         title: "Ошибка",
-        description: getErrorMessage(error),
-        variant: "destructive",
-      });
+        description: getErrorMessage(error)});
     } finally {
       setLoading(false);
     }
   };
 
   const handleNotificationClick = async (notification: Notification) => {
-    // Mark as read
+
     if (!notification.read) {
       await markAsRead(notification.id);
     }
@@ -94,9 +92,7 @@ export default function Notifications() {
       toast({
         variant: "destructive",
         title: "Ошибка",
-        description: getErrorMessage(error),
-        variant: "destructive",
-      });
+        description: getErrorMessage(error)});
     }
   };
 
@@ -118,9 +114,7 @@ export default function Notifications() {
       toast({
         variant: "destructive",
         title: "Ошибка",
-        description: getErrorMessage(error),
-        variant: "destructive",
-      });
+        description: getErrorMessage(error)});
     }
   };
 

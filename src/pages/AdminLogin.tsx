@@ -29,7 +29,7 @@ export default function AdminLogin() {
   const { toast } = useToast();
 
   useEffect(() => {
-    // Check if already logged in as admin
+
     supabase.auth.getSession().then(({ data: { session } }) => {
       if (session?.user) {
         supabase
@@ -59,7 +59,7 @@ export default function AdminLogin() {
       if (error) throw error;
 
       if (data.user) {
-        // Check if user is admin
+
         const { data: profile } = await supabase
           .from('profiles')
           .select('role')
@@ -82,7 +82,6 @@ export default function AdminLogin() {
       toast({
         title: "Ошибка входа",
         description: getErrorMessage(error) || "Неверный email или пароль",
-        variant: "destructive",
       });
     } finally {
       setLoading(false);
@@ -125,9 +124,7 @@ export default function AdminLogin() {
       toast({
         variant: "destructive",
         title: "Ошибка",
-        description: getErrorMessage(error) || "Не удалось отправить письмо",
-        variant: "destructive",
-      });
+        description: getErrorMessage(error) || "Не удалось отправить письмо"});
     } finally {
       setResetLoading(false);
     }

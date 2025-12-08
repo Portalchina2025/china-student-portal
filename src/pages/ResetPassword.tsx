@@ -22,10 +22,10 @@ export default function ResetPassword() {
   const isAdmin = userType === "admin";
 
   useEffect(() => {
-    // Check if we have a valid session from the recovery link
+
     supabase.auth.onAuthStateChange((event, session) => {
       if (event === "PASSWORD_RECOVERY") {
-        // User clicked the reset link and is authenticated
+
       }
     });
   }, []);
@@ -37,9 +37,7 @@ export default function ResetPassword() {
       toast({
         variant: "destructive",
         title: "Ошибка",
-        description: "Пароли не совпадают",
-        variant: "destructive",
-      });
+        description: "Пароли не совпадают"});
       return;
     }
 
@@ -47,9 +45,7 @@ export default function ResetPassword() {
       toast({
         variant: "destructive",
         title: "Ошибка",
-        description: "Пароль должен содержать минимум 8 символов",
-        variant: "destructive",
-      });
+        description: "Пароль должен содержать минимум 8 символов"});
       return;
     }
 
@@ -67,7 +63,6 @@ export default function ResetPassword() {
         description: "Пароль успешно изменен",
       });
 
-      // Redirect to appropriate login page
       setTimeout(() => {
         navigate(isAdmin ? "/admin/login" : "/login");
       }, 1500);
@@ -75,9 +70,7 @@ export default function ResetPassword() {
       toast({
         variant: "destructive",
         title: "Ошибка",
-        description: getErrorMessage(error) || "Не удалось изменить пароль",
-        variant: "destructive",
-      });
+        description: getErrorMessage(error) || "Не удалось изменить пароль"});
     } finally {
       setLoading(false);
     }

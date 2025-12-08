@@ -29,7 +29,6 @@ import { useAdminViewMode } from "@features/admin-view";
 
 import { getTransferStatusInfo, TRANSFER_STATUS_PROGRESS, TransferStatus } from "@shared/const";
 
-// Progress calculation based on status
 const getProgressByStatus = (status: string): number => {
   return TRANSFER_STATUS_PROGRESS[status as TransferStatus] ?? 0;
 };
@@ -95,7 +94,7 @@ export default function Transfer() {
     if (error) {
       toast({ title: "Ошибка", description: getErrorMessage(error), variant: "destructive" });
     } else {
-      // Send notification about new transfer request
+
       const notification = getTransferNotification('pending');
       const link = getEntityLink("transfer");
 
@@ -112,7 +111,7 @@ export default function Transfer() {
         });
       } catch (notificationError) {
         console.error("Failed to send notification:", notificationError);
-        // Don't block the creation if notification fails
+
       }
 
       toast({
@@ -127,7 +126,6 @@ export default function Transfer() {
       fetchRequests();
     }
   };
-
 
   return (
     

@@ -3,7 +3,6 @@
  * Следует принципу DRY - не дублируем строковые литералы по коду
  */
 
-// ============= РОЛИ ПОЛЬЗОВАТЕЛЕЙ =============
 export const USER_ROLES = {
   STUDENT: 'student',
   ADMIN: 'admin',
@@ -11,7 +10,6 @@ export const USER_ROLES = {
 
 export type UserRole = typeof USER_ROLES[keyof typeof USER_ROLES];
 
-// ============= СТАТУСЫ ЗАЯВОК =============
 export const APPLICATION_STATUSES = {
   PENDING: 'pending',
   DOCUMENTS_REQUESTED: 'documents_requested',
@@ -23,7 +21,6 @@ export const APPLICATION_STATUSES = {
 
 export type ApplicationStatus = typeof APPLICATION_STATUSES[keyof typeof APPLICATION_STATUSES];
 
-// Лейблы статусов заявок (для UI)
 export const APPLICATION_STATUS_LABELS: Record<ApplicationStatus, string> = {
   [APPLICATION_STATUSES.PENDING]: 'Ожидает рассмотрения',
   [APPLICATION_STATUSES.DOCUMENTS_REQUESTED]: 'Запрошены документы',
@@ -33,7 +30,6 @@ export const APPLICATION_STATUS_LABELS: Record<ApplicationStatus, string> = {
   [APPLICATION_STATUSES.REJECTED]: 'Отклонено',
 };
 
-// Цвета для badge статусов
 export const APPLICATION_STATUS_VARIANTS: Record<ApplicationStatus, 'default' | 'secondary' | 'destructive' | 'outline'> = {
   [APPLICATION_STATUSES.PENDING]: 'secondary',
   [APPLICATION_STATUSES.DOCUMENTS_REQUESTED]: 'outline',
@@ -43,7 +39,6 @@ export const APPLICATION_STATUS_VARIANTS: Record<ApplicationStatus, 'default' | 
   [APPLICATION_STATUSES.REJECTED]: 'destructive',
 };
 
-// ============= ТИПЫ ДОКУМЕНТОВ =============
 export const DOCUMENT_TYPES = {
   PASSPORT: 'passport',
   CERTIFICATE: 'certificate',
@@ -61,7 +56,6 @@ export const DOCUMENT_TYPES = {
 
 export type DocumentType = typeof DOCUMENT_TYPES[keyof typeof DOCUMENT_TYPES];
 
-// Лейблы типов документов
 export const DOCUMENT_TYPE_LABELS: Record<DocumentType, string> = {
   [DOCUMENT_TYPES.PASSPORT]: 'Паспорт',
   [DOCUMENT_TYPES.CERTIFICATE]: 'Сертификат',
@@ -77,22 +71,20 @@ export const DOCUMENT_TYPE_LABELS: Record<DocumentType, string> = {
   [DOCUMENT_TYPES.OTHER]: 'Другое',
 };
 
-// ============= НАСТРОЙКИ ЗАПРОСОВ =============
 export const QUERY_CONFIG = {
-  // Время жизни данных в кеше (5 минут)
+
   STALE_TIME: 5 * 60 * 1000,
-  // Время хранения неиспользуемых данных (10 минут)
+
   CACHE_TIME: 10 * 60 * 1000,
-  // Интервал рефетча для критичных данных (30 секунд)
+
   REFETCH_INTERVAL: 30 * 1000,
 } as const;
 
-// ============= РАЗМЕРЫ И ЛИМИТЫ =============
 export const LIMITS = {
-  // Максимальный размер файла (10 МБ)
+
   MAX_FILE_SIZE: 10 * 1024 * 1024,
-  // Максимальное количество файлов за раз
+
   MAX_FILES_COUNT: 5,
-  // Длина пагинации
+
   PAGE_SIZE: 20,
 } as const;

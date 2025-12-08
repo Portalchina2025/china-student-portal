@@ -59,7 +59,6 @@ export function FileReplaceDialog({
   const handleReplace = async () => {
     if (!newFile) {
       toast({
-        variant: "destructive",
         title: "Ошибка",
         description: "Выберите новый файл",
         variant: "destructive",
@@ -67,7 +66,6 @@ export function FileReplaceDialog({
       return;
     }
 
-    // Validate new file
     const validation = validateFile(newFile, {
       maxSize: MAX_FILE_SIZE,
       allowedMimeTypes: ALLOWED_MIME_TYPES,
@@ -84,7 +82,7 @@ export function FileReplaceDialog({
 
     setIsReplacing(true);
     try {
-      // 1. Upload new file to S3 with sanitized file name
+
       const fileName = generateUniqueFileName(newFile.name, file.category || undefined);
       const uploadResult = await upload({
         bucket: "useful-files" as StorageBucket,
@@ -96,7 +94,6 @@ export function FileReplaceDialog({
         throw new Error(uploadResult.error || "Ошибка загрузки в S3");
       }
 
-      // 2. Update DB metadata with new S3 key
       const { error: dbError } = await supabase
         .from("useful_files")
         .update({
@@ -109,14 +106,13 @@ export function FileReplaceDialog({
 
       if (dbError) throw dbError;
 
-      // 3. Delete old file from S3
       try {
         await deleteFromStorage({
           bucket: file.s3_bucket as StorageBucket,
           path: file.s3_key,
         });
       } catch (deleteError) {
-        // Log error but don't fail the whole operation
+
         console.error("Failed to delete old file from S3:", deleteError);
         toast({
           title: "Предупреждение",

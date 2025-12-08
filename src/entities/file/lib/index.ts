@@ -9,7 +9,6 @@
  * ```
  */
 
-// Metadata functions
 export {
   getActiveUsefulFiles,
   getDocumentMetadata,
@@ -18,7 +17,6 @@ export {
   getUserDocuments,
 } from './getFileMetadata';
 
-// Access validation functions
 export {
   getCurrentUserId,
   validateDeleteAccess,

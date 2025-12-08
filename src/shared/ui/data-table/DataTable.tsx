@@ -1,5 +1,5 @@
-import { ReactNode, useLayoutEffect, useRef,useState } from "react";
-import { ChevronDown,ChevronUp, Search } from "lucide-react";
+import { ReactNode, useCallback, useLayoutEffect, useRef,useState } from "react";
+import { ChevronDown,ChevronUp, Loader2, Search } from "lucide-react";
 
 import { Card } from "@shared/ui/card";
 import { Input } from "@shared/ui/input";
@@ -7,10 +7,10 @@ import { Input } from "@shared/ui/input";
 export interface Column<T> {
   key: string;
   label: string;
-  width: string; // для grid-template-columns (например "2.5fr" или "150px")
+  width: string;
   sortable?: boolean;
   render: (item: T) => ReactNode;
-  sortFn?: (a: T, b: T) => number; // Кастомная функция сортировки
+  sortFn?: (a: T, b: T) => number;
 }
 
 export interface DataTableProps<T> {
@@ -22,9 +22,13 @@ export interface DataTableProps<T> {
   emptyMessage?: string;
   emptyDescription?: string;
   loading?: boolean;
-  customActions?: ReactNode; // Дополнительные действия слева от поиска
-  height?: string; // Высота таблицы (по умолчанию "calc(100vh - 240px)")
-  getRowKey: (item: T) => string; // Функция для получения уникального ключа строки
+  customActions?: ReactNode;
+  height?: string;
+  getRowKey: (item: T) => string;
+  onLoadMore?: () => void;
+  hasMore?: boolean;
+  loadingMore?: boolean;
+  totalCount?: number;
 }
 
 export function DataTable<T>({
@@ -39,15 +43,32 @@ export function DataTable<T>({
   customActions,
   height = "calc(100vh - 240px)",
   getRowKey,
+  onLoadMore,
+  hasMore = false,
+  loadingMore = false,
+  totalCount,
 }: DataTableProps<T>) {
   const [searchQuery, setSearchQuery] = useState("");
   const [sortBy, setSortBy] = useState<string | null>(null);
   const [sortOrder, setSortOrder] = useState<"asc" | "desc">("asc");
+  const scrollContainerRef = useRef<HTMLDivElement | null>(null);
 
-  // Фильтрация по поисковому запросу
+  const handleScroll = useCallback(() => {
+    if (!onLoadMore || !hasMore || loadingMore) return;
+    
+    const container = scrollContainerRef.current;
+    if (!container) return;
+    
+    const { scrollTop, scrollHeight, clientHeight } = container;
+    const scrollThreshold = 200;
+    
+    if (scrollHeight - scrollTop - clientHeight < scrollThreshold) {
+      onLoadMore();
+    }
+  }, [onLoadMore, hasMore, loadingMore]);
+
   const filteredData = data.filter((item) => searchFn(item, searchQuery));
 
-  // Сортировка
   const sortedData = [...filteredData].sort((a, b) => {
     if (!sortBy) return 0;
 
@@ -63,7 +84,6 @@ export function DataTable<T>({
       if (sortOrder === "asc") {
         setSortOrder("desc");
       } else {
-        // Третий клик - сбрасываем сортировку
         setSortBy(null);
         setSortOrder("asc");
       }
@@ -73,13 +93,10 @@ export function DataTable<T>({
     }
   };
 
-  // Генерируем grid-template-columns из ширин колонок (по умолчанию)
   const defaultGridTemplateColumns = columns.map((col) => col.width).join(" ");
 
-  // Вычисленные по фактическому контенту ширины колонок (px), общий для шапки и строк
   const [computedGridTemplateColumns, setComputedGridTemplateColumns] = useState<string | null>(null);
 
-  // refs для измерений
   const headerGridRef = useRef<HTMLDivElement | null>(null);
   const rowGridRefs = useRef<Array<HTMLDivElement | null>>([]);
 
@@ -88,7 +105,6 @@ export function DataTable<T>({
 
     const columnMaxWidths: number[] = new Array(columns.length).fill(0);
 
-    // меряем шапку (по внутреннему измерителю .dt-measure, если есть)
     const headerEl = headerGridRef.current;
     if (headerEl) {
       const headerCells = Array.from(headerEl.children) as HTMLElement[];
@@ -98,7 +114,6 @@ export function DataTable<T>({
       }
     }
 
-    // меряем строки (ограничимся первыми 50 для производительности)
     const limit = Math.min(rowGridRefs.current.length, 50);
     for (let r = 0; r < limit; r += 1) {
       const rowEl = rowGridRefs.current[r];
@@ -110,9 +125,7 @@ export function DataTable<T>({
       }
     }
 
-    // формируем шаблон колонок в точных пикселях — плотная укладка без растягивания
     if (columnMaxWidths.some((w) => w > 0)) {
-      // какие колонки считаем гибкими
       const flexible = columns.map((col) => {
         const cfg = (col?.width || '').trim().toLowerCase();
         return (
@@ -146,7 +159,6 @@ export function DataTable<T>({
 
   return (
     <div className="flex flex-col gap-6">
-      {/* Поиск и действия */}
       <div className="flex gap-4">
         {customActions}
         <div className="relative flex-1">
@@ -160,7 +172,6 @@ export function DataTable<T>({
         </div>
       </div>
 
-      {/* Таблица */}
       {loading ? (
         <div className="flex items-center justify-center py-12">
           <div className="text-muted-foreground">Загрузка...</div>
@@ -170,11 +181,10 @@ export function DataTable<T>({
           className="border rounded-lg overflow-hidden flex flex-col"
           style={{ height, gap: 0 }}
         >
-          {/* Заголовки колонок */}
           {sortedData.length > 0 && (
             <div className="mx-2">
               <div
-                className="grid gap-4 px-4 py-2 text-xs font-bold text-foreground uppercase tracking-wider border-b bg-background items-center"
+                className="grid gap-4 px-4 py-2 text-xs font-bold text-foreground tracking-wider border-b bg-background items-center"
                 style={{ gridTemplateColumns, flexShrink: 0 }}
                 ref={headerGridRef}
               >
@@ -207,8 +217,11 @@ export function DataTable<T>({
             </div>
           )}
 
-          {/* Список данных */}
-          <div className="flex-1 overflow-y-auto py-2">
+          <div 
+            className="flex-1 overflow-y-auto py-2"
+            ref={scrollContainerRef}
+            onScroll={handleScroll}
+          >
             {sortedData.length === 0 ? (
               <div className="flex items-center justify-center h-full">
                 <div className="text-center py-12">
@@ -230,7 +243,6 @@ export function DataTable<T>({
                       className="grid gap-4 px-4 py-4 items-center min-h-[60px]"
                       style={{ gridTemplateColumns }}
                       ref={(el) => {
-                        // сохраняем ref для измерения ширины колонок по индексу строки
                         rowGridRefs.current[rowIndex] = el;
                       }}
                     >
@@ -247,17 +259,23 @@ export function DataTable<T>({
                     </div>
                   </Card>
                 ))}
+                {loadingMore && (
+                  <div className="flex items-center justify-center py-4">
+                    <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
+                    <span className="ml-2 text-sm text-muted-foreground">Загрузка...</span>
+                  </div>
+                )}
               </div>
             )}
           </div>
 
-          {/* Футер с количеством */}
           {sortedData.length > 0 && (
             <div
               className="text-xs text-muted-foreground text-center py-2 border-t bg-background"
               style={{ flexShrink: 0 }}
             >
-              Показано {sortedData.length} из {data.length}
+              Показано {sortedData.length} из {totalCount ?? data.length}
+              {hasMore && " • Прокрутите для загрузки ещё"}
             </div>
           )}
         </div>

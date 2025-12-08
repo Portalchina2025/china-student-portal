@@ -59,7 +59,7 @@ export function useFileUpload(): UseFileUploadReturn {
     });
 
     try {
-      // Wrap the onProgress callback to update our state
+
       const onProgress = (progressData: UploadProgress) => {
         setProgress(progressData);
         options.onProgress?.(progressData);
@@ -73,7 +73,7 @@ export function useFileUpload(): UseFileUploadReturn {
       if (!result.success) {
         setError(result.error || 'Не удалось загрузить файл');
       } else {
-        // Set progress to 100% on success
+
         setProgress({
           loaded: options.file.size,
           total: options.file.size,

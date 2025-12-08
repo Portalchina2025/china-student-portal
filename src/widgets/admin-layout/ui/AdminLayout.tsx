@@ -29,8 +29,6 @@ export function AdminLayout({ children, currentPage = '' }: AdminLayoutProps) {
   const navigate = useNavigate();
   const { user, isAdmin, loading, signOut } = useAuth();
 
-  // Роуты админки уже защищены AuthGuard. Избегаем двойных редиректов здесь, чтобы не создавать циклы.
-
   useEffect(() => {
     const fetchAdminProfile = async () => {
       if (!user) return;

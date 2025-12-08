@@ -55,12 +55,11 @@ export async function deleteFileWithRollback(
   const { bucket: bucketName, path } = options;
 
   try {
-    // Execute pre-delete callback (e.g., delete database record)
+
     if (onBeforeDelete) {
       await onBeforeDelete();
     }
 
-    // Delete the file from storage
     const result = await deleteFile(options);
 
     if (!result.success) {
@@ -130,7 +129,7 @@ export async function deleteFolder(
   folderPath: string
 ): Promise<FileDeleteResult> {
   try {
-    // List all files in the folder
+
     const { data: files, error: listError } = await bucket(bucketName).list(folderPath);
 
     if (listError) {
@@ -138,16 +137,14 @@ export async function deleteFolder(
     }
 
     if (!files || files.length === 0) {
-      // No files to delete
+
       return {
         success: true,
       };
     }
 
-    // Build full paths
     const paths = files.map((file) => `${folderPath}/${file.name}`);
 
-    // Delete all files
     return deleteMultipleFiles(bucketName, paths);
   } catch (error) {
     const storageError = createStorageError(error, { bucketName, folderPath });
@@ -194,7 +191,7 @@ export async function safeDeleteFile(options: DeleteOptions): Promise<FileDelete
   const exists = await fileExists(bucketName, path);
 
   if (!exists) {
-    // File doesn't exist, consider it a successful deletion
+
     return {
       success: true,
     };

@@ -29,10 +29,10 @@ export default function Login() {
   const { toast } = useToast();
 
   useEffect(() => {
-    // Check if already logged in
+
     supabase.auth.getSession().then(({ data: { session } }) => {
       if (session?.user) {
-        // Check role and redirect
+
         supabase
           .from('profiles')
           .select('role')
@@ -62,7 +62,7 @@ export default function Login() {
       if (error) throw error;
 
       if (data.user) {
-        // Check user role
+
         const { data: profile } = await supabase
           .from('profiles')
           .select('role')
@@ -74,7 +74,6 @@ export default function Login() {
           description: "Вы вошли в систему",
         });
 
-        // Redirect based on role
         if (profile?.role === 'admin') {
           navigate('/admin');
         } else {
@@ -85,7 +84,6 @@ export default function Login() {
       toast({
         title: "Ошибка входа",
         description: getErrorMessage(error) || "Неверный email или пароль",
-        variant: "destructive",
       });
     } finally {
       setLoading(false);
@@ -128,9 +126,7 @@ export default function Login() {
       toast({
         variant: "destructive",
         title: "Ошибка",
-        description: getErrorMessage(error) || "Не удалось отправить письмо",
-        variant: "destructive",
-      });
+        description: getErrorMessage(error) || "Не удалось отправить письмо"});
     } finally {
       setResetLoading(false);
     }

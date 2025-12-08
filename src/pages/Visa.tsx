@@ -67,7 +67,6 @@ const getVisaSteps = (currentStep: number) => [
   }
 ];
 
-// Step status UI configuration
 const STEP_STATUS_CONFIG = {
   completed: {
     icon: <CheckCircle className="h-5 w-5 text-green-500" />,
@@ -148,7 +147,7 @@ export default function Visa() {
         setCurrentStep(data.current_step || 1);
       }
     } catch (error) {
-      // No request found - that's ok
+
       setHasVisaRequest(false);
     }
   };
@@ -182,7 +181,7 @@ export default function Visa() {
     if (error) {
       toast({ title: "Ошибка", description: getErrorMessage(error), variant: "destructive" });
     } else {
-      // Send notification about new visa request
+
       const notification = getVisaNotification(1);
       const link = getEntityLink("visa");
 
@@ -199,7 +198,7 @@ export default function Visa() {
         });
       } catch (notificationError) {
         console.error("Failed to send visa notification:", notificationError);
-        // Don't block the creation if notification fails
+
       }
 
       toast({

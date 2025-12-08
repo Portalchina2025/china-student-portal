@@ -53,3 +53,6 @@ CREATE TRIGGER update_documents_updated_at
 -- Indexes for performance
 CREATE INDEX IF NOT EXISTS idx_documents_user_id ON public.documents(user_id);
 CREATE INDEX IF NOT EXISTS idx_documents_uploaded_by ON public.documents(uploaded_by);
+CREATE INDEX IF NOT EXISTS idx_documents_document_type ON public.documents(document_type);
+CREATE INDEX IF NOT EXISTS idx_documents_uploaded_at ON public.documents(uploaded_at DESC);
+CREATE INDEX IF NOT EXISTS idx_documents_user_type ON public.documents(user_id, document_type);

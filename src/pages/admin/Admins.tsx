@@ -61,7 +61,6 @@ export default function Admins() {
       setAdmins(data || []);
     } catch (error) {
       toast({
-        variant: "destructive",
         title: "Ошибка",
         description: getErrorMessage(error),
         variant: "destructive",
@@ -74,7 +73,6 @@ export default function Admins() {
   const handleCreateAdmin = async () => {
     if (!newAdmin.email || !newAdmin.last_name || !newAdmin.first_name) {
       toast({
-        variant: "destructive",
         title: "Ошибка",
         description: "Заполните все обязательные поля",
         variant: "destructive",
@@ -90,7 +88,6 @@ export default function Admins() {
 
       if (error) throw error;
 
-      // Log create activity
       if (data?.user_id) {
         await logAdminActivity({
           actionType: 'create',
@@ -112,7 +109,6 @@ export default function Admins() {
       fetchAdmins();
     } catch (error) {
       toast({
-        variant: "destructive",
         title: "Ошибка",
         description: getErrorMessage(error),
         variant: "destructive",
@@ -124,11 +120,10 @@ export default function Admins() {
 
   const handleDeleteAdmin = async (adminId: string) => {
     try {
-      // Get admin info before deletion
+
       const admin = admins.find(a => a.id === adminId);
       const adminName = admin ? `${admin.last_name} ${admin.first_name}` : 'Неизвестный администратор';
 
-      // Call Edge Function to delete admin (uses SERVICE_ROLE_KEY)
       const { data, error } = await supabase.functions.invoke("delete-admin", {
         body: { adminId },
       });
@@ -138,12 +133,10 @@ export default function Admins() {
         throw new Error(getErrorMessage(error) || "Не удалось удалить администратора");
       }
 
-      // Check if function returned an error in data
       if (data?.error) {
         throw new Error(data.error);
       }
 
-      // Log deletion
       await logAdminActivity({
         actionType: 'delete',
         entityType: 'admin',
@@ -161,7 +154,6 @@ export default function Admins() {
       fetchAdmins();
     } catch (error) {
       toast({
-        variant: "destructive",
         title: "Ошибка",
         description: getErrorMessage(error) || "Не удалось удалить администратора",
         variant: "destructive",
@@ -244,7 +236,6 @@ export default function Admins() {
 
       if (error) throw error;
 
-      // Log edit activity
       await logAdminActivity({
         actionType: 'edit',
         entityType: 'admin',
@@ -261,7 +252,6 @@ export default function Admins() {
       fetchAdmins();
     } catch (error) {
       toast({
-        variant: "destructive",
         title: "Ошибка",
         description: getErrorMessage(error),
         variant: "destructive",

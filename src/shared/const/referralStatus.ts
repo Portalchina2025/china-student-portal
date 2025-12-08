@@ -1,4 +1,4 @@
-// Referral status constants
+
 export const REFERRAL_STATUSES = ['pending', 'contacted', 'rejected'] as const;
 
 export type ReferralStatus = (typeof REFERRAL_STATUSES)[number];

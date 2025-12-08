@@ -39,7 +39,6 @@ import type { StorageBucket } from "@/shared/types";
 type UsefulFile = Tables<"useful_files">;
 type FileCategory = Tables<"file_categories">;
 
-// Allowed MIME types for useful files
 const ALLOWED_MIME_TYPES = [
   'application/pdf',
   'application/msword',
@@ -80,7 +79,6 @@ export default function FilesManagement() {
   const { upload, isUploading, progress, error: uploadError, reset: resetUpload } = useFileUpload();
   const { download, isDownloading } = useFileDownload();
 
-  // Fetch all useful files
   const { data: files = [], isLoading } = useQuery({
     queryKey: ["useful-files"],
     queryFn: async () => {
@@ -94,7 +92,6 @@ export default function FilesManagement() {
     },
   });
 
-  // Fetch categories
   const { data: categories = [], isLoading: isCategoriesLoading } = useQuery({
     queryKey: ["file-categories"],
     queryFn: async () => {
@@ -108,7 +105,6 @@ export default function FilesManagement() {
     },
   });
 
-  // Upload file mutation
   const uploadMutation = useMutation({
     mutationFn: async ({
       file,
@@ -123,7 +119,7 @@ export default function FilesManagement() {
       category: string;
       isImportant: boolean;
     }) => {
-      // 1. Validate file
+
       const validation = validateFile(file, {
         maxSize: MAX_FILE_SIZE,
         allowedMimeTypes: ALLOWED_MIME_TYPES,
@@ -133,7 +129,6 @@ export default function FilesManagement() {
         throw new Error(validation.errors.join(", "));
       }
 
-      // 2. Upload to S3 with sanitized file name
       const fileName = generateUniqueFileName(file.name, category);
       const result = await upload({
         bucket: "useful-files" as StorageBucket,
@@ -145,7 +140,6 @@ export default function FilesManagement() {
         throw new Error(result.error || "Ошибка загрузки в S3");
       }
 
-      // 3. Save metadata to DB
       const { error: dbError } = await supabase.from("useful_files").insert({
         name,
         description: description || null,
@@ -165,7 +159,7 @@ export default function FilesManagement() {
       return result;
     },
     onSuccess: async (_data, variables) => {
-      // Log upload activity
+
       await logAdminActivity({
         actionType: 'upload',
         entityType: 'useful_file',
@@ -190,12 +184,10 @@ export default function FilesManagement() {
       toast({
         title: "Ошибка загрузки",
         description: getErrorMessage(error),
-        variant: "destructive",
       });
     },
   });
 
-  // Download file mutation
   const downloadMutation = useMutation({
     mutationFn: async (file: UsefulFile) => {
       const blob = await download({
@@ -203,7 +195,6 @@ export default function FilesManagement() {
         path: file.s3_key,
       });
 
-      // Trigger browser download
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
@@ -213,7 +204,6 @@ export default function FilesManagement() {
       document.body.removeChild(a);
       URL.revokeObjectURL(url);
 
-      // Increment download count
       await supabase
         .from("useful_files")
         .update({ downloads: (file.downloads || 0) + 1 })
@@ -231,14 +221,12 @@ export default function FilesManagement() {
       toast({
         title: "Ошибка скачивания",
         description: getErrorMessage(error),
-        variant: "destructive",
       });
     },
   });
 
-  // Helper to generate value from label
   const generateValue = (label: string): string => {
-    // Simple transliteration and slug generation
+
     const translitMap: { [key: string]: string } = {
       'а': 'a', 'б': 'b', 'в': 'v', 'г': 'g', 'д': 'd', 'е': 'e', 'ё': 'yo', 'ж': 'zh',
       'з': 'z', 'и': 'i', 'й': 'y', 'к': 'k', 'л': 'l', 'м': 'm', 'н': 'n', 'о': 'o',
@@ -255,7 +243,6 @@ export default function FilesManagement() {
       .replace(/^-+|-+$/g, '');
   };
 
-  // Create category mutation
   const createCategoryMutation = useMutation({
     mutationFn: async (label: string) => {
       const value = generateValue(label);
@@ -279,7 +266,6 @@ export default function FilesManagement() {
     },
   });
 
-  // Update category mutation
   const updateCategoryMutation = useMutation({
     mutationFn: async ({ id, label }: { id: string; label: string }) => {
       const { error } = await supabase.from("file_categories").update({ label }).eq("id", id);
@@ -298,10 +284,9 @@ export default function FilesManagement() {
     },
   });
 
-  // Reorder categories mutation
   const reorderCategoriesMutation = useMutation({
     mutationFn: async (reorderedCategories: FileCategory[]) => {
-      // Update display_order for all categories
+
       const updates = reorderedCategories.map((cat, index) =>
         supabase.from("file_categories").update({ display_order: index + 1 }).eq("id", cat.id)
       );
@@ -315,7 +300,6 @@ export default function FilesManagement() {
     },
   });
 
-  // Delete category mutation
   const deleteCategoryMutation = useMutation({
     mutationFn: async (id: string) => {
       const { error } = await supabase.from("file_categories").delete().eq("id", id);
@@ -337,9 +321,7 @@ export default function FilesManagement() {
       toast({
         variant: "destructive",
         title: "Ошибка",
-        description: "Выберите файл и укажите название",
-        variant: "destructive",
-      });
+        description: "Выберите файл и укажите название"});
       return;
     }
 
@@ -393,7 +375,6 @@ export default function FilesManagement() {
     reordered.splice(draggedIndex, 1);
     reordered.splice(targetIndex, 0, draggedCategory);
 
-    // Update locally for immediate feedback
     queryClient.setQueryData(["file-categories"], reordered);
   };
 
@@ -416,11 +397,11 @@ export default function FilesManagement() {
 
   const handleSortClick = (field: "name" | "category" | "size" | "downloads") => {
     if (sortBy === field) {
-      // Toggle between asc, desc, and off
+
       if (sortOrder === "asc") {
         setSortOrder("desc");
       } else if (sortOrder === "desc") {
-        // Turn off sorting - go back to default (name asc)
+
         if (field !== "name") {
           setSortBy("name");
           setSortOrder("asc");
@@ -434,13 +415,11 @@ export default function FilesManagement() {
     }
   };
 
-  // Prepare categories for select (with "all" option)
   const categoriesWithAll = [
     { value: "all", label: "Все категории" },
     ...categories.map((cat) => ({ value: cat.value, label: cat.label })),
   ];
 
-  // Filtering and sorting
   const filteredFiles = files
     .filter((file) => {
       const matchesSearch =

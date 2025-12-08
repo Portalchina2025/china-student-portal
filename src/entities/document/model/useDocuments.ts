@@ -55,7 +55,7 @@ export function useDocuments(userId?: string) {
 
     setUploading(true);
     try {
-      // Upload to storage
+
       const fileExt = file.name.split('.').pop();
       const fileName = `${userId}/${documentType}-${Date.now()}.${fileExt}`;
       
@@ -68,7 +68,6 @@ export function useDocuments(userId?: string) {
 
       if (uploadError) throw uploadError;
 
-      // Create document record
       const { data: user } = await supabase.auth.getUser();
       
       const { data, error: dbError } = await supabase
@@ -109,7 +108,7 @@ export function useDocuments(userId?: string) {
 
   const downloadDocument = async (document: StudentDocument) => {
     try {
-      // Get signed URL for the document (valid for 5 minutes)
+
       const { data, error } = await supabase.storage
         .from(document.s3_bucket)
         .createSignedUrl(document.s3_key, 300);
@@ -117,7 +116,7 @@ export function useDocuments(userId?: string) {
       if (error) throw error;
 
       if (data?.signedUrl) {
-        // Open in new tab
+
         window.open(data.signedUrl, '_blank');
       } else {
         throw new Error('Не удалось получить ссылку на документ');
@@ -133,14 +132,13 @@ export function useDocuments(userId?: string) {
 
   const deleteDocument = async (documentId: string, s3Key: string, silent: boolean = false) => {
     try {
-      // Delete from storage
+
       const { error: storageError } = await supabase.storage
         .from('documents')
         .remove([s3Key]);
 
       if (storageError) throw storageError;
 
-      // Delete from database
       const { error: dbError } = await supabase
         .from('documents')
         .delete()

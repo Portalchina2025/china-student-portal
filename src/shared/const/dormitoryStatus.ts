@@ -1,4 +1,4 @@
-// Dormitory request status constants
+
 export const DORMITORY_STATUSES = [
   'pending',
   'processing',

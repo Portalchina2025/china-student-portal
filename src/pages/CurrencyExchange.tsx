@@ -69,7 +69,7 @@ export default function CurrencyExchange() {
   const fetchCurrencyFiles = async () => {
     setLoadingFiles(true);
     try {
-      // Сначала получаем настройки обменника
+
       const { data: settings, error: settingsError } = await supabase
         .from('currency_exchange_info')
         .select('file_category_id')
@@ -77,14 +77,12 @@ export default function CurrencyExchange() {
 
       if (settingsError && settingsError.code !== 'PGRST116') throw settingsError;
 
-      // Если категория не выбрана, не загружаем файлы
       if (!settings?.file_category_id) {
         setCurrencyFiles([]);
         setLoadingFiles(false);
         return;
       }
 
-      // Загружаем файлы из выбранной категории
       const { data, error } = await supabase
         .from('useful_files')
         .select('*')
@@ -134,7 +132,6 @@ export default function CurrencyExchange() {
       window.document.body.removeChild(a);
       URL.revokeObjectURL(url);
 
-      // Increment download count
       await supabase
         .from('useful_files')
         .update({ downloads: (file.downloads || 0) + 1 })
