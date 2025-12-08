@@ -1,46 +1,53 @@
-import { useState, useEffect } from "react";
-import { Card, CardContent, CardHeader, CardTitle } from "@shared/ui/card";
+import { useEffect,useState } from "react";
+import {
+  Banknote,
+  FileText,
+  Trash2,
+  University,
+  Upload,
+  User,
+} from "lucide-react";
+
+import { supabase } from "@shared/api/supabase/client";
+import { useToast } from "@shared/hooks/use-toast";
+import { getApplicationStatusInfo, getProgressByStatus } from "@shared/lib/applicationStatus";
+import { getErrorMessage } from '@shared/lib/error';
+import { EDIT_DIALOG_STYLES } from "@shared/styles/editDialogStyles";
+import { formatFullName, StudentProfile } from "@shared/types";
 import { Badge } from "@shared/ui/badge";
 import { Button } from "@shared/ui/button";
-import { Input } from "@shared/ui/input";
-import { Label } from "@shared/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@shared/ui/select";
+import { Card, CardContent, CardHeader, CardTitle } from "@shared/ui/card";
 import {
   Dialog,
   DialogContent,
   DialogHeader,
   DialogTitle,
 } from "@shared/ui/dialog";
-import {
-  FileText,
-  University,
-  User,
-  Trash2,
-  Upload,
-  Banknote,
-} from "lucide-react";
-import { getApplicationStatusInfo, getProgressByStatus } from "@shared/lib/applicationStatus";
-import { EDIT_DIALOG_STYLES } from "@shared/styles/editDialogStyles";
-import { useDocuments } from "@entities/document/model/useDocuments";
-import { useToast } from "@shared/hooks/use-toast";
-import { supabase } from "@shared/api/supabase/client";
+import { Input } from "@shared/ui/input";
+import { Label } from "@shared/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@shared/ui/select";
+import { useDocuments } from "@entities/document";
 
-// Helper function to format full name
-const formatFullName = (student: any) => {
-  if (!student) return 'Не указано';
-  const parts = [student.last_name, student.first_name, student.middle_name].filter(Boolean);
-  return parts.join(' ');
-};
+interface ApplicationData {
+  id: string;
+  status: string;
+  progress: number;
+  notes?: string | null;
+  student_id: string;
+  university_id: string;
+  profiles?: StudentProfile | null;
+  universities?: { name_en?: string } | null;
+}
 
 interface ApplicationEditDialogProps {
-  application: any;
+  application: ApplicationData | null;
   open: boolean;
   onClose: () => void;
   onSuccess: () => void;
   onDelete?: (id: string) => void;
 }
 
-export default function ApplicationEditDialog({
+export function ApplicationEditDialog({
   application,
   open,
   onClose,
@@ -100,7 +107,9 @@ export default function ApplicationEditDialog({
         setUploadProgress({ current: i + 1, total: selectedInvitationFiles.length });
       }
 
-      toast({ title: "Успешно", description: `Загружено файлов: ${selectedInvitationFiles.length}` });
+      toast({
+        variant: "success",
+        title: "Успешно", description: `Загружено файлов: ${selectedInvitationFiles.length}` });
       setSelectedInvitationFiles([]);
       setUploadProgress({ current: 0, total: 0 });
       await fetchDocuments();
@@ -136,11 +145,13 @@ export default function ApplicationEditDialog({
 
       if (error) throw error;
 
-      toast({ title: "Успешно", description: "Заявка обновлена" });
+      toast({
+        variant: "success",
+        title: "Успешно", description: "Заявка обновлена" });
       onSuccess();
       onClose();
-    } catch (error: any) {
-      toast({ title: "Ошибка", description: error.message, variant: "destructive" });
+    } catch (error) {
+      toast({ title: "Ошибка", description: getErrorMessage(error), variant: "destructive" });
     }
   };
 

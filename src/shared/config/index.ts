@@ -10,15 +10,14 @@
  * ```
  */
 
-export {
-  FILE_SIZE_LIMITS,
-  ALLOWED_MIME_TYPES,
-  UPLOAD_CONFIG,
-  BUCKETS,
-  STORAGE_CONFIG,
-  getBucketConfig,
-  isMimeTypeAllowed,
-  getMaxFileSize,
-} from './storage';
-
 export type { BucketConfig } from './storage';
+export {
+  ALLOWED_MIME_TYPES,
+  BUCKETS,
+  FILE_SIZE_LIMITS,
+  getBucketConfig,
+  getMaxFileSize,
+  isMimeTypeAllowed,
+  STORAGE_CONFIG,
+  UPLOAD_CONFIG,
+} from './storage';

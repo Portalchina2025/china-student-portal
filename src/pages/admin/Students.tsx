@@ -1,15 +1,19 @@
-import { useState, useEffect, useRef } from "react";
-import { Button } from "@shared/ui/button";
-import { Plus, Eye, Check, Upload, Download, Trash2, User, Mail as MailIcon, Phone as PhoneIcon, MapPin as MapPinIcon, Calendar, FileText, Plane, Settings as SettingsIcon, GraduationCap, University as UniversityIcon, MessageSquare, Banknote, Home, Car, Building2 } from "lucide-react";
+import { useEffect, useRef,useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { Banknote, Building2,Calendar, Car, Check, Download, Eye, FileText, GraduationCap, Home, Mail as MailIcon, MapPin as MapPinIcon, MessageSquare, Phone as PhoneIcon, Plane, Plus, Settings as SettingsIcon, Trash2, University as UniversityIcon, Upload, User } from "lucide-react";
+import { Mail, Phone } from "lucide-react";
+
 import { supabase } from "@shared/api/supabase/client";
 import { useToast } from "@shared/hooks/use-toast";
-import { DataTable, Column } from "@shared/ui/data-table/DataTable";
-import { Mail, Phone } from "lucide-react";
-import { recordAdminStudentActivity } from "@shared/lib/adminActivity";
 import { logAdminActivity } from "@shared/lib/activityLog";
+import { recordAdminStudentActivity } from "@shared/lib/adminActivity";
 import { getApplicationStatusInfo, getProgressByStatus } from "@shared/lib/applicationStatus";
-import { getVisaNotification, getEntityLink } from "@shared/lib/notificationTemplates";
+import { getErrorMessage } from '@shared/lib/error';
+import { getEntityLink,getVisaNotification } from "@shared/lib/notificationTemplates";
+import { Badge } from "@shared/ui/badge";
+import { Button } from "@shared/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@shared/ui/card";
+import { Column,DataTable } from "@shared/ui/data-table/DataTable";
 import {
   Dialog,
   DialogContent,
@@ -17,13 +21,8 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@shared/ui/dialog";
-import { Label } from "@shared/ui/label";
 import { Input } from "@shared/ui/input";
-import { Textarea } from "@shared/ui/textarea";
-import { useDocuments } from "@entities/document/model/useDocuments";
-import { DocumentUploadDialog } from "@features/document-upload/ui/DocumentUploadDialog";
-import { Badge } from "@shared/ui/badge";
-import { Card, CardContent, CardHeader, CardTitle } from "@shared/ui/card";
+import { Label } from "@shared/ui/label";
 import {
   Select,
   SelectContent,
@@ -31,11 +30,26 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@shared/ui/select";
+import { Textarea } from "@shared/ui/textarea";
 import {
   Tooltip,
   TooltipContent,
   TooltipTrigger,
 } from "@shared/ui/tooltip";
+import { useDocuments } from "@entities/document";
+import { DocumentUploadDialog } from "@features/document-upload";
+
+import {
+  getDormitoryStatusInfo,
+  getTransferStatusInfo,
+  DORMITORY_STATUS_PROGRESS,
+  DormitoryStatus
+} from "@shared/const";
+
+// Progress calculation for dormitory/transfer
+const getDormitoryTransferProgressByStatus = (status: string): number => {
+  return DORMITORY_STATUS_PROGRESS[status as DormitoryStatus] ?? 0;
+};
 
 const requiredDocuments = [
   { type: 'passport', label: "Загран. паспорт", multiple: false },
@@ -59,50 +73,6 @@ const VISA_STEPS = [
   { value: 6, label: 'Паспорт получен' },
 ];
 
-const getDormitoryStatusInfo = (status: string) => {
-  switch (status) {
-    case 'pending':
-      return { label: 'На рассмотрении', variant: 'secondary' as const, emoji: '⏳' };
-    case 'processing':
-      return { label: 'В обработке', variant: 'default' as const, emoji: '🔄' };
-    case 'approved':
-      return { label: 'Одобрено', variant: 'default' as const, emoji: '✅' };
-    case 'completed':
-      return { label: 'Заселен', variant: 'default' as const, emoji: '🏠' };
-    case 'rejected':
-      return { label: 'Отклонено', variant: 'destructive' as const, emoji: '❌' };
-    default:
-      return { label: status, variant: 'secondary' as const, emoji: '❓' };
-  }
-};
-
-const getTransferStatusInfo = (status: string) => {
-  switch (status) {
-    case 'pending':
-      return { label: 'На рассмотрении', variant: 'secondary' as const, emoji: '⏳' };
-    case 'processing':
-      return { label: 'В обработке', variant: 'default' as const, emoji: '🔄' };
-    case 'approved':
-      return { label: 'Одобрено', variant: 'default' as const, emoji: '✅' };
-    case 'completed':
-      return { label: 'Завершено', variant: 'default' as const, emoji: '🏁' };
-    case 'rejected':
-      return { label: 'Отклонено', variant: 'destructive' as const, emoji: '❌' };
-    default:
-      return { label: status, variant: 'secondary' as const, emoji: '❓' };
-  }
-};
-
-const getDormitoryTransferProgressByStatus = (status: string): number => {
-  switch (status) {
-    case 'pending': return 25;
-    case 'processing': return 50;
-    case 'approved': return 75;
-    case 'completed': return 100;
-    case 'rejected': return 0;
-    default: return 0;
-  }
-};
 
 interface VisaRequest {
   id: string;
@@ -469,10 +439,11 @@ export default function AdminStudents() {
       });
 
       setStudents(studentsWithProgress);
-    } catch (error: any) {
+    } catch (error) {
       toast({
+        variant: "destructive",
         title: "Ошибка",
-        description: error.message,
+        description: getErrorMessage(error),
         variant: "destructive",
       });
     } finally {
@@ -502,6 +473,7 @@ export default function AdminStudents() {
       }
 
       toast({
+        variant: "success",
         title: "Успешно",
         description: "Студент создан, учетные данные отправлены на email",
       });
@@ -513,10 +485,11 @@ export default function AdminStudents() {
         last_name: "",
       });
       fetchStudents();
-    } catch (error: any) {
+    } catch (error) {
       toast({
+        variant: "destructive",
         title: "Ошибка",
-        description: error.message,
+        description: getErrorMessage(error),
         variant: "destructive",
       });
     } finally {
@@ -854,13 +827,16 @@ export default function AdminStudents() {
         entityName: `${selectedStudent.last_name} ${selectedStudent.first_name}`,
       });
 
-      toast({ title: "Успешно", description: "Профиль обновлен" });
+      toast({
+        variant: "success",
+        title: "Успешно", description: "Профиль обновлен" });
       setOriginalStudent({ ...selectedStudent });
       fetchStudents();
-    } catch (error: any) {
+    } catch (error) {
       toast({
+        variant: "destructive",
         title: "Ошибка",
-        description: error.message,
+        description: getErrorMessage(error),
         variant: "destructive",
       });
     }
@@ -872,12 +848,20 @@ export default function AdminStudents() {
       const student = students.find(s => s.id === studentId);
       const studentName = student ? `${student.last_name} ${student.first_name}` : 'Неизвестный студент';
 
-      const { error } = await supabase
-        .from("profiles")
-        .delete()
-        .eq("id", studentId);
+      // Call Edge Function to delete student (uses SERVICE_ROLE_KEY)
+      const { data, error } = await supabase.functions.invoke("delete-student", {
+        body: { studentId },
+      });
 
-      if (error) throw error;
+      if (error) {
+        console.error("Delete student error:", error);
+        throw new Error(getErrorMessage(error) || "Не удалось удалить студента");
+      }
+
+      // Check if function returned an error in data
+      if (data?.error) {
+        throw new Error(data.error);
+      }
 
       // Log deletion
       await logAdminActivity({
@@ -885,9 +869,11 @@ export default function AdminStudents() {
         entityType: 'student',
         entityId: studentId,
         entityName: studentName,
+        details: student ? { email: student.email } : undefined,
       });
 
       toast({
+        variant: "success",
         title: "Успешно",
         description: "Студент удален"
       });
@@ -895,10 +881,11 @@ export default function AdminStudents() {
       setSelectedStudent(null);
       setOriginalStudent(null);
       fetchStudents();
-    } catch (error: any) {
+    } catch (error) {
       toast({
+        variant: "destructive",
         title: "Ошибка",
-        description: error.message,
+        description: getErrorMessage(error) || "Не удалось удалить студента",
         variant: "destructive",
       });
     }
@@ -1828,13 +1815,16 @@ export default function AdminStudents() {
 
                         if (error) throw error;
 
-                        toast({ title: "Успешно", description: "Заявка обновлена" });
+                        toast({
+        variant: "success",
+        title: "Успешно", description: "Заявка обновлена" });
                         setIsApplicationDialogOpen(false);
                         fetchApplications();
-                      } catch (error: any) {
+                      } catch (error) {
                         toast({
+                          variant: "destructive",
                           title: "Ошибка",
-                          description: error.message,
+                          description: getErrorMessage(error),
                           variant: "destructive",
                         });
                       }
@@ -1857,14 +1847,17 @@ export default function AdminStudents() {
 
                           if (error) throw error;
 
-                          toast({ title: "Успешно", description: "Заявка удалена" });
+                          toast({
+        variant: "success",
+        title: "Успешно", description: "Заявка удалена" });
                           setIsApplicationDialogOpen(false);
                           setSelectedApplication(null);
                           fetchApplications();
-                        } catch (error: any) {
+                        } catch (error) {
                           toast({
+                            variant: "destructive",
                             title: "Ошибка",
-                            description: error.message,
+                            description: getErrorMessage(error),
                             variant: "destructive",
                           });
                         }
@@ -1999,10 +1992,12 @@ export default function AdminStudents() {
 
                         if (!error) {
                           setDormitoryRequest(selectedDormitory);
-                          toast({ title: "Успешно", description: "Заявка на общежитие обновлена" });
+                          toast({
+        variant: "success",
+        title: "Успешно", description: "Заявка на общежитие обновлена" });
                           setIsDormitoryDialogOpen(false);
                         } else {
-                          toast({ title: "Ошибка", description: error.message, variant: "destructive" });
+                          toast({ title: "Ошибка", description: getErrorMessage(error), variant: "destructive" });
                         }
                       }
                     }}
@@ -2023,14 +2018,17 @@ export default function AdminStudents() {
 
                           if (error) throw error;
 
-                          toast({ title: "Успешно", description: "Заявка удалена" });
+                          toast({
+        variant: "success",
+        title: "Успешно", description: "Заявка удалена" });
                           setIsDormitoryDialogOpen(false);
                           setDormitoryRequest(null);
                           fetchDormitoryRequest();
-                        } catch (error: any) {
+                        } catch (error) {
                           toast({
+                            variant: "destructive",
                             title: "Ошибка",
-                            description: error.message,
+                            description: getErrorMessage(error),
                             variant: "destructive",
                           });
                         }
@@ -2200,10 +2198,12 @@ export default function AdminStudents() {
 
                         if (!error) {
                           setTransferRequest(selectedTransfer);
-                          toast({ title: "Успешно", description: "Заявка на трансфер обновлена" });
+                          toast({
+        variant: "success",
+        title: "Успешно", description: "Заявка на трансфер обновлена" });
                           setIsTransferDialogOpen(false);
                         } else {
-                          toast({ title: "Ошибка", description: error.message, variant: "destructive" });
+                          toast({ title: "Ошибка", description: getErrorMessage(error), variant: "destructive" });
                         }
                       }
                     }}
@@ -2224,14 +2224,17 @@ export default function AdminStudents() {
 
                           if (error) throw error;
 
-                          toast({ title: "Успешно", description: "Заявка удалена" });
+                          toast({
+        variant: "success",
+        title: "Успешно", description: "Заявка удалена" });
                           setIsTransferDialogOpen(false);
                           setTransferRequest(null);
                           fetchTransferRequest();
-                        } catch (error: any) {
+                        } catch (error) {
                           toast({
+                            variant: "destructive",
                             title: "Ошибка",
-                            description: error.message,
+                            description: getErrorMessage(error),
                             variant: "destructive",
                           });
                         }

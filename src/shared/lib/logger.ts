@@ -3,7 +3,6 @@
  * - Логирует в консоль (dev)
  * - Сохраняет в БД (error_logs таблица)
  * - Собирает контекст (user, browser, url)
- * - Интегрируется с Sentry (когда подключим)
  */
 
 import { supabase } from '@shared/api/supabase/client';
@@ -125,6 +124,7 @@ class Logger {
     if (this.isDevelopment || level === 'error' || level === 'critical') {
       const consoleMethod = level === 'error' || level === 'critical' ? 'error' :
                            level === 'warning' ? 'warn' : 'log';
+      // eslint-disable-next-line no-console
       console[consoleMethod](
         `[${level.toUpperCase()}]${componentName ? ` [${componentName}]` : ''} ${message}`,
         error || ''
@@ -152,26 +152,6 @@ class Logger {
 
       await this.saveToDatabase(entry);
     }
-
-    // 3. Отправка в Sentry/GlitchTip (ОТКЛЮЧЕНО)
-    // if (level === 'error' || level === 'critical') {
-    //   try {
-    //     // @ts-ignore - Sentry может быть не установлен
-    //     if (typeof window !== 'undefined' && window.Sentry) {
-    //       // @ts-ignore
-    //       window.Sentry.captureException(error || new Error(message), {
-    //         level: level === 'critical' ? 'fatal' : 'error',
-    //         tags: {
-    //           component: componentName,
-    //           source,
-    //         },
-    //         extra: additionalData,
-    //       });
-    //     }
-    //   } catch (err) {
-    //     // Игнорируем ошибки Sentry
-    //   }
-    // }
   }
 
   /**
@@ -215,6 +195,3 @@ class Logger {
 
 // Singleton instance
 export const logger = new Logger();
-
-// Экспорт для использования в других местах
-export default logger;

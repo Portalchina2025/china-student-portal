@@ -1,6 +1,8 @@
 import { useState } from 'react';
+
 import { supabase } from '@shared/api/supabase/client';
-import { UniversityImportRow, ImportReport } from '@shared/lib/csvParser';
+import { ImportReport,UniversityImportRow } from '@shared/lib/csvParser';
+import { getErrorMessage } from '@shared/lib/error';
 
 export function useUniversityImport() {
   const [isImporting, setIsImporting] = useState(false);
@@ -58,11 +60,11 @@ export function useUniversityImport() {
           }
 
           results.push({ success: true, isUpdate });
-        } catch (error: any) {
+        } catch (error) {
           results.push({
             success: false,
             isUpdate: false,
-            error: `${row.name_en}: ${error.message}`,
+            error: `${row.name_en}: ${getErrorMessage(error)}`,
           });
         }
 

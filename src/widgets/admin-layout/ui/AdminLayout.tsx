@@ -1,29 +1,29 @@
-import { useState, useEffect } from "react";
+import { useEffect,useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { Button } from "@shared/ui/button";
-import { useAuth } from "@entities/session/model/useAuth";
-import { supabase } from "@shared/api/supabase/client";
 import {
-  LayoutDashboard,
-  Users,
-  FileText,
-  Settings,
-  LogOut,
-  Menu,
-  X,
-  Shield,
-  History,
   Building2,
   Car,
-  UserPlus
-} from "lucide-react";
+  FileText,
+  History,
+  LayoutDashboard,
+  LogOut,
+  Menu,
+  Settings,
+  Shield,
+  UserPlus,
+  Users,
+  X} from "lucide-react";
+
+import { supabase } from "@shared/api/supabase/client";
+import { Button } from "@shared/ui/button";
+import { useAuth } from "@entities/session";
 
 interface AdminLayoutProps {
   children: React.ReactNode;
   currentPage?: string;
 }
 
-export default function AdminLayout({ children, currentPage = '' }: AdminLayoutProps) {
+export function AdminLayout({ children, currentPage = '' }: AdminLayoutProps) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [adminName, setAdminName] = useState("");
   const navigate = useNavigate();

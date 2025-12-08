@@ -1,22 +1,25 @@
 import { useState } from "react";
+import { AlertCircle } from "lucide-react";
+
+import { supabase } from "@shared/api/supabase/client";
+import type { Tables } from "@shared/api/supabase/types";
+import { useToast } from "@shared/hooks/use-toast";
+import { getErrorMessage } from '@shared/lib/error';
+import { Alert, AlertDescription } from "@shared/ui/alert";
+import { Button } from "@shared/ui/button";
 import {
   Dialog,
   DialogContent,
   DialogHeader,
   DialogTitle,
 } from "@shared/ui/dialog";
-import { Button } from "@shared/ui/button";
 import { Input } from "@shared/ui/input";
 import { Label } from "@shared/ui/label";
 import { Progress } from "@shared/ui/progress";
-import { Alert, AlertDescription } from "@shared/ui/alert";
-import { AlertCircle } from "lucide-react";
-import { useToast } from "@shared/hooks/use-toast";
-import { useFileUpload, useFileDelete } from "@/shared/hooks";
-import { validateFile, formatFileSize, generateUniqueFileName } from "@/shared/lib/validation";
+
+import { useFileDelete,useFileUpload } from "@/shared/hooks";
+import { formatFileSize, generateUniqueFileName,validateFile } from "@/shared/lib/validation";
 import type { StorageBucket } from "@/shared/types";
-import { supabase } from "@shared/api/supabase/client";
-import type { Tables } from "@shared/api/supabase/types";
 
 type UsefulFile = Tables<"useful_files">;
 
@@ -41,7 +44,7 @@ const ALLOWED_MIME_TYPES = [
 
 const MAX_FILE_SIZE = 20 * 1024 * 1024; // 20MB
 
-export default function FileReplaceDialog({
+export function FileReplaceDialog({
   file,
   open,
   onClose,
@@ -56,6 +59,7 @@ export default function FileReplaceDialog({
   const handleReplace = async () => {
     if (!newFile) {
       toast({
+        variant: "destructive",
         title: "Ошибка",
         description: "Выберите новый файл",
         variant: "destructive",
@@ -122,13 +126,14 @@ export default function FileReplaceDialog({
       }
 
       toast({
+        variant: "success",
         title: "Успешно",
         description: "Файл заменен",
       });
 
       onSuccess();
     } catch (error) {
-      const message = error instanceof Error ? error.message : "Неизвестная ошибка";
+      const message = error instanceof Error ? getErrorMessage(error) : "Неизвестная ошибка";
       toast({
         title: "Ошибка замены файла",
         description: message,

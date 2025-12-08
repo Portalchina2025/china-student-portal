@@ -1,6 +1,7 @@
 import { ReactNode } from "react";
 import { Navigate, useLocation } from "react-router-dom";
-import { useAuth } from "@entities/session/model/useAuth";
+
+import { useAuth } from "@entities/session";
 
 interface AuthGuardProps {
   children: ReactNode;

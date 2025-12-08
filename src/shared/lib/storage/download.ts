@@ -5,10 +5,11 @@
  * and triggering browser downloads.
  */
 
-import type { DownloadOptions, FileDownloadResult, StorageBucket } from '@/shared/types';
 import { bucket, getPublicUrl, getSignedUrl } from './client';
-import { createStorageError } from './errors';
 import { getBucketConfig } from './config';
+import { createStorageError } from './errors';
+
+import type { DownloadOptions, FileDownloadResult, StorageBucket } from '@/shared/types';
 
 /**
  * Triggers a browser download for a Blob

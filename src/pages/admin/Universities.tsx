@@ -1,6 +1,13 @@
-import { useState, useEffect } from "react";
+import { useEffect,useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { Building2,ChevronDown, ChevronUp, FileText, Plus, Search, Trash2, University as UniversityIcon, Upload } from "lucide-react";
+
+import { supabase } from "@shared/api/supabase/client";
+import { useToast } from "@shared/hooks/use-toast";
+import { logAdminActivity } from "@shared/lib/activityLog";
+import { getErrorMessage } from '@shared/lib/error';
+import { EDIT_DIALOG_STYLES } from "@shared/styles/editDialogStyles";
 import { Button } from "@shared/ui/button";
-import { Input } from "@shared/ui/input";
 import { Card, CardContent, CardHeader, CardTitle } from "@shared/ui/card";
 import {
   Dialog,
@@ -9,14 +16,8 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@shared/ui/dialog";
+import { Input } from "@shared/ui/input";
 import { Label } from "@shared/ui/label";
-import { Textarea } from "@shared/ui/textarea";
-import { Plus, Search, Trash2, Upload, ChevronUp, ChevronDown, University as UniversityIcon, FileText, Building2 } from "lucide-react";
-import { EDIT_DIALOG_STYLES } from "@shared/styles/editDialogStyles";
-import { useNavigate } from "react-router-dom";
-import { supabase } from "@shared/api/supabase/client";
-import { useToast } from "@shared/hooks/use-toast";
-import { logAdminActivity } from "@shared/lib/activityLog";
 import {
   Select,
   SelectContent,
@@ -24,6 +25,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@shared/ui/select";
+import { Textarea } from "@shared/ui/textarea";
 
 interface University {
   id: string;
@@ -67,10 +69,11 @@ export default function Universities() {
 
       if (error) throw error;
       setUniversities(data || []);
-    } catch (error: any) {
+    } catch (error) {
       toast({
+        variant: "destructive",
         title: "Ошибка",
-        description: error.message,
+        description: getErrorMessage(error),
         variant: "destructive",
       });
     } finally {
@@ -139,10 +142,11 @@ export default function Universities() {
       setIsDialogOpen(false);
       resetForm();
       fetchUniversities();
-    } catch (error: any) {
+    } catch (error) {
       toast({
+        variant: "destructive",
         title: "Ошибка",
-        description: error.message,
+        description: getErrorMessage(error),
         variant: "destructive",
       });
     }
@@ -170,10 +174,11 @@ export default function Universities() {
 
       toast({ title: "Университет удален" });
       fetchUniversities();
-    } catch (error: any) {
+    } catch (error) {
       toast({
+        variant: "destructive",
         title: "Ошибка",
-        description: error.message,
+        description: getErrorMessage(error),
         variant: "destructive",
       });
     }

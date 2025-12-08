@@ -5,8 +5,8 @@
  * including size, MIME type, and extension checks.
  */
 
-import type { FileValidationResult } from '@/shared/types';
 import { STORAGE_CONFIG } from '@/shared/config';
+import type { FileValidationResult } from '@/shared/types';
 
 /**
  * Validates file size against a maximum limit

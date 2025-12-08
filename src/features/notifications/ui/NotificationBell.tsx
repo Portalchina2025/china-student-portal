@@ -1,8 +1,9 @@
-import { Bell } from "lucide-react";
-import { Button } from "@shared/ui/button";
-import { Badge } from "@shared/ui/badge";
 import { useNavigate } from "react-router-dom";
-import { useNotifications } from "@entities/notification/model/useNotifications";
+import { Bell } from "lucide-react";
+
+import { Badge } from "@shared/ui/badge";
+import { Button } from "@shared/ui/button";
+import { useNotifications } from "@entities/notification";
 
 export function NotificationBell() {
   const navigate = useNavigate();

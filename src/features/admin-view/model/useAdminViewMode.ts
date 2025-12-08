@@ -1,9 +1,10 @@
-import { useParams, useNavigate } from "react-router-dom";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { supabase } from "@shared/api/supabase/client";
-import { useAuth } from "@entities/session/model/useAuth";
-import { recordAdminStudentActivity } from "@shared/lib/adminActivity";
 import { useEffect } from "react";
+import { useNavigate,useParams } from "react-router-dom";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+
+import { supabase } from "@shared/api/supabase/client";
+import { recordAdminStudentActivity } from "@shared/lib/adminActivity";
+import { useAuth } from "@entities/session";
 
 type StudentProfile = {
   first_name: string;

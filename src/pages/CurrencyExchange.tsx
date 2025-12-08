@@ -1,18 +1,18 @@
-import { useState, useEffect } from "react";
-import { Card, CardContent, CardHeader, CardTitle } from "@shared/ui/card";
-import { Button } from "@shared/ui/button";
-import { Badge } from "@shared/ui/badge";
+import { useEffect,useState } from "react";
 import {
+  AlertCircle,
   CreditCard,
   Download,
   ExternalLink,
-  AlertCircle,
+  FileText,
   MessageCircle,
-  Smartphone,
-  FileText
-} from "lucide-react";
-import { useAdminViewMode } from "@features/admin-view/model/useAdminViewMode";
+  Smartphone} from "lucide-react";
+
 import { supabase } from "@shared/api/supabase/client";
+import { Badge } from "@shared/ui/badge";
+import { Button } from "@shared/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@shared/ui/card";
+import { useAdminViewMode } from "@features/admin-view";
 
 const paymentMethods = [
   {

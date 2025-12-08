@@ -1,8 +1,9 @@
-import { useState, useEffect } from "react";
-import { Card, CardContent } from "@shared/ui/card";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@shared/ui/select";
+import { useEffect,useState } from "react";
+
 import { supabase } from "@shared/api/supabase/client";
-import { DataTable, Column } from "@shared/ui/data-table/DataTable";
+import { Card, CardContent } from "@shared/ui/card";
+import { Column,DataTable } from "@shared/ui/data-table/DataTable";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@shared/ui/select";
 
 interface ActivityLog {
   id: string;
@@ -60,7 +61,6 @@ export default function ActivityHistory() {
         throw error;
       }
 
-      console.log('Fetched activities:', data);
       setActivities(data || []);
     } catch (error) {
       console.error('Error fetching activities:', error);

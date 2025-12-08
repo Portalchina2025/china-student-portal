@@ -5,10 +5,11 @@
  * with progress tracking and retry logic.
  */
 
-import type { UploadOptions, FileUploadResult } from '@/shared/types';
 import { bucket, getPublicUrl } from './client';
+import { getBucketConfig,UPLOAD_CONFIG } from './config';
 import { createStorageError, STORAGE_ERROR_CODES } from './errors';
-import { UPLOAD_CONFIG, getBucketConfig } from './config';
+
+import type { FileUploadResult,UploadOptions } from '@/shared/types';
 
 /**
  * Calculates exponential backoff delay

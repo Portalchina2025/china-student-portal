@@ -1,12 +1,12 @@
-import { useState, useEffect } from "react";
-import { Card, CardContent, CardHeader, CardTitle } from "@shared/ui/card";
-import { Input } from "@shared/ui/input";
-import { Label } from "@shared/ui/label";
-import { Button } from "@shared/ui/button";
-import { Mail, Lock, User } from "lucide-react";
+import { useEffect,useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import { Lock, Mail, User } from "lucide-react";
+
 import { supabase } from "@shared/api/supabase/client";
 import { useToast } from "@shared/hooks/use-toast";
+import { getErrorMessage } from '@shared/lib/error';
+import { Button } from "@shared/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@shared/ui/card";
 import {
   Dialog,
   DialogContent,
@@ -15,6 +15,8 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@shared/ui/dialog";
+import { Input } from "@shared/ui/input";
+import { Label } from "@shared/ui/label";
 
 export default function Login() {
   const [email, setEmail] = useState("");
@@ -79,10 +81,10 @@ export default function Login() {
           navigate('/profile');
         }
       }
-    } catch (error: any) {
+    } catch (error) {
       toast({
         title: "Ошибка входа",
-        description: error.message || "Неверный email или пароль",
+        description: getErrorMessage(error) || "Неверный email или пароль",
         variant: "destructive",
       });
     } finally {
@@ -122,10 +124,11 @@ export default function Login() {
       });
       setIsResetDialogOpen(false);
       setResetEmail("");
-    } catch (error: any) {
+    } catch (error) {
       toast({
+        variant: "destructive",
         title: "Ошибка",
-        description: error.message || "Не удалось отправить письмо",
+        description: getErrorMessage(error) || "Не удалось отправить письмо",
         variant: "destructive",
       });
     } finally {

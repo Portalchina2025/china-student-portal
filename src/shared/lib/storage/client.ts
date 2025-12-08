@@ -6,8 +6,10 @@
  */
 
 import { supabase } from '@shared/api/supabase/client';
-import type { StorageBucket } from '@/shared/types';
+
 import { createStorageError, STORAGE_ERROR_CODES } from './errors';
+
+import type { StorageBucket } from '@/shared/types';
 
 /**
  * Gets a reference to a storage bucket

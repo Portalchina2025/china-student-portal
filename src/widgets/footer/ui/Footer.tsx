@@ -1,7 +1,8 @@
-import { Mail, Phone, MapPin } from "lucide-react";
+import { Mail, MapPin,Phone } from "lucide-react";
+
 import { Separator } from "@shared/ui/separator";
 
-export default function Footer() {
+export function Footer() {
   return (
     <footer className="mt-auto">
       <Separator className="my-0" />

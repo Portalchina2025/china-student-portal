@@ -1,7 +1,7 @@
 import * as React from "react";
 import * as PopoverPrimitive from "@radix-ui/react-popover";
-import { createSafariPortal } from "@shared/lib/safari-portal";
 
+import { createSafariPortal } from "@shared/lib/safari-portal";
 import { cn } from "@shared/lib/utils";
 
 const Popover = PopoverPrimitive.Root;
@@ -29,4 +29,4 @@ const PopoverContent = React.forwardRef<
 ));
 PopoverContent.displayName = PopoverPrimitive.Content.displayName;
 
-export { Popover, PopoverTrigger, PopoverContent };
+export { Popover, PopoverContent,PopoverTrigger };

@@ -1,6 +1,8 @@
-import { useState, useEffect } from 'react';
+import { useEffect,useState } from 'react';
+
 import { supabase } from '@shared/api/supabase/client';
 import { useToast } from '@shared/hooks/use-toast';
+import { getErrorMessage } from '@shared/lib/error';
 
 export interface UsefulFile {
   id: string;
@@ -32,10 +34,10 @@ export function useUsefulFiles() {
 
       if (error) throw error;
       setFiles(data || []);
-    } catch (error: any) {
+    } catch (error) {
       toast({
         title: 'Ошибка',
-        description: error.message,
+        description: getErrorMessage(error),
         variant: 'destructive',
       });
     } finally {
@@ -90,10 +92,10 @@ export function useUsefulFiles() {
       });
 
       await fetchFiles();
-    } catch (error: any) {
+    } catch (error) {
       toast({
         title: 'Ошибка загрузки',
-        description: error.message,
+        description: getErrorMessage(error),
         variant: 'destructive',
       });
     } finally {
@@ -130,10 +132,10 @@ export function useUsefulFiles() {
         title: 'Успешно',
         description: 'Файл скачан',
       });
-    } catch (error: any) {
+    } catch (error) {
       toast({
         title: 'Ошибка скачивания',
-        description: error.message,
+        description: getErrorMessage(error),
         variant: 'destructive',
       });
     }
@@ -160,10 +162,10 @@ export function useUsefulFiles() {
       });
 
       await fetchFiles();
-    } catch (error: any) {
+    } catch (error) {
       toast({
         title: 'Ошибка удаления',
-        description: error.message,
+        description: getErrorMessage(error),
         variant: 'destructive',
       });
     }

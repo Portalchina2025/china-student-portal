@@ -1,15 +1,24 @@
-import { useState, useEffect } from "react";
+import { useEffect,useState } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { FileText, Settings, Tag, Trash2 } from "lucide-react";
+
+import { supabase } from "@shared/api/supabase/client";
+import type { Tables } from "@shared/api/supabase/types";
+import { useToast } from "@shared/hooks/use-toast";
+import { logAdminActivity } from "@shared/lib/activityLog";
+import { getErrorMessage } from '@shared/lib/error';
+import { EDIT_DIALOG_STYLES } from "@shared/styles/editDialogStyles";
+import { Button } from "@shared/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@shared/ui/card";
+import { Checkbox } from "@shared/ui/checkbox";
 import {
   Dialog,
   DialogContent,
   DialogHeader,
   DialogTitle,
 } from "@shared/ui/dialog";
-import { Button } from "@shared/ui/button";
 import { Input } from "@shared/ui/input";
 import { Label } from "@shared/ui/label";
-import { Textarea } from "@shared/ui/textarea";
 import {
   Select,
   SelectContent,
@@ -17,16 +26,10 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@shared/ui/select";
-import { Checkbox } from "@shared/ui/checkbox";
-import { useToast } from "@shared/hooks/use-toast";
-import { supabase } from "@shared/api/supabase/client";
-import type { Tables } from "@shared/api/supabase/types";
-import { Card, CardContent, CardHeader, CardTitle } from "@shared/ui/card";
-import { EDIT_DIALOG_STYLES } from "@shared/styles/editDialogStyles";
-import { FileText, Tag, Settings, Trash2 } from "lucide-react";
+import { Textarea } from "@shared/ui/textarea";
+
 import { useFileDelete } from "@/shared/hooks";
 import type { StorageBucket } from "@/shared/types";
-import { logAdminActivity } from "@shared/lib/activityLog";
 
 type UsefulFile = Tables<"useful_files">;
 type FileCategory = Tables<"file_categories">;
@@ -38,7 +41,7 @@ interface FileEditDialogProps {
   onSuccess: () => void;
 }
 
-export default function FileEditDialog({
+export function FileEditDialog({
   file,
   open,
   onClose,
@@ -84,6 +87,7 @@ export default function FileEditDialog({
   const handleSave = async () => {
     if (!formData.name.trim()) {
       toast({
+        variant: "destructive",
         title: "Ошибка",
         description: "Название файла обязательно",
         variant: "destructive",
@@ -119,13 +123,14 @@ export default function FileEditDialog({
       });
 
       toast({
+        variant: "success",
         title: "Успешно",
         description: "Метаданные файла обновлены",
       });
 
       onSuccess();
     } catch (error) {
-      const message = error instanceof Error ? error.message : "Неизвестная ошибка";
+      const message = error instanceof Error ? getErrorMessage(error) : "Неизвестная ошибка";
       toast({
         title: "Ошибка сохранения",
         description: message,
@@ -169,6 +174,7 @@ export default function FileEditDialog({
       });
 
       toast({
+        variant: "success",
         title: "Успешно",
         description: "Файл удален",
       });
@@ -176,7 +182,7 @@ export default function FileEditDialog({
       onSuccess();
       onClose();
     } catch (error) {
-      const message = error instanceof Error ? error.message : "Неизвестная ошибка";
+      const message = error instanceof Error ? getErrorMessage(error) : "Неизвестная ошибка";
       toast({
         title: "Ошибка удаления",
         description: message,
@@ -223,7 +229,9 @@ export default function FileEditDialog({
 
       if (error) throw error;
 
-      toast({ title: "Успешно", description: "Категория создана" });
+      toast({
+        variant: "success",
+        title: "Успешно", description: "Категория создана" });
 
       // Refresh categories
       await refetchCategories();
@@ -234,7 +242,7 @@ export default function FileEditDialog({
       // Reset form
       setNewCategoryName("");
     } catch (error) {
-      const message = error instanceof Error ? error.message : "Неизвестная ошибка";
+      const message = error instanceof Error ? getErrorMessage(error) : "Неизвестная ошибка";
       toast({ title: "Ошибка", description: message, variant: "destructive" });
     }
   };

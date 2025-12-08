@@ -1,13 +1,15 @@
-import { useState, useEffect } from "react";
+import { useEffect,useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { Lock, Mail, Shield, User } from "lucide-react";
+
+import { supabase } from "@shared/api/supabase/client";
+import { useToast } from "@shared/hooks/use-toast";
+import { getErrorMessage } from '@shared/lib/error';
+import { Alert, AlertDescription } from "@shared/ui/alert";
+import { Button } from "@shared/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@shared/ui/card";
 import { Input } from "@shared/ui/input";
 import { Label } from "@shared/ui/label";
-import { Button } from "@shared/ui/button";
-import { Mail, Lock, Shield, User } from "lucide-react";
-import { useNavigate } from "react-router-dom";
-import { supabase } from "@shared/api/supabase/client";
-import { useToast } from "@shared/hooks/use-toast";
-import { Alert, AlertDescription } from "@shared/ui/alert";
 
 export default function CreateFirstAdmin() {
   const [email, setEmail] = useState("");
@@ -55,6 +57,7 @@ export default function CreateFirstAdmin() {
 
     if (password !== confirmPassword) {
       toast({
+        variant: "destructive",
         title: "Ошибка",
         description: "Пароли не совпадают",
         variant: "destructive",
@@ -64,6 +67,7 @@ export default function CreateFirstAdmin() {
 
     if (password.length < 8) {
       toast({
+        variant: "destructive",
         title: "Ошибка",
         description: "Пароль должен содержать минимум 8 символов",
         variant: "destructive",
@@ -98,10 +102,11 @@ export default function CreateFirstAdmin() {
       setTimeout(() => {
         navigate("/admin/login");
       }, 2000);
-    } catch (error: any) {
+    } catch (error) {
       toast({
+        variant: "destructive",
         title: "Ошибка",
-        description: error.message || "Не удалось создать администратора",
+        description: getErrorMessage(error) || "Не удалось создать администратора",
         variant: "destructive",
       });
     } finally {

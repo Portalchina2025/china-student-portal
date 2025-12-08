@@ -1,7 +1,8 @@
-import { useState, ReactNode, useLayoutEffect, useRef } from "react";
+import { ReactNode, useLayoutEffect, useRef,useState } from "react";
+import { ChevronDown,ChevronUp, Search } from "lucide-react";
+
 import { Card } from "@shared/ui/card";
 import { Input } from "@shared/ui/input";
-import { Search, ChevronUp, ChevronDown } from "lucide-react";
 
 export interface Column<T> {
   key: string;

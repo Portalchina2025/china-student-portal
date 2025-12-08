@@ -1,9 +1,21 @@
-import { useState, useEffect } from "react";
-import { Card, CardContent } from "@shared/ui/card";
-import { Label } from "@shared/ui/label";
+import { useEffect,useState } from "react";
+import { useParams } from "react-router-dom";
+import { Car, MapPin,Plus } from "lucide-react";
+
+import { supabase } from "@shared/api/supabase/client";
+import { useToast } from "@shared/hooks/use-toast";
+import { getErrorMessage } from '@shared/lib/error';
+import { getEntityLink,getTransferNotification } from "@shared/lib/notificationTemplates";
 import { Button } from "@shared/ui/button";
-import { Textarea } from "@shared/ui/textarea";
+import { Card, CardContent } from "@shared/ui/card";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from "@shared/ui/dialog";
 import { Input } from "@shared/ui/input";
+import { Label } from "@shared/ui/label";
 import {
   Select,
   SelectContent,
@@ -11,48 +23,15 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@shared/ui/select";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from "@shared/ui/dialog";
-import { supabase } from "@shared/api/supabase/client";
-import { useAuth } from "@entities/session/model/useAuth";
-import { useToast } from "@shared/hooks/use-toast";
-import { useParams } from "react-router-dom";
-import { useAdminViewMode } from "@features/admin-view/model/useAdminViewMode";
-import { Car, Plus, MapPin } from "lucide-react";
-import { getTransferNotification, getEntityLink } from "@shared/lib/notificationTemplates";
+import { Textarea } from "@shared/ui/textarea";
+import { useAuth } from "@entities/session";
+import { useAdminViewMode } from "@features/admin-view";
 
-// Status info for transfer requests
-const getTransferStatusInfo = (status: string) => {
-  switch (status) {
-    case 'pending':
-      return { label: 'На рассмотрении', variant: 'secondary' as const, emoji: '⏳' };
-    case 'processing':
-      return { label: 'В обработке', variant: 'default' as const, emoji: '🔄' };
-    case 'approved':
-      return { label: 'Одобрено', variant: 'default' as const, emoji: '✅' };
-    case 'completed':
-      return { label: 'Завершено', variant: 'default' as const, emoji: '🏁' };
-    case 'rejected':
-      return { label: 'Отклонено', variant: 'destructive' as const, emoji: '❌' };
-    default:
-      return { label: status, variant: 'secondary' as const, emoji: '❓' };
-  }
-};
+import { getTransferStatusInfo, TRANSFER_STATUS_PROGRESS, TransferStatus } from "@shared/const";
 
 // Progress calculation based on status
 const getProgressByStatus = (status: string): number => {
-  switch (status) {
-    case 'pending': return 25;
-    case 'processing': return 50;
-    case 'approved': return 75;
-    case 'completed': return 100;
-    case 'rejected': return 0;
-    default: return 0;
-  }
+  return TRANSFER_STATUS_PROGRESS[status as TransferStatus] ?? 0;
 };
 
 export default function Transfer() {
@@ -114,7 +93,7 @@ export default function Transfer() {
 
     setLoading(false);
     if (error) {
-      toast({ title: "Ошибка", description: error.message, variant: "destructive" });
+      toast({ title: "Ошибка", description: getErrorMessage(error), variant: "destructive" });
     } else {
       // Send notification about new transfer request
       const notification = getTransferNotification('pending');
@@ -136,7 +115,9 @@ export default function Transfer() {
         // Don't block the creation if notification fails
       }
 
-      toast({ title: "Успешно", description: "Заявка на трансфер отправлена" });
+      toast({
+        variant: "success",
+        title: "Успешно", description: "Заявка на трансфер отправлена" });
       setUniversityCity("");
       setFromLocation("");
       setToLocation("");

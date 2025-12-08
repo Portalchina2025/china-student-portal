@@ -4,9 +4,10 @@
  */
 
 import React, { Component, ErrorInfo, ReactNode } from 'react';
+import { AlertCircle, Home,RefreshCw } from 'lucide-react';
+
 import { logger } from '@shared/lib/logger';
 import { Button } from '@shared/ui/button';
-import { AlertCircle, RefreshCw, Home } from 'lucide-react';
 
 interface Props {
   children: ReactNode;

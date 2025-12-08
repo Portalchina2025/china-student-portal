@@ -1,12 +1,14 @@
-import { useState, useEffect } from "react";
+import { useEffect,useState } from "react";
+import { useNavigate, useSearchParams } from "react-router-dom";
+import { Lock, Shield, User } from "lucide-react";
+
+import { supabase } from "@shared/api/supabase/client";
+import { useToast } from "@shared/hooks/use-toast";
+import { getErrorMessage } from '@shared/lib/error';
+import { Button } from "@shared/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@shared/ui/card";
 import { Input } from "@shared/ui/input";
 import { Label } from "@shared/ui/label";
-import { Button } from "@shared/ui/button";
-import { Lock, Shield, User } from "lucide-react";
-import { useNavigate, useSearchParams } from "react-router-dom";
-import { supabase } from "@shared/api/supabase/client";
-import { useToast } from "@shared/hooks/use-toast";
 
 export default function ResetPassword() {
   const [password, setPassword] = useState("");
@@ -24,7 +26,6 @@ export default function ResetPassword() {
     supabase.auth.onAuthStateChange((event, session) => {
       if (event === "PASSWORD_RECOVERY") {
         // User clicked the reset link and is authenticated
-        console.log("Password recovery mode activated");
       }
     });
   }, []);
@@ -34,6 +35,7 @@ export default function ResetPassword() {
 
     if (password !== confirmPassword) {
       toast({
+        variant: "destructive",
         title: "Ошибка",
         description: "Пароли не совпадают",
         variant: "destructive",
@@ -43,6 +45,7 @@ export default function ResetPassword() {
 
     if (password.length < 8) {
       toast({
+        variant: "destructive",
         title: "Ошибка",
         description: "Пароль должен содержать минимум 8 символов",
         variant: "destructive",
@@ -68,10 +71,11 @@ export default function ResetPassword() {
       setTimeout(() => {
         navigate(isAdmin ? "/admin/login" : "/login");
       }, 1500);
-    } catch (error: any) {
+    } catch (error) {
       toast({
+        variant: "destructive",
         title: "Ошибка",
-        description: error.message || "Не удалось изменить пароль",
+        description: getErrorMessage(error) || "Не удалось изменить пароль",
         variant: "destructive",
       });
     } finally {

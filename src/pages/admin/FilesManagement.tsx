@@ -1,8 +1,16 @@
 import { useState } from "react";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { ChevronDown, ChevronUp, Download, Edit2, FileText, GripVertical,Plus, Search, Settings, Trash2, Upload as UploadIcon } from "lucide-react";
+
+import { supabase } from "@shared/api/supabase/client";
+import type { Tables } from "@shared/api/supabase/types";
+import { useToast } from "@shared/hooks/use-toast";
+import { logAdminActivity } from "@shared/lib/activityLog";
+import { getErrorMessage } from '@shared/lib/error';
+import { Badge } from "@shared/ui/badge";
 import { Button } from "@shared/ui/button";
-import { Input } from "@shared/ui/input";
 import { Card, CardContent, CardHeader, CardTitle } from "@shared/ui/card";
+import { Checkbox } from "@shared/ui/checkbox";
 import {
   Dialog,
   DialogContent,
@@ -10,9 +18,9 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@shared/ui/dialog";
+import { Input } from "@shared/ui/input";
 import { Label } from "@shared/ui/label";
-import { Textarea } from "@shared/ui/textarea";
-import { Plus, Search, FileText, Download, Upload as UploadIcon, ChevronUp, ChevronDown, Settings, Trash2, Edit2, GripVertical } from "lucide-react";
+import { Progress } from "@shared/ui/progress";
 import {
   Select,
   SelectContent,
@@ -20,18 +28,13 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@shared/ui/select";
-import { Checkbox } from "@shared/ui/checkbox";
-import { Progress } from "@shared/ui/progress";
-import { Badge } from "@shared/ui/badge";
-import { useToast } from "@shared/hooks/use-toast";
-import { useFileUpload, useFileDownload, useFileDelete } from "@/shared/hooks";
-import { validateFile, formatFileSize, generateUniqueFileName } from "@/shared/lib/validation";
+import { Textarea } from "@shared/ui/textarea";
+import { FileEditDialog } from "@features/file-edit";
+import { FileReplaceDialog } from "@features/file-replace";
+
+import { useFileDelete,useFileDownload, useFileUpload } from "@/shared/hooks";
+import { formatFileSize, generateUniqueFileName,validateFile } from "@/shared/lib/validation";
 import type { StorageBucket } from "@/shared/types";
-import { supabase } from "@shared/api/supabase/client";
-import type { Tables } from "@shared/api/supabase/types";
-import FileEditDialog from "@features/file-edit/ui/FileEditDialog";
-import FileReplaceDialog from "@features/file-replace/ui/FileReplaceDialog";
-import { logAdminActivity } from "@shared/lib/activityLog";
 
 type UsefulFile = Tables<"useful_files">;
 type FileCategory = Tables<"file_categories">;
@@ -174,6 +177,7 @@ export default function FilesManagement() {
       });
 
       toast({
+        variant: "success",
         title: "Успешно",
         description: "Файл загружен",
       });
@@ -185,7 +189,7 @@ export default function FilesManagement() {
     onError: (error: Error) => {
       toast({
         title: "Ошибка загрузки",
-        description: error.message,
+        description: getErrorMessage(error),
         variant: "destructive",
       });
     },
@@ -217,6 +221,7 @@ export default function FilesManagement() {
     },
     onSuccess: () => {
       toast({
+        variant: "success",
         title: "Успешно",
         description: "Файл скачан",
       });
@@ -225,7 +230,7 @@ export default function FilesManagement() {
     onError: (error: Error) => {
       toast({
         title: "Ошибка скачивания",
-        description: error.message,
+        description: getErrorMessage(error),
         variant: "destructive",
       });
     },
@@ -263,12 +268,14 @@ export default function FilesManagement() {
       if (error) throw error;
     },
     onSuccess: () => {
-      toast({ title: "Успешно", description: "Категория создана" });
+      toast({
+        variant: "success",
+        title: "Успешно", description: "Категория создана" });
       queryClient.invalidateQueries({ queryKey: ["file-categories"] });
       setCategoryFormData({ label: "" });
     },
     onError: (error: Error) => {
-      toast({ title: "Ошибка", description: error.message, variant: "destructive" });
+      toast({ title: "Ошибка", description: getErrorMessage(error), variant: "destructive" });
     },
   });
 
@@ -279,13 +286,15 @@ export default function FilesManagement() {
       if (error) throw error;
     },
     onSuccess: () => {
-      toast({ title: "Успешно", description: "Категория обновлена" });
+      toast({
+        variant: "success",
+        title: "Успешно", description: "Категория обновлена" });
       queryClient.invalidateQueries({ queryKey: ["file-categories"] });
       setEditingCategory(null);
       setCategoryFormData({ label: "" });
     },
     onError: (error: Error) => {
-      toast({ title: "Ошибка", description: error.message, variant: "destructive" });
+      toast({ title: "Ошибка", description: getErrorMessage(error), variant: "destructive" });
     },
   });
 
@@ -313,17 +322,20 @@ export default function FilesManagement() {
       if (error) throw error;
     },
     onSuccess: () => {
-      toast({ title: "Успешно", description: "Категория удалена" });
+      toast({
+        variant: "success",
+        title: "Успешно", description: "Категория удалена" });
       queryClient.invalidateQueries({ queryKey: ["file-categories"] });
     },
     onError: (error: Error) => {
-      toast({ title: "Ошибка", description: error.message, variant: "destructive" });
+      toast({ title: "Ошибка", description: getErrorMessage(error), variant: "destructive" });
     },
   });
 
   const handleSubmit = async () => {
     if (!selectedFile || !formData.name) {
       toast({
+        variant: "destructive",
         title: "Ошибка",
         description: "Выберите файл и укажите название",
         variant: "destructive",

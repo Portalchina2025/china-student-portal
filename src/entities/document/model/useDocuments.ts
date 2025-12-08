@@ -1,6 +1,8 @@
 import { useState } from 'react';
+
 import { supabase } from '@shared/api/supabase/client';
 import { useToast } from '@shared/hooks/use-toast';
+import { getErrorMessage } from '@shared/lib/error';
 
 export interface StudentDocument {
   id: string;
@@ -33,10 +35,10 @@ export function useDocuments(userId?: string) {
 
       if (error) throw error;
       setDocuments(data || []);
-    } catch (error: any) {
+    } catch (error) {
       toast({
         title: 'Ошибка',
-        description: error.message,
+        description: getErrorMessage(error),
         variant: 'destructive',
       });
     } finally {
@@ -93,10 +95,10 @@ export function useDocuments(userId?: string) {
 
       await fetchDocuments();
       return data;
-    } catch (error: any) {
+    } catch (error) {
       toast({
         title: 'Ошибка загрузки',
-        description: error.message,
+        description: getErrorMessage(error),
         variant: 'destructive',
       });
       return null;
@@ -120,10 +122,10 @@ export function useDocuments(userId?: string) {
       } else {
         throw new Error('Не удалось получить ссылку на документ');
       }
-    } catch (error: any) {
+    } catch (error) {
       toast({
         title: 'Ошибка открытия',
-        description: error.message,
+        description: getErrorMessage(error),
         variant: 'destructive',
       });
     }
@@ -154,11 +156,11 @@ export function useDocuments(userId?: string) {
       }
 
       await fetchDocuments();
-    } catch (error: any) {
+    } catch (error) {
       if (!silent) {
         toast({
           title: 'Ошибка удаления',
-          description: error.message,
+          description: getErrorMessage(error),
           variant: 'destructive',
         });
       }

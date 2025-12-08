@@ -1,14 +1,15 @@
-import { Toaster } from "@shared/ui/toaster";
-import { Toaster as Sonner } from "@shared/ui/sonner";
-import { TooltipProvider } from "@shared/ui/tooltip";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Routes, Route, Outlet } from "react-router-dom";
 import { lazy, Suspense, useEffect } from "react";
+import { BrowserRouter, Outlet,Route, Routes } from "react-router-dom";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+
 import AuthGuard from "@app/providers/AuthGuard";
 import ErrorBoundary from "@app/providers/ErrorBoundary";
-import Layout from "@widgets/layout/ui/Layout";
-import AdminLayout from "@widgets/admin-layout/ui/AdminLayout";
 import { QUERY_CONFIG } from "@shared/lib/constants";
+import { Toaster as Sonner } from "@shared/ui/sonner";
+import { Toaster } from "@shared/ui/toaster";
+import { TooltipProvider } from "@shared/ui/tooltip";
+import { AdminLayout } from "@widgets/admin-layout";
+import { Layout } from "@widgets/layout";
 
 // Loading component
 const PageLoader = () => (
@@ -18,10 +19,10 @@ const PageLoader = () => (
 );
 
 // Auth pages - загружаются всегда
-import Login from "@pages/Login";
 import AdminLogin from "@pages/AdminLogin";
-import ResetPassword from "@pages/ResetPassword";
+import Login from "@pages/Login";
 import NotFound from "@pages/NotFound";
+import ResetPassword from "@pages/ResetPassword";
 
 // Student pages - lazy load with prefetch loaders
 const Applications = lazy(() => import("@pages/Applications"));

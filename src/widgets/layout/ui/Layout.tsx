@@ -1,27 +1,27 @@
-import { useState, useEffect, memo } from "react";
+import { memo,useEffect, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  Bell,
+  Car,
+  CreditCard,
+  FileText,
+  FolderOpen,
+  Home,
+  LogOut,
+  Menu,
+  Shield,
+  User,
+  Users,
+  X} from "lucide-react";
+
+import { supabase } from "@shared/api/supabase/client";
 import { cn } from "@shared/lib/utils";
 import { Button } from "@shared/ui/button";
 import { Card } from "@shared/ui/card";
-import { useAuth } from "@entities/session/model/useAuth";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { supabase } from "@shared/api/supabase/client";
-import { NotificationBell } from "@features/notifications/ui/NotificationBell";
-import HelpBlock from "@shared/ui/HelpBlock";
-import {
-  User,
-  FileText,
-  Bell,
-  Home,
-  Shield,
-  Car,
-  FolderOpen,
-  CreditCard,
-  Users,
-  Menu,
-  X,
-  LogOut
-} from "lucide-react";
+import { HelpBlock } from "@shared/ui/HelpBlock";
+import { useAuth } from "@entities/session";
+import { NotificationBell } from "@features/notifications";
 
 interface LayoutProps {
   children: React.ReactNode;
@@ -304,4 +304,4 @@ const Layout = memo(function Layout({ children, adminViewMode }: LayoutProps) {
   );
 });
 
-export default Layout;
+export { Layout };

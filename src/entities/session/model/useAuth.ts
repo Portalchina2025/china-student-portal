@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
-import { User, Session } from '@supabase/supabase-js';
-import { supabase } from '@shared/api/supabase/client';
 import { useNavigate } from 'react-router-dom';
+import { Session,User } from '@supabase/supabase-js';
+
+import { supabase } from '@shared/api/supabase/client';
 
 export function useAuth() {
   const [user, setUser] = useState<User | null>(null);

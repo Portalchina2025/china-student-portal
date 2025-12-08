@@ -5,9 +5,10 @@
  * with rollback support for database operations.
  */
 
-import type { DeleteOptions, FileDeleteResult, StorageBucket } from '@/shared/types';
 import { bucket } from './client';
 import { createStorageError, STORAGE_ERROR_CODES } from './errors';
+
+import type { DeleteOptions, FileDeleteResult, StorageBucket } from '@/shared/types';
 
 /**
  * Deletes a file from storage

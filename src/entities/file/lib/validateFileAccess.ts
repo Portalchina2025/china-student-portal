@@ -6,6 +6,7 @@
  */
 
 import { supabase } from '@shared/api/supabase/client';
+
 import type { FileAccessResult } from '../model/types';
 
 /**

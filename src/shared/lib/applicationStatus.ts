@@ -1,12 +1,12 @@
+import type { LucideIcon } from "lucide-react";
 import {
-  Clock,
-  FileText,
   CheckCircle,
-  University,
+  Clock,
   Download,
+  FileText,
+  University,
   XCircle
 } from "lucide-react";
-import type { LucideIcon } from "lucide-react";
 
 export type ApplicationStatus =
   | "pending"

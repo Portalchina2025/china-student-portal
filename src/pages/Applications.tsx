@@ -1,7 +1,18 @@
-import { useState, useEffect, useRef } from "react";
-import { Card, CardContent, CardHeader, CardTitle } from "@shared/ui/card";
+import { useEffect, useRef,useState } from "react";
+import { useParams } from "react-router-dom";
+import {
+  Banknote,
+  ChevronDown,
+  ChevronUp,
+  Download,
+  FileText,
+  University} from "lucide-react";
+
+import { getApplicationStatusInfo, getProgressByStatus } from "@shared/lib/applicationStatus";
+import { EDIT_DIALOG_STYLES } from "@shared/styles/editDialogStyles";
 import { Badge } from "@shared/ui/badge";
 import { Button } from "@shared/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@shared/ui/card";
 import {
   Dialog,
   DialogContent,
@@ -10,21 +21,10 @@ import {
   DialogTrigger,
 } from "@shared/ui/dialog";
 import { Label } from "@shared/ui/label";
-import {
-  FileText,
-  University,
-  Download,
-  Banknote,
-  ChevronUp,
-  ChevronDown
-} from "lucide-react";
-import { useApplications } from "@entities/application/model/useApplications";
-import { useParams } from "react-router-dom";
-import { useAdminViewMode } from "@features/admin-view/model/useAdminViewMode";
-import { getApplicationStatusInfo, getProgressByStatus } from "@shared/lib/applicationStatus";
-import { EDIT_DIALOG_STYLES } from "@shared/styles/editDialogStyles";
-import { useDocuments } from "@entities/document/model/useDocuments";
-import { useAuth } from "@entities/session/model/useAuth";
+import { useApplications } from "@entities/application";
+import { useDocuments } from "@entities/document";
+import { useAuth } from "@entities/session";
+import { useAdminViewMode } from "@features/admin-view";
 
 export default function Applications() {
   const { user } = useAuth();

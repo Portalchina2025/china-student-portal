@@ -1,19 +1,22 @@
-import { useState, useEffect } from "react";
+import { useEffect,useState } from "react";
+import { Calendar, Clock, DollarSign, Info, MapPin, Settings, Trash2,User } from "lucide-react";
+
+import { supabase } from "@shared/api/supabase/client";
+import { useToast } from "@shared/hooks/use-toast";
+import { getErrorMessage } from '@shared/lib/error';
+import { EDIT_DIALOG_STYLES } from "@shared/styles/editDialogStyles";
+import { Badge } from "@shared/ui/badge";
 import { Button } from "@shared/ui/button";
-import { Input } from "@shared/ui/input";
 import { Card, CardContent, CardHeader, CardTitle } from "@shared/ui/card";
+import { Column,DataTable } from "@shared/ui/data-table/DataTable";
 import {
   Dialog,
   DialogContent,
   DialogHeader,
   DialogTitle,
 } from "@shared/ui/dialog";
+import { Input } from "@shared/ui/input";
 import { Label } from "@shared/ui/label";
-import { DataTable, Column } from "@shared/ui/data-table/DataTable";
-import { Badge } from "@shared/ui/badge";
-import { supabase } from "@shared/api/supabase/client";
-import { useToast } from "@shared/hooks/use-toast";
-import { User, Calendar, MapPin, DollarSign, Clock, Settings, Info, Trash2 } from "lucide-react";
 import {
   Select,
   SelectContent,
@@ -21,7 +24,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@shared/ui/select";
-import { EDIT_DIALOG_STYLES } from "@shared/styles/editDialogStyles";
 
 interface VisaRequest {
   id: string;
@@ -127,10 +129,11 @@ export default function VisaManagement() {
         setVisaSettings(settingsData);
         setSettingsId(settingsData.id);
       }
-    } catch (error: any) {
+    } catch (error) {
       toast({
+        variant: "destructive",
         title: "Ошибка",
-        description: error.message,
+        description: getErrorMessage(error),
         variant: "destructive",
       });
     } finally {
@@ -154,16 +157,18 @@ export default function VisaManagement() {
       if (error) throw error;
 
       toast({
+        variant: "success",
         title: "Успешно",
         description: "Настройки визового сервиса обновлены",
       });
 
       setIsSettingsDialogOpen(false);
       fetchData();
-    } catch (error: any) {
+    } catch (error) {
       toast({
+        variant: "destructive",
         title: "Ошибка",
-        description: error.message,
+        description: getErrorMessage(error),
         variant: "destructive",
       });
     }
@@ -185,16 +190,18 @@ export default function VisaManagement() {
       if (error) throw error;
 
       toast({
+        variant: "success",
         title: "Успешно",
         description: "Заявка обновлена",
       });
 
       setIsEditDialogOpen(false);
       fetchData();
-    } catch (error: any) {
+    } catch (error) {
       toast({
+        variant: "destructive",
         title: "Ошибка",
-        description: error.message,
+        description: getErrorMessage(error),
         variant: "destructive",
       });
     }
@@ -214,16 +221,18 @@ export default function VisaManagement() {
       if (error) throw error;
 
       toast({
+        variant: "success",
         title: "Успешно",
         description: "Заявка на визу удалена",
       });
 
       setIsEditDialogOpen(false);
       fetchData();
-    } catch (error: any) {
+    } catch (error) {
       toast({
+        variant: "destructive",
         title: "Ошибка",
-        description: error.message,
+        description: getErrorMessage(error),
         variant: "destructive",
       });
     }

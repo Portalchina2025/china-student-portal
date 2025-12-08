@@ -1,44 +1,34 @@
-import { useState, useEffect } from "react";
+import { useEffect,useState } from "react";
+import {
+  ChevronDown,
+  ChevronUp,
+  Search,
+  Settings,
+  Trash2,
+  User,
+  UserPlus,
+  Users,
+} from "lucide-react";
+
+import { supabase } from "@shared/api/supabase/client";
+import { useToast } from "@shared/hooks/use-toast";
+import { logAdminActivity } from "@shared/lib/activityLog";
+import { getErrorMessage } from '@shared/lib/error';
+import { EDIT_DIALOG_STYLES } from "@shared/styles/editDialogStyles";
+import { Badge } from "@shared/ui/badge";
 import { Button } from "@shared/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@shared/ui/card";
-import { Input } from "@shared/ui/input";
-import { Badge } from "@shared/ui/badge";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@shared/ui/select";
 import {
   Dialog,
   DialogContent,
   DialogHeader,
   DialogTitle,
 } from "@shared/ui/dialog";
+import { Input } from "@shared/ui/input";
 import { Label } from "@shared/ui/label";
-import {
-  Search,
-  ChevronUp,
-  ChevronDown,
-  Users,
-  User,
-  UserPlus,
-  Settings,
-  Trash2,
-} from "lucide-react";
-import { supabase } from "@shared/api/supabase/client";
-import { useToast } from "@shared/hooks/use-toast";
-import { EDIT_DIALOG_STYLES } from "@shared/styles/editDialogStyles";
-import { logAdminActivity } from "@shared/lib/activityLog";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@shared/ui/select";
 
-// Status info for referral requests
-const getReferralStatusInfo = (status: string) => {
-  switch (status) {
-    case 'pending':
-      return { label: 'Ожидает', variant: 'secondary' as const };
-    case 'contacted':
-      return { label: 'Связались', variant: 'default' as const };
-    case 'rejected':
-      return { label: 'Отклонено', variant: 'destructive' as const };
-    default:
-      return { label: status, variant: 'secondary' as const };
-  }
-};
+import { getReferralStatusInfo } from "@shared/const";
 
 export default function AdminReferrals() {
   const { toast } = useToast();
@@ -64,7 +54,7 @@ export default function AdminReferrals() {
       .order('created_at', { ascending: false });
 
     if (error) {
-      toast({ title: "Ошибка", description: error.message, variant: "destructive" });
+      toast({ title: "Ошибка", description: getErrorMessage(error), variant: "destructive" });
     } else {
       setRequests(data || []);
     }
@@ -83,7 +73,7 @@ export default function AdminReferrals() {
       .eq('id', selectedRequest.id);
 
     if (error) {
-      toast({ title: "Ошибка", description: error.message, variant: "destructive" });
+      toast({ title: "Ошибка", description: getErrorMessage(error), variant: "destructive" });
     } else {
       // Log update activity
       await logAdminActivity({
@@ -94,7 +84,9 @@ export default function AdminReferrals() {
         details: { status: selectedRequest.status },
       });
 
-      toast({ title: "Успешно", description: "Статус обновлён" });
+      toast({
+        variant: "success",
+        title: "Успешно", description: "Статус обновлён" });
       // Обновляем оригинальный статус, чтобы диалог не закрывался
       setOriginalStatus(selectedRequest.status);
       fetchData();
@@ -112,8 +104,9 @@ export default function AdminReferrals() {
 
       if (error) {
         toast({
+          variant: "destructive",
           title: "Ошибка",
-          description: error.message,
+          description: getErrorMessage(error),
           variant: "destructive"
         });
         return;
@@ -126,10 +119,13 @@ export default function AdminReferrals() {
         entityName: `${req?.telegram || 'Unknown'} → ${req?.friend_telegram || 'Unknown'}`,
       });
 
-      toast({ title: "Успешно", description: "Заявка удалена" });
+      toast({
+        variant: "success",
+        title: "Успешно", description: "Заявка удалена" });
       await fetchData();
     } catch (err) {
       toast({
+        variant: "destructive",
         title: "Ошибка",
         description: "Не удалось удалить заявку",
         variant: "destructive"

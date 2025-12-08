@@ -1,7 +1,7 @@
-import { Card, CardContent } from "@shared/ui/card";
 import { Button } from "@shared/ui/button";
+import { Card, CardContent } from "@shared/ui/card";
 
-export default function HelpBlock() {
+export function HelpBlock() {
   return (
     <Card className="bg-gradient-to-r from-accent/10 to-primary/10 border-accent/20">
       <CardContent className="p-6">

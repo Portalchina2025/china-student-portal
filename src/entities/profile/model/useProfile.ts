@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
+
 import { supabase } from '@shared/api/supabase/client';
-import { useAuth } from "@entities/session/model/useAuth";
+import { useAuth } from "@entities/session";
 
 export interface Profile {
   id: string;

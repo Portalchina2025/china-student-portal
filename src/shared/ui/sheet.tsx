@@ -1,9 +1,9 @@
+import * as React from "react";
 import * as SheetPrimitive from "@radix-ui/react-dialog";
-import { createSafariPortal } from "@shared/lib/safari-portal";
 import { cva, type VariantProps } from "class-variance-authority";
 import { X } from "lucide-react";
-import * as React from "react";
 
+import { createSafariPortal } from "@shared/lib/safari-portal";
 import { cn } from "@shared/lib/utils";
 
 const Sheet = SheetPrimitive.Root;

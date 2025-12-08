@@ -1,13 +1,15 @@
-import { useState, useEffect } from "react";
+import { useEffect,useState } from "react";
+import { Upload } from "lucide-react";
+
+import { Button } from "@shared/ui/button";
 import {
   Dialog,
   DialogContent,
   DialogHeader,
   DialogTitle,
 } from "@shared/ui/dialog";
-import { Label } from "@shared/ui/label";
 import { Input } from "@shared/ui/input";
-import { Button } from "@shared/ui/button";
+import { Label } from "@shared/ui/label";
 import {
   Select,
   SelectContent,
@@ -15,7 +17,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@shared/ui/select";
-import { Upload } from "lucide-react";
 
 interface DocumentUploadDialogProps {
   open: boolean;
@@ -70,7 +71,6 @@ export function DocumentUploadDialog({
       const file = files[i];
       // Если название не указано, используем оригинальное имя файла
       const finalName = documentName || file.name;
-      console.log('Uploading file:', { fileName: file.name, documentName, finalName, documentType });
       await onUpload(file, documentType, finalName);
       setUploadProgress({ current: i + 1, total: files.length });
     }
