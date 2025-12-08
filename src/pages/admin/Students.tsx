@@ -466,27 +466,27 @@ export default function AdminStudents() {
     {
       key: "last_name",
       label: "Фамилия",
-      width: "130px",
+      width: "120px",
       sortable: true,
       sortFn: (a, b) => (a.last_name || "").localeCompare(b.last_name || ""),
-      render: (student) => <span className="font-medium">{student.last_name || "—"}</span>,
+      render: (student) => <span className="font-medium text-xs whitespace-nowrap truncate block" title={student.last_name || ""}>{student.last_name || "—"}</span>,
     },
     {
       key: "first_name",
       label: "Имя",
-      width: "100px",
+      width: "90px",
       sortable: true,
       sortFn: (a, b) => (a.first_name || "").localeCompare(b.first_name || ""),
-      render: (student) => <span>{student.first_name || "—"}</span>,
+      render: (student) => <span className="text-xs whitespace-nowrap truncate block" title={student.first_name || ""}>{student.first_name || "—"}</span>,
     },
     {
       key: "middle_name",
       label: "Отчество",
-      width: "120px",
+      width: "100px",
       sortable: true,
       sortFn: (a, b) => (a.middle_name || "").localeCompare(b.middle_name || ""),
       render: (student) => (
-        <span className="text-gray-500">{student.middle_name || "—"}</span>
+        <span className="text-gray-500 text-xs whitespace-nowrap truncate block" title={student.middle_name || ""}>{student.middle_name || "—"}</span>
       ),
     },
     {
@@ -495,7 +495,7 @@ export default function AdminStudents() {
       width: "180px",
       sortable: true,
       sortFn: (a, b) => a.email.localeCompare(b.email),
-      render: (student) => <span className="text-gray-600 break-all">{student.email}</span>,
+      render: (student) => <span className="text-gray-600 text-xs whitespace-nowrap truncate block" title={student.email}>{student.email}</span>,
     },
     {
       key: "phone",
