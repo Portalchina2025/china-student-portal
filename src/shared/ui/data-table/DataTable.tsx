@@ -41,7 +41,7 @@ export function DataTable<T>({
   emptyDescription = 'Попробуйте изменить фильтры',
   loading = false,
   customActions,
-  height = 'calc(100vh - 240px)',
+  height = 'calc(100vh - 180px)',
   getRowKey,
   onLoadMore,
   hasMore = false,

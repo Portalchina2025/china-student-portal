@@ -45,39 +45,15 @@ export default defineConfig(({ mode }) => {
       // Разделение кода на чанки для оптимального кеширования
       rollupOptions: {
         output: {
-          manualChunks: (id) => {
-            // React и React DOM - редко меняются, кешируются долго
-            if (id.includes('node_modules/react') || id.includes('node_modules/react-dom')) {
-              return 'react-vendor';
-            }
-
-            // TanStack Query - редко меняется
-            if (id.includes('node_modules/@tanstack/react-query')) {
-              return 'react-query-vendor';
-            }
-
-            // Supabase - редко меняется
-            if (id.includes('node_modules/@supabase')) {
-              return 'supabase-vendor';
-            }
-
-            // shadcn/ui компоненты и зависимости (radix-ui)
-            if (id.includes('node_modules/@radix-ui') ||
-                id.includes('node_modules/class-variance-authority') ||
-                id.includes('node_modules/clsx') ||
-                id.includes('node_modules/tailwind-merge')) {
-              return 'ui-vendor';
-            }
-
-            // React Router
-            if (id.includes('node_modules/react-router')) {
-              return 'router-vendor';
-            }
-
-            // Остальные node_modules
-            if (id.includes('node_modules')) {
-              return 'vendor';
-            }
+          manualChunks: {
+            // Все vendor библиотеки в один чанк для правильного порядка загрузки
+            'vendor': [
+              'react',
+              'react-dom',
+              'react-router-dom',
+              '@tanstack/react-query',
+              '@supabase/supabase-js',
+            ],
           },
           // Оптимизация имён чанков
           chunkFileNames: 'assets/[name]-[hash].js',

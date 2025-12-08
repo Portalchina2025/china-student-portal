@@ -8,6 +8,8 @@ services:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy-data:/data
       - caddy-config:/config
+      # Статика для production
+      - static-files:/srv:ro
     environment:
       - APP_HOSTNAME=${APP_HOSTNAME}
       - SUPABASE_HOSTNAME=${SUPABASE_HOSTNAME}
@@ -18,3 +20,4 @@ services:
 volumes:
   caddy-data:
   caddy-config:
+  static-files:

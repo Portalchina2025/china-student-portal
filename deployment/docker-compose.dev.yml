@@ -1,0 +1,10 @@
+# Development Docker Compose file
+# Использует Vite dev server с hot reload
+#
+# Запуск: docker compose -f docker-compose.dev.yml up -d
+
+include:
+  - caddy/docker-compose.caddy.yml
+  - app/docker-compose.dev.yml
+  - monitoring/docker-compose.monitoring.yml
+

@@ -50,3 +50,10 @@ docs
 *.tmp
 *.temp
 .cache
+
+# Supabase volumes (database data)
+deployment/supabase/volumes
+tmp-supabase
+
+# Datasets (imported separately)
+datasets

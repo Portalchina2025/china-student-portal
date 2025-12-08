@@ -1,0 +1,18 @@
+# Production: собираем статику, Caddy раздаёт
+# Запуск из deployment/: docker compose build app && docker compose run --rm app
+
+services:
+  app:
+    build:
+      context: ../..
+      dockerfile: deployment/app/Dockerfile
+      target: build
+      args:
+        VITE_SUPABASE_URL: "https://${SUPABASE_HOSTNAME}"
+        VITE_SUPABASE_ANON_KEY: "${ANON_KEY}"
+        VITE_APP_HOSTNAME: "${APP_HOSTNAME}"
+    container_name: china-student-portal-build
+    entrypoint: ["sh", "-c", "cp -r /app/dist/* /srv/ && echo 'Static files copied to /srv'"]
+    volumes:
+      - static-files:/srv
+    restart: "no"
