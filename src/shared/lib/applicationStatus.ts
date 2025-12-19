@@ -22,8 +22,8 @@ export interface StatusInfo {
   variant: StatusBadgeVariant;
   label: string;
   icon: LucideIcon;
-  progress: number; // Процент прогресса заявки (0-100)
-  emoji: string; // Эмодзи для визуального отображения
+  progress: number;
+  emoji: string;
 }
 
 export const APPLICATION_STATUS_MAP: Record<ApplicationStatus, StatusInfo> = {
@@ -76,7 +76,7 @@ export const getApplicationStatusInfo = (status: string): StatusInfo => {
 };
 
 /**
- * Получить процент прогресса по статусу заявки
+ * Get progress percentage by application status
  */
 export const getProgressByStatus = (status: string): number => {
   const statusInfo = getApplicationStatusInfo(status);

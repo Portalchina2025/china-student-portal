@@ -17,9 +17,9 @@ import { useAdminViewMode } from "@features/admin-view";
 
 export default function Profile() {
   const { user } = useAuth();
-  const { studentId } = useParams(); // Для админа, который просматривает профиль студента
+  const { studentId } = useParams();
   const adminViewMode = useAdminViewMode();
-  const effectiveUserId = studentId || user?.id; // Используем studentId если админ, иначе текущего user
+  const effectiveUserId = studentId || user?.id;
 
   const { profile, loading: profileLoading } = useProfile(effectiveUserId);
   const { documents, loading: documentsLoading, fetchDocuments, downloadDocument } = useDocuments(effectiveUserId);
@@ -90,7 +90,6 @@ export default function Profile() {
           </CardHeader>
           <CardContent>
             <div className="grid md:grid-cols-2 gap-6">
-              {/* Left Column - ФИО */}
               <div className="space-y-4">
                 <div className="space-y-2">
                   <Label htmlFor="lastName" className="text-sm font-medium">Фамилия</Label>
@@ -123,7 +122,6 @@ export default function Profile() {
                 </div>
               </div>
 
-              {/* Right Column - Контакты */}
               <div className="space-y-4">
                 <div className="space-y-2">
                   <Label htmlFor="email" className="text-sm font-medium">Электронная почта</Label>

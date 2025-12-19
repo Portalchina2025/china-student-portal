@@ -40,11 +40,11 @@ export const FILE_CATEGORY_LABELS: Record<string, string> = {
  * Useful file categories
  */
 export const USEFUL_FILE_CATEGORIES = [
-  'guides', // Руководства
-  'forms', // Формы и бланки
-  'regulations', // Правила и положения
-  'schedules', // Расписания
-  'other', // Прочее
+  'guides',
+  'forms',
+  'regulations',
+  'schedules',
+  'other',
 ] as const;
 
 /**

@@ -681,7 +681,6 @@ export default function FilesManagement() {
                         className="grid gap-4 p-4 items-center"
                         style={{gridTemplateColumns: "2.5fr 2fr 1fr 0.7fr 80px 120px"}}
                       >
-                        {/* Название */}
                         <div className="flex items-center gap-3 min-w-0">
                           <div className="w-10 h-10 bg-accent/10 rounded-lg flex items-center justify-center flex-shrink-0">
                             <FileText className="h-5 w-5 text-accent" />
@@ -701,7 +700,6 @@ export default function FilesManagement() {
                           </div>
                         </div>
 
-                        {/* Описание */}
                         <div className="min-w-0">
                           {file.description ? (
                             <p className="text-sm text-muted-foreground line-clamp-2" title={file.description}>
@@ -712,24 +710,20 @@ export default function FilesManagement() {
                           )}
                         </div>
 
-                        {/* Категория */}
                         <div className="flex justify-center">
                           <Badge variant="outline" className="text-xs">
                             {categories.find((c) => c.id === file.category)?.label || '—'}
                           </Badge>
                         </div>
 
-                        {/* Размер */}
                         <div className="text-sm text-muted-foreground text-center">
                           {formatFileSize(file.file_size || 0)}
                         </div>
 
-                        {/* Скачивания */}
                         <div className="text-sm text-muted-foreground text-center">
                           {file.downloads || 0}
                         </div>
 
-                        {/* Действия */}
                         <div className="flex items-center justify-end gap-1">
                           <Button
                             variant="ghost"

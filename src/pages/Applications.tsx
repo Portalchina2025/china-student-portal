@@ -28,7 +28,7 @@ import { useAdminViewMode } from "@features/admin-view";
 
 export default function Applications() {
   const { user } = useAuth();
-  const { studentId } = useParams(); // Для админа, который просматривает заявки студента
+  const { studentId } = useParams();
   const effectiveUserId = studentId || user?.id;
   const { applications, loading } = useApplications(studentId);
   const adminViewMode = useAdminViewMode();
@@ -103,7 +103,6 @@ export default function Applications() {
           </Card>
         ) : (
           <>
-            {/* Заголовки колонок */}
             <div className="grid grid-cols-[2fr,3fr,2fr,auto] gap-6 px-6 py-3 bg-white rounded-lg text-xs font-bold text-foreground uppercase border items-center">
               <div>Университет</div>
               <div>Направление обучения</div>
@@ -147,7 +146,7 @@ export default function Applications() {
 
                   const dateA = new Date(a.created_at).getTime();
                   const dateB = new Date(b.created_at).getTime();
-                  return dateB - dateA; // От новых к старым
+                  return dateB - dateA;
                 })
                 .map((app) => {
                 const statusInfo = getApplicationStatusInfo(app.status);
@@ -156,9 +155,7 @@ export default function Applications() {
                 return (
                   <Card key={app.id} className="shadow-sm hover:shadow-md transition-shadow">
                     <CardContent className="p-4">
-                      {/* Адаптивная grid-структура */}
                       <div className="grid grid-cols-[2fr,3fr,2fr,auto] gap-6 items-center">
-                        {/* Университет - 2fr */}
                         <div className="flex items-center gap-2 min-w-0">
                           <div className="w-8 h-8 bg-accent/10 rounded-full flex items-center justify-center flex-shrink-0">
                             <University className="h-4 w-4 text-accent" />
@@ -168,16 +165,13 @@ export default function Applications() {
                           </span>
                         </div>
 
-                        {/* Направление обучения - 3fr (больше места) */}
                         <div className="min-w-0">
                           <span className="text-sm text-muted-foreground break-words" title={app.program}>
                             {app.program}
                           </span>
                         </div>
 
-                        {/* Статус с прогресс-баром - 2fr */}
                         <div className="flex flex-col gap-3 min-w-0">
-                          {/* Прогресс-бар */}
                           <div className="flex-1 min-w-0">
                             <div className="flex items-center justify-between mb-1">
                               <span className="text-xs font-medium truncate">{statusInfo.label}</span>
@@ -191,7 +185,6 @@ export default function Applications() {
                             </div>
                           </div>
 
-                          {/* Кнопка "Скачать" - только для статуса invitation_received */}
                           {app.status === 'invitation_received' && (() => {
                             const invitationDocs = documents.filter(doc => doc.document_type === 'invitation');
 
@@ -255,7 +248,6 @@ export default function Applications() {
                           })()}
                         </div>
 
-                        {/* Кнопка "Детали" */}
                         <div className="flex items-center justify-center w-28">
                           <Dialog>
                             <DialogTrigger asChild>
@@ -272,7 +264,6 @@ export default function Applications() {
                             </DialogHeader>
 
                             <div className={EDIT_DIALOG_STYLES.scrollableArea}>
-                              {/* Карточка: Дополнительная информация */}
                               <Card className={EDIT_DIALOG_STYLES.card}>
                                 <CardHeader className={EDIT_DIALOG_STYLES.cardHeader}>
                                   <CardTitle className={EDIT_DIALOG_STYLES.cardTitleIcon}>
@@ -282,7 +273,6 @@ export default function Applications() {
                                 </CardHeader>
                                 <CardContent>
                                   <div className={EDIT_DIALOG_STYLES.gridTwoColumns}>
-                                    {/* Левая колонка - Расходы */}
                                     <div className={EDIT_DIALOG_STYLES.fieldWrapper}>
                                       <Label className={EDIT_DIALOG_STYLES.label}>Расходы на вуз</Label>
                                       <div className="p-3 bg-muted/50 rounded-md whitespace-pre-wrap min-h-[100px]">
@@ -290,7 +280,6 @@ export default function Applications() {
                                       </div>
                                     </div>
 
-                                    {/* Правая колонка - Комментарий */}
                                     <div className={EDIT_DIALOG_STYLES.fieldWrapper}>
                                       <Label className={EDIT_DIALOG_STYLES.label}>Комментарий</Label>
                                       <div className="p-3 bg-muted/50 rounded-md whitespace-pre-wrap min-h-[100px]">
@@ -306,7 +295,6 @@ export default function Applications() {
                         </div>
                       </div>
 
-                      {/* Дедлайн внизу */}
                       {app.deadline && (
                         <div className="text-sm text-muted-foreground mt-3 pt-3 border-t">
                           Дедлайн: {new Date(app.deadline).toLocaleDateString('ru-RU')}

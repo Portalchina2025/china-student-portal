@@ -912,7 +912,6 @@ export default function AdminStudents() {
                   </CardHeader>
                   <CardContent>
                     <div className="grid md:grid-cols-2 gap-6">
-                      {/* Left Column - ФИО */}
                       <div className="space-y-4">
                         <div className="space-y-2">
                           <Label htmlFor="lastName" className="text-sm font-medium">
@@ -966,7 +965,6 @@ export default function AdminStudents() {
                         </div>
                       </div>
 
-                      {/* Right Column - Контакты */}
                       <div className="space-y-4">
                         <div className="space-y-2">
                           <Label htmlFor="email" className="text-sm font-medium">
@@ -1187,7 +1185,6 @@ export default function AdminStudents() {
                               <span className="text-sm truncate">{doc.label}</span>
                             </div>
                             <div className="flex items-center gap-1 flex-shrink-0 ml-2">
-                              {/* 1. Просмотр документа */}
                               {hasDocuments && (
                                 docsByType.length === 1 ? (
                                   <Button
@@ -1236,7 +1233,6 @@ export default function AdminStudents() {
                                 )
                               )}
 
-                              {/* 2. Загрузка документа */}
                               <Button
                                 size="sm"
                                 variant="ghost"
@@ -1250,14 +1246,12 @@ export default function AdminStudents() {
                                 <Upload className="h-3 w-3" />
                               </Button>
 
-                              {/* 3. Пробел - Badge с количеством */}
                               {hasDocuments && doc.multiple && docsByType.length > 1 && (
                                 <Badge variant="secondary" className="text-xs px-1.5 py-0 mx-1">
                                   {docsByType.length}
                                 </Badge>
                               )}
 
-                              {/* 4. Удаление документа */}
                               {hasDocuments && (
                                 docsByType.length === 1 ? (
                                   <Button
@@ -1549,7 +1543,6 @@ export default function AdminStudents() {
                 )}
               </div>
 
-              {/* Кнопки действий */}
               <div className="flex gap-2 pt-4 items-center">
                 <Button
                   className="flex-1 bg-primary hover:bg-primary/90 text-white"

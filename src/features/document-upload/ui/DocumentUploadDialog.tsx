@@ -24,7 +24,7 @@ interface DocumentUploadDialogProps {
   onOpenChange: (open: boolean) => void;
   onUpload: (file: File, type: string, name: string) => Promise<void>;
   uploading: boolean;
-  preselectedType?: string; // Предустановленный тип документа
+  preselectedType?: string;
 }
 
 export function DocumentUploadDialog({
@@ -74,7 +74,6 @@ export function DocumentUploadDialog({
           <DialogTitle>Загрузить документ</DialogTitle>
         </DialogHeader>
         <div className="space-y-4">
-          {/* Поле названия показываем только для типа "other" */}
           {documentType === "other" && (
             <div>
               <Label>Название документа *</Label>

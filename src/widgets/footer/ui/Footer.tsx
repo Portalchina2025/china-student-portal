@@ -9,7 +9,6 @@ export function Footer() {
       <div className="bg-muted/30">
         <div className="container mx-auto px-4 py-12">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-12">
-            {/* Контактная информация */}
             <div>
               <h3 className="font-semibold text-base mb-4 text-foreground">Контакты</h3>
               <div className="space-y-3 text-sm text-muted-foreground">
@@ -32,7 +31,6 @@ export function Footer() {
               </div>
             </div>
 
-            {/* Полезные ссылки */}
             <div>
               <h3 className="font-semibold text-base mb-4 text-foreground">Полезные ссылки</h3>
               <div className="space-y-2.5 text-sm text-muted-foreground">
@@ -51,7 +49,6 @@ export function Footer() {
               </div>
             </div>
 
-            {/* О компании */}
             <div>
               <h3 className="font-semibold text-base mb-4 text-foreground">О нас</h3>
               <p className="text-sm text-muted-foreground leading-relaxed">

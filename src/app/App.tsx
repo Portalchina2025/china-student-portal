@@ -166,12 +166,10 @@ const App = () => (
         <Sonner />
         <BrowserRouter>
             <Routes>
-            {/* Authentication - без Layout */}
             <Route path="/login" element={<Login />} />
             <Route path="/admin/login" element={<AdminLogin />} />
             <Route path="/reset-password" element={<ResetPassword />} />
 
-            {/* Student Portal - с общим Layout */}
             <Route element={<StudentLayout />}>
               <Route path="/" element={<Applications />} />
               <Route path="/profile" element={<Profile />} />
@@ -184,7 +182,6 @@ const App = () => (
               <Route path="/transfer" element={<Transfer />} />
             </Route>
 
-            {/* Admin просмотр ЛК студента - со студенческим Layout */}
             <Route path="/admin/students/:studentId" element={<AdminStudentViewWrapper />}>
               <Route index element={<Applications />} />
               <Route path="profile" element={<Profile />} />
@@ -197,7 +194,6 @@ const App = () => (
               <Route path="partner" element={<PartnershipApplication />} />
             </Route>
 
-            {/* Admin Panel - с общим AdminLayout */}
             <Route path="/admin" element={<AdminLayoutWrapper />}>
               <Route index element={<AdminDashboard />} />
               <Route path="students" element={<AdminStudents />} />

@@ -149,7 +149,6 @@ const Layout = memo(function Layout({ children, adminViewMode }: LayoutProps) {
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-background to-secondary flex flex-col">
-      {/* Admin View Banner - показывается сразу при определении режима админа по URL */}
       {isAdminViewingStudent && (
         <div className="bg-accent/20 border-b border-accent/30 py-3 px-4">
           <div className="max-w-7xl mx-auto flex items-center justify-between">

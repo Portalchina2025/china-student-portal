@@ -95,8 +95,8 @@ const getStatusBadge = (status: string) => {
 export default function Visa() {
   const { user } = useAuth();
   const { toast } = useToast();
-  const { studentId } = useParams(); // Для админа, который просматривает визу студента
-  const effectiveUserId = studentId || user?.id; // Используем studentId если админ, иначе текущего user
+  const { studentId } = useParams();
+  const effectiveUserId = studentId || user?.id;
   const adminViewMode = useAdminViewMode();
   const [city, setCity] = useState("");
   const [departureDate, setDepartureDate] = useState("");
@@ -256,7 +256,6 @@ export default function Visa() {
                     </div>
                   </div>
 
-                  {/* Условия услуги */}
                   <div className="space-y-2 pt-2 border-t">
                     <div className="grid grid-cols-3 gap-4 text-sm">
                       <div>
@@ -304,7 +303,6 @@ export default function Visa() {
               </CardContent>
             </Card>
 
-            {/* Instruction Card - выравнивается по низу */}
             <Card className="border-green-200 bg-green-50/50 dark:bg-green-950/20 dark:border-green-800 mt-auto">
               <CardHeader>
                 <CardTitle className="flex items-center gap-2 text-green-900 dark:text-green-100">
@@ -336,7 +334,6 @@ export default function Visa() {
           </div>
         </div>
 
-        {/* Visa Process Timeline - показываем только если заявка подана */}
         {hasVisaRequest && (
           <div className="grid lg:grid-cols-3 gap-6">
             <div className="lg:col-span-2">

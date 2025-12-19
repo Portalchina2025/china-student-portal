@@ -190,14 +190,12 @@ export default function AdminDashboard() {
   };
 
   const fetchRecentApplications = async () => {
-    // Загружаем общее количество заявок
     const { count } = await supabase
       .from('applications')
       .select('*', { count: 'exact', head: true });
 
     setTotalApplicationsCount(count || 0);
 
-    // Загружаем последние заявки
     const { data } = await supabase
       .from('applications')
       .select(`
@@ -562,7 +560,6 @@ export default function AdminDashboard() {
           ))}
         </div>
 
-        {/* Верхний ряд блоков */}
         <div className="grid lg:grid-cols-2 gap-6">
           {/* Recent Applications */}
           <Card>
@@ -671,7 +668,6 @@ export default function AdminDashboard() {
           </Card>
         </div>
 
-        {/* Средний ряд блоков */}
         <div className="grid lg:grid-cols-2 gap-6">
           {/* Dormitory Requests */}
           <Card>
@@ -778,7 +774,6 @@ export default function AdminDashboard() {
           </Card>
         </div>
 
-        {/* Третий ряд блоков */}
         <div className="grid lg:grid-cols-2 gap-6">
           {/* Referral Requests */}
           <Card>
@@ -852,9 +847,7 @@ export default function AdminDashboard() {
                 <DialogTitle>Редактирование заявки на общежитие</DialogTitle>
               </DialogHeader>
 
-              {/* Прокручиваемая область с контентом */}
               <div className={EDIT_DIALOG_STYLES.scrollableArea}>
-                {/* КАРТОЧКА 1: Основная информация */}
                 <Card className={EDIT_DIALOG_STYLES.card}>
                   <CardHeader className={EDIT_DIALOG_STYLES.cardHeader}>
                     <CardTitle className={EDIT_DIALOG_STYLES.cardTitleIcon}>
@@ -864,9 +857,7 @@ export default function AdminDashboard() {
                   </CardHeader>
                   <CardContent>
                     <div className={EDIT_DIALOG_STYLES.gridTwoColumns}>
-                      {/* Левая колонка */}
                       <div className={EDIT_DIALOG_STYLES.verticalStack}>
-                        {/* Студент (только для отображения) */}
                         <div className={EDIT_DIALOG_STYLES.fieldWrapper}>
                           <Label className={EDIT_DIALOG_STYLES.label}>Студент</Label>
                           <div className="relative">
@@ -879,7 +870,6 @@ export default function AdminDashboard() {
                           </div>
                         </div>
 
-                        {/* Тип комнаты */}
                         <div className={EDIT_DIALOG_STYLES.fieldWrapper}>
                           <Label className={EDIT_DIALOG_STYLES.label}>Тип комнаты</Label>
                           <Input
@@ -891,9 +881,7 @@ export default function AdminDashboard() {
                         </div>
                       </div>
 
-                      {/* Правая колонка */}
                       <div className={EDIT_DIALOG_STYLES.verticalStack}>
-                        {/* Университет (только для отображения) */}
                         <div className={EDIT_DIALOG_STYLES.fieldWrapper}>
                           <Label className={EDIT_DIALOG_STYLES.label}>Университет</Label>
                           <div className="relative">
@@ -906,7 +894,6 @@ export default function AdminDashboard() {
                           </div>
                         </div>
 
-                        {/* Статус */}
                         <div className={EDIT_DIALOG_STYLES.fieldWrapper}>
                           <Label className={EDIT_DIALOG_STYLES.label}>Статус</Label>
                           <Select
@@ -928,7 +915,6 @@ export default function AdminDashboard() {
                       </div>
                     </div>
 
-                    {/* Показывать студенту - на всю ширину */}
                     <div className={EDIT_DIALOG_STYLES.fieldWrapper + " mt-4 pt-4 border-t"}>
                       <div className="flex items-center space-x-2">
                         <input
@@ -946,7 +932,6 @@ export default function AdminDashboard() {
                   </CardContent>
                 </Card>
 
-                {/* КАРТОЧКА 2: Прогресс заявки */}
                 <Card className={EDIT_DIALOG_STYLES.cardAccentBorder}>
                   <CardContent className={EDIT_DIALOG_STYLES.progressContainer}>
                     <div className={EDIT_DIALOG_STYLES.progressText}>
@@ -976,7 +961,6 @@ export default function AdminDashboard() {
                   </CardContent>
                 </Card>
 
-                {/* КАРТОЧКА 3: Комментарий */}
                 <Card className={EDIT_DIALOG_STYLES.card}>
                   <CardHeader className={EDIT_DIALOG_STYLES.cardHeader}>
                     <CardTitle className={EDIT_DIALOG_STYLES.cardTitleIcon}>
@@ -999,7 +983,6 @@ export default function AdminDashboard() {
                 </Card>
               </div>
 
-              {/* Кнопки действий */}
               <div className={EDIT_DIALOG_STYLES.actionButtons}>
                 <Button
                   onClick={handleUpdateDormitoryRequest}
@@ -1034,7 +1017,6 @@ export default function AdminDashboard() {
               </DialogHeader>
 
               <div className={EDIT_DIALOG_STYLES.scrollableArea}>
-                {/* КАРТОЧКА 1: Информация о заявке */}
                 <Card className={EDIT_DIALOG_STYLES.card}>
                   <CardHeader className={EDIT_DIALOG_STYLES.cardHeader}>
                     <CardTitle className={EDIT_DIALOG_STYLES.cardTitleIcon}>
@@ -1087,7 +1069,6 @@ export default function AdminDashboard() {
                   </CardContent>
                 </Card>
 
-                {/* КАРТОЧКА 2: Статус процесса */}
                 <Card className={EDIT_DIALOG_STYLES.card}>
                   <CardHeader className={EDIT_DIALOG_STYLES.cardHeader}>
                     <CardTitle className={EDIT_DIALOG_STYLES.cardTitleIcon}>
@@ -1121,7 +1102,6 @@ export default function AdminDashboard() {
                 </Card>
               </div>
 
-              {/* Кнопки действий */}
               <div className={EDIT_DIALOG_STYLES.actionButtons}>
                 <Button className={EDIT_DIALOG_STYLES.primaryButton} onClick={handleUpdateVisaRequest}>
                   Сохранить изменения
@@ -1144,7 +1124,6 @@ export default function AdminDashboard() {
           </Dialog>
         )}
 
-        {/* Dialog редактирования заявки на трансфер */}
         {selectedTransferRequest && (
           <Dialog open={isTransferDialogOpen} onOpenChange={setIsTransferDialogOpen}>
             <DialogContent className={EDIT_DIALOG_STYLES.dialogContent}>
@@ -1153,7 +1132,6 @@ export default function AdminDashboard() {
               </DialogHeader>
 
               <div className={EDIT_DIALOG_STYLES.scrollableArea}>
-                {/* КАРТОЧКА 1: Основная информация */}
                 <Card className={EDIT_DIALOG_STYLES.card}>
                   <CardHeader className={EDIT_DIALOG_STYLES.cardHeader}>
                     <CardTitle className={EDIT_DIALOG_STYLES.cardTitleIcon}>
@@ -1163,7 +1141,6 @@ export default function AdminDashboard() {
                   </CardHeader>
                   <CardContent>
                     <div className={EDIT_DIALOG_STYLES.gridTwoColumns}>
-                      {/* Левая колонка */}
                       <div className={EDIT_DIALOG_STYLES.verticalStack}>
                         <div className={EDIT_DIALOG_STYLES.fieldWrapper}>
                           <Label className={EDIT_DIALOG_STYLES.label}>Студент</Label>
@@ -1198,7 +1175,6 @@ export default function AdminDashboard() {
                         </div>
                       </div>
 
-                      {/* Правая колонка */}
                       <div className={EDIT_DIALOG_STYLES.verticalStack}>
                         <div className={EDIT_DIALOG_STYLES.fieldWrapper}>
                           <Label className={EDIT_DIALOG_STYLES.label}>Город университета</Label>
@@ -1261,7 +1237,6 @@ export default function AdminDashboard() {
                   </CardContent>
                 </Card>
 
-                {/* КАРТОЧКА 2: Прогресс заявки */}
                 <Card className={EDIT_DIALOG_STYLES.cardAccentBorder}>
                   <CardContent className={EDIT_DIALOG_STYLES.progressContainer}>
                     <div className={EDIT_DIALOG_STYLES.progressText}>
@@ -1291,7 +1266,6 @@ export default function AdminDashboard() {
                   </CardContent>
                 </Card>
 
-                {/* КАРТОЧКА 3: Комментарий */}
                 <Card className={EDIT_DIALOG_STYLES.card}>
                   <CardHeader className={EDIT_DIALOG_STYLES.cardHeader}>
                     <CardTitle className={EDIT_DIALOG_STYLES.cardTitleIcon}>
@@ -1314,7 +1288,6 @@ export default function AdminDashboard() {
                 </Card>
               </div>
 
-              {/* Кнопки действий */}
               <div className={EDIT_DIALOG_STYLES.actionButtons}>
                 <Button
                   onClick={handleUpdateTransferRequest}

@@ -279,10 +279,8 @@ export default function AdminReferrals() {
 
             {selectedRequest && (
               <>
-                {/* Прокручиваемая область с карточками */}
                 <div className={EDIT_DIALOG_STYLES.scrollableArea}>
 
-                  {/* КАРТОЧКА 1: Информация о студенте */}
                   <Card className={EDIT_DIALOG_STYLES.card}>
                     <CardHeader className={EDIT_DIALOG_STYLES.cardHeader}>
                       <CardTitle className={EDIT_DIALOG_STYLES.cardTitleIcon}>
@@ -292,7 +290,6 @@ export default function AdminReferrals() {
                     </CardHeader>
                     <CardContent>
                       <div className={EDIT_DIALOG_STYLES.gridTwoColumns}>
-                        {/* Telegram студента */}
                         <div className={EDIT_DIALOG_STYLES.fieldWrapper}>
                           <Label className={EDIT_DIALOG_STYLES.label}>Telegram студента</Label>
                           <Input
@@ -302,7 +299,6 @@ export default function AdminReferrals() {
                           />
                         </div>
 
-                        {/* Телефон студента */}
                         <div className={EDIT_DIALOG_STYLES.fieldWrapper}>
                           <Label className={EDIT_DIALOG_STYLES.label}>Телефон студента</Label>
                           <Input
@@ -315,7 +311,6 @@ export default function AdminReferrals() {
                     </CardContent>
                   </Card>
 
-                  {/* КАРТОЧКА 2: Информация о друге */}
                   <Card className={EDIT_DIALOG_STYLES.card}>
                     <CardHeader className={EDIT_DIALOG_STYLES.cardHeader}>
                       <CardTitle className={EDIT_DIALOG_STYLES.cardTitleIcon}>
@@ -325,7 +320,6 @@ export default function AdminReferrals() {
                     </CardHeader>
                     <CardContent>
                       <div className={EDIT_DIALOG_STYLES.gridTwoColumns}>
-                        {/* Telegram друга */}
                         <div className={EDIT_DIALOG_STYLES.fieldWrapper}>
                           <Label className={EDIT_DIALOG_STYLES.label}>Telegram друга</Label>
                           <Input
@@ -335,7 +329,6 @@ export default function AdminReferrals() {
                           />
                         </div>
 
-                        {/* Телефон друга */}
                         <div className={EDIT_DIALOG_STYLES.fieldWrapper}>
                           <Label className={EDIT_DIALOG_STYLES.label}>Телефон друга</Label>
                           <Input
@@ -348,7 +341,6 @@ export default function AdminReferrals() {
                     </CardContent>
                   </Card>
 
-                  {/* КАРТОЧКА 3: Статус заявки */}
                   <Card className={EDIT_DIALOG_STYLES.card}>
                     <CardHeader className={EDIT_DIALOG_STYLES.cardHeader}>
                       <CardTitle className={EDIT_DIALOG_STYLES.cardTitleIcon}>
@@ -377,7 +369,6 @@ export default function AdminReferrals() {
                   </Card>
                 </div>
 
-                {/* Кнопки действий */}
                 <div className={EDIT_DIALOG_STYLES.actionButtons}>
                   <Button
                     className={EDIT_DIALOG_STYLES.primaryButton}

@@ -1,159 +1,159 @@
 /**
- * ЭТАЛОННЫЕ СТИЛИ ДЛЯ ДИАЛОГОВ РЕДАКТИРОВАНИЯ
+ * STANDARD STYLES FOR EDIT DIALOGS
  *
- * Основан на диалоге "Профиль абитуриента" (src/pages/admin/Students.tsx)
- * Все диалоги редактирования должны использовать эти стили для единообразия UI
+ * Based on "Student Profile" dialog (src/pages/admin/Students.tsx)
+ * All edit dialogs should use these styles for UI consistency
  */
 
 export const EDIT_DIALOG_STYLES = {
 
-  /** Контейнер диалога: максимальная ширина и высота */
+  /** Dialog container: max width and height */
   dialogContent: "max-w-4xl max-h-[90vh]",
 
-  /** Прокручиваемая область внутри диалога */
+  /** Scrollable area inside dialog */
   scrollableArea: "space-y-6 overflow-y-auto max-h-[calc(90vh-200px)] pr-2",
 
-  /** Стандартная карточка с полями */
+  /** Standard card with fields */
   card: "shadow-sm",
 
-  /** Карточка с акцентной левой границей (для прогресса, важной информации) */
+  /** Card with accent left border (for progress, important info) */
   cardAccentBorder: "border-l-4 border-l-accent",
 
-  /** Заголовок карточки */
+  /** Card header */
   cardHeader: "pb-3",
 
-  /** Контент карточки */
+  /** Card content */
   cardContent: "pt-6",
 
-  /** Заголовок с иконкой */
+  /** Title with icon */
   cardTitleIcon: "flex items-center space-x-2",
 
-  /** Иконка в заголовке */
+  /** Icon in header */
   icon: "h-5 w-5 text-accent",
 
-  /** Обертка для поля формы */
+  /** Form field wrapper */
   fieldWrapper: "space-y-2",
 
-  /** Label для поля */
+  /** Field label */
   label: "text-sm font-medium",
 
-  /** Input с серым фоном (ОСНОВНОЙ СТИЛЬ) */
+  /** Input with gray background (MAIN STYLE) */
   input: "bg-muted/50",
 
-  /** Input с иконкой слева (добавить к input) */
+  /** Input with left icon (add to input) */
   inputWithIcon: "pl-10 bg-muted/50",
 
-  /** Textarea с серым фоном */
+  /** Textarea with gray background */
   textarea: "w-full min-h-[120px] px-3 py-2 text-sm rounded-md border border-input bg-muted/50 resize-none",
 
-  /** Контейнер для иконки внутри input */
+  /** Icon container inside input */
   iconContainer: "relative",
 
-  /** Иконка внутри input */
+  /** Icon inside input */
   inputIcon: "absolute left-3 top-3 h-4 w-4 text-muted-foreground",
 
-  /** Двухколоночная сетка (для desktop) */
+  /** Two-column grid (for desktop) */
   gridTwoColumns: "grid md:grid-cols-2 gap-6",
 
-  /** Вертикальный стек полей с отступами */
+  /** Vertical stack of fields with spacing */
   verticalStack: "space-y-4",
 
-  /** Горизонтальная сетка из 2 полей */
+  /** Horizontal grid of 2 fields */
   gridTwoFields: "grid grid-cols-2 gap-4",
 
-  /** Контейнер переключателя */
+  /** Toggle container */
   toggleContainer: "flex items-center justify-between p-3 rounded-lg border bg-card/50",
 
-  /** Label переключателя */
+  /** Toggle label */
   toggleLabel: "text-sm",
 
-  /** Сам переключатель (checkbox стилизованный под switch) */
+  /** Toggle switch (checkbox styled as switch) */
   toggleSwitch: "relative inline-flex items-center cursor-pointer",
 
-  /** Скрытый checkbox */
+  /** Hidden checkbox */
   toggleInput: "sr-only peer",
 
-  /** Визуальный switch */
+  /** Visual switch */
   toggleVisual: "w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-accent/30 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-accent",
 
-  /** Основная кнопка сохранения (растянутая) */
+  /** Primary save button (stretched) */
   primaryButton: "flex-1 bg-primary hover:bg-primary/90 text-white",
 
-  /** Кнопка удаления (маленькая) */
+  /** Delete button (small) */
   deleteButton: "variant-destructive size-sm",
 
-  /** Контейнер для кнопок действий */
+  /** Action buttons container */
   actionButtons: "flex gap-2 pt-4 items-center",
 
-  /** Контейнер прогресс-бара */
+  /** Progress bar container */
   progressContainer: "p-4",
 
-  /** Текст прогресса (сверху) */
+  /** Progress text (top) */
   progressText: "flex items-center justify-between mb-2",
 
-  /** Label прогресса */
+  /** Progress label */
   progressLabel: "text-sm font-medium",
 
-  /** Значение прогресса */
+  /** Progress value */
   progressValue: "text-sm text-muted-foreground",
 
-  /** Фоновая полоса прогресса */
+  /** Progress background bar */
   progressBg: "w-full bg-secondary rounded-full h-2",
 
-  /** Заполненная часть прогресса */
+  /** Progress filled part */
   progressFill: "bg-accent h-2 rounded-full transition-all duration-300",
 
-  /** Сетка для списка элементов (2 колонки) */
+  /** Grid for list items (2 columns) */
   itemsGrid: "grid grid-cols-2 gap-3",
 
-  /** Элемент списка */
+  /** List item */
   listItem: "flex items-center justify-between p-3 rounded-lg border bg-card/50",
 
-  /** Контент элемента списка */
+  /** List item content */
   listItemContent: "flex items-center space-x-3 flex-1 min-w-0",
 
-  /** Текст элемента с обрезкой */
+  /** List item text with truncation */
   listItemText: "text-sm truncate",
 
-  /** Badge с количеством */
+  /** Count badge */
   countBadge: "text-xs px-1.5 py-0",
 
-  /** Иконка статуса (галочка) */
+  /** Status icon (checkmark) */
   statusIconSuccess: "w-6 h-6 rounded-full bg-green-500/20 flex items-center justify-center",
 
-  /** Иконка внутри статуса */
+  /** Icon inside status */
   statusCheckIcon: "h-4 w-4 text-green-600",
 
-  /** Иконка номера по умолчанию */
+  /** Default number icon */
   statusIconDefault: "w-6 h-6 rounded-full bg-secondary flex items-center justify-center text-xs font-medium",
 
-  /** Маленькая кнопка-иконка (просмотр, загрузка, удаление) */
+  /** Small icon button (view, upload, delete) */
   iconButton: "size-sm variant-ghost h-7 w-7 p-0",
 
-  /** Маленькая кнопка удаления (красная) */
+  /** Small delete button (red) */
   iconButtonDelete: "size-sm variant-ghost h-7 w-7 p-0 text-destructive hover:text-destructive",
 
-  /** Иконка в маленькой кнопке */
+  /** Icon in small button */
   smallIcon: "h-3 w-3",
 
-  /** Выпадающее меню */
+  /** Dropdown menu */
   dropdown: "absolute left-0 top-full mt-1 z-50 min-w-64 max-w-md rounded-md border bg-popover p-2 text-popover-foreground shadow-md",
 
-  /** Заголовок выпадающего меню */
+  /** Dropdown menu header */
   dropdownHeader: "text-xs font-medium text-muted-foreground px-2 py-1",
 
-  /** Элемент выпадающего меню (обычный) */
+  /** Dropdown menu item (normal) */
   dropdownItem: "w-full flex items-center px-2 py-1.5 text-xs rounded hover:bg-accent hover:text-accent-foreground cursor-pointer",
 
-  /** Элемент выпадающего меню (удаление) */
+  /** Dropdown menu item (delete) */
   dropdownItemDelete: "w-full flex items-center px-2 py-1.5 text-xs rounded hover:bg-destructive/20 text-destructive font-medium cursor-pointer",
 } as const;
 
 /**
- * ПРИМЕР 1: Простое поле ввода
+ * EXAMPLE 1: Simple input field
  *
  * <div className={EDIT_DIALOG_STYLES.fieldWrapper}>
- *   <Label className={EDIT_DIALOG_STYLES.label}>Фамилия</Label>
+ *   <Label className={EDIT_DIALOG_STYLES.label}>Last Name</Label>
  *   <Input
  *     value={data.lastName}
  *     onChange={handleChange}
@@ -163,7 +163,7 @@ export const EDIT_DIALOG_STYLES = {
  */
 
 /**
- * ПРИМЕР 2: Поле с иконкой
+ * EXAMPLE 2: Field with icon
  *
  * <div className={EDIT_DIALOG_STYLES.fieldWrapper}>
  *   <Label className={EDIT_DIALOG_STYLES.label}>Email</Label>
@@ -179,10 +179,10 @@ export const EDIT_DIALOG_STYLES = {
  */
 
 /**
- * ПРИМЕР 3: Textarea
+ * EXAMPLE 3: Textarea
  *
  * <div className={EDIT_DIALOG_STYLES.fieldWrapper}>
- *   <Label className={EDIT_DIALOG_STYLES.label}>Комментарий</Label>
+ *   <Label className={EDIT_DIALOG_STYLES.label}>Comment</Label>
  *   <textarea
  *     value={data.comment}
  *     onChange={handleChange}
@@ -192,10 +192,10 @@ export const EDIT_DIALOG_STYLES = {
  */
 
 /**
- * ПРИМЕР 4: Переключатель (Switch)
+ * EXAMPLE 4: Toggle (Switch)
  *
  * <div className={EDIT_DIALOG_STYLES.toggleContainer}>
- *   <span className={EDIT_DIALOG_STYLES.toggleLabel}>Трансфер</span>
+ *   <span className={EDIT_DIALOG_STYLES.toggleLabel}>Transfer</span>
  *   <label className={EDIT_DIALOG_STYLES.toggleSwitch}>
  *     <input
  *       type="checkbox"
@@ -209,30 +209,30 @@ export const EDIT_DIALOG_STYLES = {
  */
 
 /**
- * ПРИМЕР 5: Карточка с полями
+ * EXAMPLE 5: Card with fields
  *
  * <Card className={EDIT_DIALOG_STYLES.card}>
  *   <CardHeader className={EDIT_DIALOG_STYLES.cardHeader}>
  *     <CardTitle className={EDIT_DIALOG_STYLES.cardTitleIcon}>
  *       <User className={EDIT_DIALOG_STYLES.icon} />
- *       <span>Личные данные</span>
+ *       <span>Personal Data</span>
  *     </CardTitle>
  *   </CardHeader>
  *   <CardContent>
  *     <div className={EDIT_DIALOG_STYLES.gridTwoColumns}>
- *       <!-- Поля -->
+ *       <!-- Fields -->
  *     </div>
  *   </CardContent>
  * </Card>
  */
 
 /**
- * ПРИМЕР 6: Прогресс-бар
+ * EXAMPLE 6: Progress bar
  *
  * <Card className={EDIT_DIALOG_STYLES.cardAccentBorder}>
  *   <CardContent className={EDIT_DIALOG_STYLES.progressContainer}>
  *     <div className={EDIT_DIALOG_STYLES.progressText}>
- *       <span className={EDIT_DIALOG_STYLES.progressLabel}>Прогресс</span>
+ *       <span className={EDIT_DIALOG_STYLES.progressLabel}>Progress</span>
  *       <span className={EDIT_DIALOG_STYLES.progressValue}>{progress}%</span>
  *     </div>
  *     <div className={EDIT_DIALOG_STYLES.progressBg}>
@@ -246,7 +246,7 @@ export const EDIT_DIALOG_STYLES = {
  */
 
 /**
- * ПРИМЕР 7: Кнопки действий внизу диалога
+ * EXAMPLE 7: Action buttons at bottom of dialog
  *
  * <div className={EDIT_DIALOG_STYLES.actionButtons}>
  *   <Button
@@ -254,7 +254,7 @@ export const EDIT_DIALOG_STYLES = {
  *     onClick={handleSave}
  *     disabled={!hasChanges}
  *   >
- *     Сохранить изменения
+ *     Save Changes
  *   </Button>
  *   <Button
  *     variant="destructive"
@@ -267,20 +267,20 @@ export const EDIT_DIALOG_STYLES = {
  */
 
 /**
- * ПРИМЕР 8: Полная структура диалога
+ * EXAMPLE 8: Full dialog structure
  *
  * <Dialog open={isOpen} onOpenChange={setIsOpen}>
  *   <DialogContent className={EDIT_DIALOG_STYLES.dialogContent}>
  *     <DialogHeader>
- *       <DialogTitle>Редактирование</DialogTitle>
+ *       <DialogTitle>Edit</DialogTitle>
  *     </DialogHeader>
  *
  *     <div className={EDIT_DIALOG_STYLES.scrollableArea}>
- *       <!-- Карточки с полями -->
+ *       <!-- Cards with fields -->
  *     </div>
  *
  *     <div className={EDIT_DIALOG_STYLES.actionButtons}>
- *       <!-- Кнопки действий -->
+ *       <!-- Action buttons -->
  *     </div>
  *   </DialogContent>
  * </Dialog>

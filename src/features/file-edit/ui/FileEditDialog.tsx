@@ -244,10 +244,8 @@ export function FileEditDialog({
           <DialogTitle>Редактировать метаданные</DialogTitle>
         </DialogHeader>
 
-        {/* Прокручиваемая область с карточками */}
         <div className={EDIT_DIALOG_STYLES.scrollableArea}>
 
-          {/* КАРТОЧКА 1: Основная информация */}
           <Card className={EDIT_DIALOG_STYLES.card}>
             <CardHeader className={EDIT_DIALOG_STYLES.cardHeader}>
               <CardTitle className={EDIT_DIALOG_STYLES.cardTitleIcon}>
@@ -257,7 +255,6 @@ export function FileEditDialog({
             </CardHeader>
             <CardContent>
               <div className={EDIT_DIALOG_STYLES.verticalStack}>
-                {/* Название */}
                 <div className={EDIT_DIALOG_STYLES.fieldWrapper}>
                   <Label className={EDIT_DIALOG_STYLES.label}>Название файла *</Label>
                   <Input
@@ -270,7 +267,6 @@ export function FileEditDialog({
                   />
                 </div>
 
-                {/* Описание */}
                 <div className={EDIT_DIALOG_STYLES.fieldWrapper}>
                   <Label className={EDIT_DIALOG_STYLES.label}>Описание</Label>
                   <textarea
@@ -286,7 +282,6 @@ export function FileEditDialog({
             </CardContent>
           </Card>
 
-          {/* КАРТОЧКА 2: Категория */}
           <Card className={EDIT_DIALOG_STYLES.card}>
             <CardHeader className={EDIT_DIALOG_STYLES.cardHeader}>
               <CardTitle className={EDIT_DIALOG_STYLES.cardTitleIcon}>
@@ -333,7 +328,6 @@ export function FileEditDialog({
             </CardContent>
           </Card>
 
-          {/* КАРТОЧКА 3: Настройки */}
           <Card className={EDIT_DIALOG_STYLES.card}>
             <CardHeader className={EDIT_DIALOG_STYLES.cardHeader}>
               <CardTitle className={EDIT_DIALOG_STYLES.cardTitleIcon}>
@@ -343,7 +337,6 @@ export function FileEditDialog({
             </CardHeader>
             <CardContent>
               <div className={EDIT_DIALOG_STYLES.verticalStack}>
-                {/* Важный файл */}
                 <div className={EDIT_DIALOG_STYLES.toggleContainer}>
                   <span className={EDIT_DIALOG_STYLES.toggleLabel}>Отметить как важный</span>
                   <label className={EDIT_DIALOG_STYLES.toggleSwitch}>
@@ -359,7 +352,6 @@ export function FileEditDialog({
                   </label>
                 </div>
 
-                {/* Файл активен */}
                 <div className={EDIT_DIALOG_STYLES.toggleContainer}>
                   <span className={EDIT_DIALOG_STYLES.toggleLabel}>Файл активен (доступен студентам)</span>
                   <label className={EDIT_DIALOG_STYLES.toggleSwitch}>
@@ -379,7 +371,6 @@ export function FileEditDialog({
           </Card>
         </div>
 
-        {/* Кнопки действий */}
         <div className={EDIT_DIALOG_STYLES.actionButtons}>
           <Button
             className={EDIT_DIALOG_STYLES.primaryButton}

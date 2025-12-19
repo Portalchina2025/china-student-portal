@@ -13,8 +13,8 @@ type StudentProfile = {
 } | null;
 
 /**
- * Хук для определения режима просмотра админом и загрузки имени студента
- * Используется на всех страницах студенческого портала, которые админ может просматривать
+ * Hook for determining admin view mode and loading student name
+ * Used on all student portal pages that admin can view
  */
 export function useAdminViewMode() {
   const { studentId } = useParams<{ studentId: string }>();
@@ -43,12 +43,12 @@ export function useAdminViewMode() {
       return data;
     },
     enabled: isAdminView,
-    initialData: cachedData, // Используем кэшированные данные как начальные
-    staleTime: Infinity, // Данные никогда не устаревают
-    gcTime: 1000 * 60 * 60, // Хранить в кеше 1 час
-    refetchOnMount: false, // Не перезагружать при монтировании
-    refetchOnWindowFocus: false, // Не перезагружать при фокусе окна
-    refetchOnReconnect: false, // Не перезагружать при переподключении
+    initialData: cachedData,
+    staleTime: Infinity,
+    gcTime: 1000 * 60 * 60,
+    refetchOnMount: false,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
   });
 
   const studentName = studentProfile

@@ -22,8 +22,8 @@ const paymentMethods = [
     cons: ["Нужна китайская карта", "Сложное оформление для иностранцев"],
     recommended: true,
     hasApp: true,
-    androidLink: "#", // Ссылка будет позже
-    iosLink: "#" // Ссылка будет позже
+    androidLink: "#",
+    iosLink: "#"
   },
   {
     name: "Alipay (支付宝)",
@@ -32,8 +32,8 @@ const paymentMethods = [
     cons: ["Нужна привязка к китайскому банку", "Ограничения для иностранцев"],
     recommended: true,
     hasApp: true,
-    androidLink: "#", // Ссылка будет позже
-    iosLink: "#" // Ссылка будет позже
+    androidLink: "#",
+    iosLink: "#"
   },
   {
     name: "WeChat Pay (微信支付)",
@@ -42,8 +42,8 @@ const paymentMethods = [
     cons: ["Сложная верификация", "Нужен китайский номер"],
     recommended: true,
     hasApp: true,
-    androidLink: "#", // Ссылка будет позже
-    iosLink: "#" // Ссылка будет позже
+    androidLink: "#",
+    iosLink: "#"
   },
   {
     name: "Международные карты",
@@ -152,9 +152,7 @@ export default function CurrencyExchange() {
           </p>
         </div>
 
-        {/* Основной ряд: Способы оплаты и правая колонка */}
         <div className="grid lg:grid-cols-2 gap-6">
-          {/* Payment Methods - левая половина */}
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center space-x-2">
@@ -210,7 +208,6 @@ export default function CurrencyExchange() {
                     </div>
                   </div>
 
-                  {/* Кнопки скачивания приложения */}
                   {method.hasApp && (
                     <div className="mt-4 pt-4 border-t">
                       <div className="flex items-center gap-2">
@@ -248,7 +245,6 @@ export default function CurrencyExchange() {
             </CardContent>
           </Card>
 
-          {/* Правая колонка - вертикальный стек */}
           <div className="space-y-6">
             {/* Exchanger Contact */}
             <Card className="border-accent/20">

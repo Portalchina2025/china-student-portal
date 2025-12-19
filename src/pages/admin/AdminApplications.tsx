@@ -216,7 +216,7 @@ export default function AdminApplications() {
         program: selectedApplication.program,
         university_expenses: selectedApplication.university_expenses,
         manager_comment: selectedApplication.manager_comment,
-        progress: progress  // Автоматическое обновление прогресса
+        progress: progress
       })
       .eq('id', selectedApplication.id);
 
@@ -671,7 +671,6 @@ export default function AdminApplications() {
                               className="grid gap-4 p-4 items-center"
                               style={{gridTemplateColumns: "1.5fr 2fr 1fr 0.8fr"}}
                             >
-                              {/* Студент */}
                               <div className="flex items-center gap-3 min-w-0">
                                 <div className="w-10 h-10 bg-primary/10 rounded-full flex items-center justify-center flex-shrink-0">
                                   <User className="h-5 w-5 text-primary" />
@@ -684,7 +683,6 @@ export default function AdminApplications() {
                                 </div>
                               </div>
 
-                              {/* Университет / Программа */}
                               <div className="min-w-0">
                                 <div className="flex items-center gap-2 mb-1">
                                   <University className="h-4 w-4 text-muted-foreground flex-shrink-0" />
@@ -697,14 +695,12 @@ export default function AdminApplications() {
                                 </p>
                               </div>
 
-                              {/* Статус */}
                               <div>
                                 <Badge variant={statusInfo.variant}>
                                   {statusInfo.label}
                                 </Badge>
                               </div>
 
-                              {/* Прогресс */}
                               <div className="flex items-center space-x-2">
                                 <div className="w-full bg-secondary rounded-full h-2 max-w-[80px]">
                                   <div
@@ -725,10 +721,8 @@ export default function AdminApplications() {
                           </DialogHeader>
                           {selectedApplication && (
                             <>
-                              {/* Прокручиваемая область с контентом */}
                               <div className={EDIT_DIALOG_STYLES.scrollableArea}>
 
-                                {/* КАРТОЧКА 1: Основная информация */}
                                 <Card className={EDIT_DIALOG_STYLES.card}>
                                   <CardHeader className={EDIT_DIALOG_STYLES.cardHeader}>
                                     <CardTitle className={EDIT_DIALOG_STYLES.cardTitleIcon}>
@@ -739,9 +733,7 @@ export default function AdminApplications() {
                                   <CardContent>
                                     <div className={EDIT_DIALOG_STYLES.gridTwoColumns}>
 
-                                      {/* Левая колонка */}
                                       <div className={EDIT_DIALOG_STYLES.verticalStack}>
-                                        {/* Студент (только для отображения) */}
                                         <div className={EDIT_DIALOG_STYLES.fieldWrapper}>
                                           <Label className={EDIT_DIALOG_STYLES.label}>Студент</Label>
                                           <div className="relative">
@@ -754,7 +746,6 @@ export default function AdminApplications() {
                                           </div>
                                         </div>
 
-                                        {/* Направление обучения */}
                                         <div className={EDIT_DIALOG_STYLES.fieldWrapper}>
                                           <Label className={EDIT_DIALOG_STYLES.label}>Направление обучения</Label>
                                           <Input
@@ -766,9 +757,7 @@ export default function AdminApplications() {
                                         </div>
                                       </div>
 
-                                      {/* Правая колонка */}
                                       <div className={EDIT_DIALOG_STYLES.verticalStack}>
-                                        {/* Университет (только для отображения) */}
                                         <div className={EDIT_DIALOG_STYLES.fieldWrapper}>
                                           <Label className={EDIT_DIALOG_STYLES.label}>Университет</Label>
                                           <div className="relative">
@@ -781,7 +770,6 @@ export default function AdminApplications() {
                                           </div>
                                         </div>
 
-                                        {/* Статус */}
                                         <div className={EDIT_DIALOG_STYLES.fieldWrapper}>
                                           <Label className={EDIT_DIALOG_STYLES.label}>Статус</Label>
                                           <Select
@@ -804,12 +792,10 @@ export default function AdminApplications() {
                                       </div>
                                     </div>
 
-                                    {/* Загрузка приглашения - на всю ширину */}
                                     {selectedApplication.status === 'invitation_received' && (
                                       <div className={EDIT_DIALOG_STYLES.fieldWrapper + " mt-4 pt-4 border-t"}>
                                         <Label className={EDIT_DIALOG_STYLES.label}>Файлы приглашения (обязательно)</Label>
 
-                                        {/* Выбор файлов */}
                                         <Input
                                           type="file"
                                           accept=".pdf,.jpg,.jpeg,.png"
@@ -819,7 +805,6 @@ export default function AdminApplications() {
                                           disabled={isUploading}
                                         />
 
-                                        {/* Список выбранных файлов (еще не загружены) */}
                                         {selectedInvitationFiles.length > 0 && (
                                           <div className="mt-3 space-y-2">
                                             <Label className="text-xs text-muted-foreground">Выбрано файлов:</Label>
@@ -834,7 +819,6 @@ export default function AdminApplications() {
                                           </div>
                                         )}
 
-                                        {/* Прогресс загрузки */}
                                         {isUploading && uploadProgress.total > 0 && (
                                           <div className="space-y-2 mt-3">
                                             <div className="flex items-center justify-between text-sm">
@@ -850,7 +834,6 @@ export default function AdminApplications() {
                                           </div>
                                         )}
 
-                                        {/* Кнопка загрузки */}
                                         <Button
                                           type="button"
                                           onClick={handleUploadInvitationFiles}
@@ -864,7 +847,6 @@ export default function AdminApplications() {
                                           }
                                         </Button>
 
-                                        {/* Список загруженных файлов */}
                                         {uploadedInvitationFiles.length > 0 && (
                                           <div className="mt-4 space-y-2">
                                             <Label className="text-xs text-muted-foreground">Загруженные файлы:</Label>
@@ -892,7 +874,6 @@ export default function AdminApplications() {
                                   </CardContent>
                                 </Card>
 
-                                {/* КАРТОЧКА 2: Прогресс заявки */}
                                 <Card className={EDIT_DIALOG_STYLES.cardAccentBorder}>
                                   <CardContent className={EDIT_DIALOG_STYLES.progressContainer}>
                                     <div className={EDIT_DIALOG_STYLES.progressText}>
@@ -922,7 +903,6 @@ export default function AdminApplications() {
                                   </CardContent>
                                 </Card>
 
-                                {/* КАРТОЧКА 3: Расходы и комментарий */}
                                 <Card className={EDIT_DIALOG_STYLES.card}>
                                   <CardHeader className={EDIT_DIALOG_STYLES.cardHeader}>
                                     <CardTitle className={EDIT_DIALOG_STYLES.cardTitleIcon}>
@@ -933,7 +913,6 @@ export default function AdminApplications() {
                                   <CardContent>
                                     <div className={EDIT_DIALOG_STYLES.gridTwoColumns}>
 
-                                      {/* Левая колонка - Расходы */}
                                       <div className={EDIT_DIALOG_STYLES.fieldWrapper}>
                                         <Label className={EDIT_DIALOG_STYLES.label}>Расходы на вуз</Label>
                                         <textarea
@@ -944,7 +923,6 @@ export default function AdminApplications() {
                                         />
                                       </div>
 
-                                      {/* Правая колонка - Комментарий */}
                                       <div className={EDIT_DIALOG_STYLES.fieldWrapper}>
                                         <Label className={EDIT_DIALOG_STYLES.label}>Комментарий (виден всем)</Label>
                                         <textarea
@@ -959,7 +937,6 @@ export default function AdminApplications() {
                                 </Card>
                               </div>
 
-                              {/* Кнопки действий */}
                               <div className={EDIT_DIALOG_STYLES.actionButtons}>
                                 <Button
                                   onClick={handleUpdateApplication}

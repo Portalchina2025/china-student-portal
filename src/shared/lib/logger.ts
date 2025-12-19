@@ -1,8 +1,8 @@
 /**
- * Unified Logger для приложения
- * - Логирует в консоль (dev)
- * - Сохраняет в БД (error_logs таблица)
- * - Собирает контекст (user, browser, url)
+ * Unified Logger for the application
+ * - Logs to console (dev)
+ * - Saves to DB (error_logs table)
+ * - Collects context (user, browser, url)
  */
 
 import { supabase } from '@shared/api/supabase/client';
@@ -16,7 +16,7 @@ interface LogOptions {
   source?: LogSource;
   componentName?: string;
   additionalData?: Record<string, any>;
-  skipDatabase?: boolean; // для info логов можно пропускать БД
+  skipDatabase?: boolean;
 }
 
 interface ErrorLogEntry {
@@ -49,7 +49,7 @@ class Logger {
   }
 
   /**
-   * Собирает контекст браузера и устройства
+   * Collects browser and device context
    */
   private getBrowserInfo() {
     if (typeof window === 'undefined') return null;
@@ -76,7 +76,7 @@ class Logger {
   }
 
   /**
-   * Получает текущий user_id из Supabase auth
+   * Gets current user_id from Supabase auth
    */
   private async getUserId(): Promise<string | undefined> {
     try {
@@ -88,7 +88,7 @@ class Logger {
   }
 
   /**
-   * Сохраняет лог в БД
+   * Saves log to database
    */
   private async saveToDatabase(entry: ErrorLogEntry) {
     try {
@@ -105,7 +105,7 @@ class Logger {
   }
 
   /**
-   * Базовый метод логирования
+   * Base logging method
    */
   private async log(
     message: string,
@@ -153,7 +153,7 @@ class Logger {
   }
 
   /**
-   * Публичные методы для разных уровней логирования
+   * Public methods for different log levels
    */
 
   info(message: string, options?: Omit<LogOptions, 'level'>) {
@@ -173,7 +173,7 @@ class Logger {
   }
 
   /**
-   * Специальный метод для логирования React ошибок из ErrorBoundary
+   * Special method for logging React errors from ErrorBoundary
    */
   reactError(error: Error, errorInfo: React.ErrorInfo, componentName?: string) {
     return this.log(

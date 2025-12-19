@@ -169,7 +169,6 @@ export default function Dormitory() {
           )}
         </div>
 
-        {/* Dialog для создания заявки - вынесен из условия */}
         {availableUniversities.length > 0 && (
           <Dialog open={showCreateDialog} onOpenChange={setShowCreateDialog}>
             <DialogContent>
@@ -207,7 +206,6 @@ export default function Dormitory() {
           </Dialog>
         )}
 
-        {/* Список заявок */}
         {requests.length === 0 ? (
           <Card>
             <CardContent className="text-center py-12">
@@ -232,7 +230,6 @@ export default function Dormitory() {
                 <Card key={req.id}>
                   <CardContent className="p-4">
                     <div className="space-y-3">
-                      {/* Университет и статус в одной линии */}
                       <div className="flex items-center justify-between">
                         <div className="flex items-center gap-3">
                           <div className="w-8 h-8 bg-primary/10 rounded-lg flex items-center justify-center flex-shrink-0">
@@ -246,7 +243,6 @@ export default function Dormitory() {
                           </div>
                         </div>
 
-                        {/* Статус справа */}
                         <div className="flex flex-col gap-1 min-w-[200px]">
                           <div className="flex items-center justify-between">
                             <span className="text-xs font-medium">{statusInfo.label}</span>
@@ -261,7 +257,6 @@ export default function Dormitory() {
                         </div>
                       </div>
 
-                      {/* Тип комнаты */}
                       {req.room_type && (
                         <div className="flex items-center gap-2 text-sm">
                           <span className="text-muted-foreground">Тип комнаты:</span>
@@ -269,7 +264,6 @@ export default function Dormitory() {
                         </div>
                       )}
 
-                      {/* Комментарий и кнопка */}
                       <div className="pt-3 border-t flex items-start justify-between gap-4">
                         <div className="flex-1">
                           {req.comment && (

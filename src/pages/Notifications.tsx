@@ -36,8 +36,8 @@ export default function Notifications() {
   const { user } = useAuth();
   const { toast } = useToast();
   const navigate = useNavigate();
-  const { studentId } = useParams(); // Для админа, который просматривает уведомления студента
-  const effectiveUserId = studentId || user?.id; // Используем studentId если админ, иначе текущего user
+  const { studentId } = useParams();
+  const effectiveUserId = studentId || user?.id;
   const adminViewMode = useAdminViewMode();
 
   useEffect(() => {

@@ -169,10 +169,8 @@ export function ApplicationEditDialog({
           <DialogTitle>Редактирование заявки</DialogTitle>
         </DialogHeader>
 
-        {/* Прокручиваемая область с контентом */}
         <div className={EDIT_DIALOG_STYLES.scrollableArea}>
 
-          {/* КАРТОЧКА 1: Основная информация */}
           <Card className={EDIT_DIALOG_STYLES.card}>
             <CardHeader className={EDIT_DIALOG_STYLES.cardHeader}>
               <CardTitle className={EDIT_DIALOG_STYLES.cardTitleIcon}>
@@ -183,9 +181,7 @@ export function ApplicationEditDialog({
             <CardContent>
               <div className={EDIT_DIALOG_STYLES.gridTwoColumns}>
 
-                {/* Левая колонка */}
                 <div className={EDIT_DIALOG_STYLES.verticalStack}>
-                  {/* Студент (только для отображения) */}
                   <div className={EDIT_DIALOG_STYLES.fieldWrapper}>
                     <Label className={EDIT_DIALOG_STYLES.label}>Студент</Label>
                     <div className="relative">
@@ -198,7 +194,6 @@ export function ApplicationEditDialog({
                     </div>
                   </div>
 
-                  {/* Направление обучения */}
                   <div className={EDIT_DIALOG_STYLES.fieldWrapper}>
                     <Label className={EDIT_DIALOG_STYLES.label}>Направление обучения</Label>
                     <Input
@@ -210,9 +205,7 @@ export function ApplicationEditDialog({
                   </div>
                 </div>
 
-                {/* Правая колонка */}
                 <div className={EDIT_DIALOG_STYLES.verticalStack}>
-                  {/* Университет (только для отображения) */}
                   <div className={EDIT_DIALOG_STYLES.fieldWrapper}>
                     <Label className={EDIT_DIALOG_STYLES.label}>Университет</Label>
                     <div className="relative">
@@ -225,7 +218,6 @@ export function ApplicationEditDialog({
                     </div>
                   </div>
 
-                  {/* Статус */}
                   <div className={EDIT_DIALOG_STYLES.fieldWrapper}>
                     <Label className={EDIT_DIALOG_STYLES.label}>Статус</Label>
                     <Select
@@ -248,12 +240,10 @@ export function ApplicationEditDialog({
                 </div>
               </div>
 
-              {/* Загрузка приглашения - на всю ширину */}
               {editedApplication.status === 'invitation_received' && (
                 <div className={EDIT_DIALOG_STYLES.fieldWrapper + " mt-4 pt-4 border-t"}>
                   <Label className={EDIT_DIALOG_STYLES.label}>Файлы приглашения (обязательно)</Label>
 
-                  {/* Выбор файлов */}
                   <Input
                     type="file"
                     accept=".pdf,.jpg,.jpeg,.png"
@@ -263,7 +253,6 @@ export function ApplicationEditDialog({
                     disabled={isUploading}
                   />
 
-                  {/* Список выбранных файлов (еще не загружены) */}
                   {selectedInvitationFiles.length > 0 && (
                     <div className="mt-3 space-y-2">
                       <Label className="text-xs text-muted-foreground">Выбрано файлов:</Label>
@@ -278,7 +267,6 @@ export function ApplicationEditDialog({
                     </div>
                   )}
 
-                  {/* Прогресс загрузки */}
                   {isUploading && uploadProgress.total > 0 && (
                     <div className="space-y-2 mt-3">
                       <div className="flex items-center justify-between text-sm">
@@ -294,7 +282,6 @@ export function ApplicationEditDialog({
                     </div>
                   )}
 
-                  {/* Кнопка загрузки */}
                   <Button
                     type="button"
                     onClick={handleUploadInvitationFiles}
@@ -308,7 +295,6 @@ export function ApplicationEditDialog({
                     }
                   </Button>
 
-                  {/* Список загруженных файлов */}
                   {uploadedInvitationFiles.length > 0 && (
                     <div className="mt-4 space-y-2">
                       <Label className="text-xs text-muted-foreground">Загруженные файлы:</Label>
@@ -336,7 +322,6 @@ export function ApplicationEditDialog({
             </CardContent>
           </Card>
 
-          {/* КАРТОЧКА 2: Прогресс заявки */}
           <Card className={EDIT_DIALOG_STYLES.cardAccentBorder}>
             <CardContent className={EDIT_DIALOG_STYLES.progressContainer}>
               <div className={EDIT_DIALOG_STYLES.progressText}>
@@ -366,7 +351,6 @@ export function ApplicationEditDialog({
             </CardContent>
           </Card>
 
-          {/* КАРТОЧКА 3: Расходы и комментарий */}
           <Card className={EDIT_DIALOG_STYLES.card}>
             <CardHeader className={EDIT_DIALOG_STYLES.cardHeader}>
               <CardTitle className={EDIT_DIALOG_STYLES.cardTitleIcon}>
@@ -377,7 +361,6 @@ export function ApplicationEditDialog({
             <CardContent>
               <div className={EDIT_DIALOG_STYLES.gridTwoColumns}>
 
-                {/* Левая колонка - Расходы */}
                 <div className={EDIT_DIALOG_STYLES.fieldWrapper}>
                   <Label className={EDIT_DIALOG_STYLES.label}>Расходы на вуз</Label>
                   <textarea
@@ -388,7 +371,6 @@ export function ApplicationEditDialog({
                   />
                 </div>
 
-                {/* Правая колонка - Комментарий */}
                 <div className={EDIT_DIALOG_STYLES.fieldWrapper}>
                   <Label className={EDIT_DIALOG_STYLES.label}>Комментарий (виден всем)</Label>
                   <textarea
@@ -403,7 +385,6 @@ export function ApplicationEditDialog({
           </Card>
         </div>
 
-        {/* Кнопки действий */}
         <div className={EDIT_DIALOG_STYLES.actionButtons}>
           <Button
             onClick={handleUpdate}

@@ -504,7 +504,6 @@ export default function AdminTransfers() {
                               className="grid gap-4 p-4 items-center"
                               style={{gridTemplateColumns: "1.5fr 2fr 1fr 0.8fr"}}
                             >
-                              {/* Студент */}
                               <div className="flex items-center gap-3 min-w-0">
                                 <div className="w-10 h-10 bg-primary/10 rounded-full flex items-center justify-center flex-shrink-0">
                                   <User className="h-5 w-5 text-primary" />
@@ -517,7 +516,6 @@ export default function AdminTransfers() {
                                 </div>
                               </div>
 
-                              {/* Город / Маршрут */}
                               <div className="min-w-0">
                                 <div className="flex items-center gap-2 mb-1">
                                   <MapPin className="h-4 w-4 text-muted-foreground flex-shrink-0" />
@@ -530,14 +528,12 @@ export default function AdminTransfers() {
                                 </p>
                               </div>
 
-                              {/* Статус */}
                               <div>
                                 <Badge variant={statusInfo.variant}>
                                   {statusInfo.label}
                                 </Badge>
                               </div>
 
-                              {/* Прогресс */}
                               <div className="flex items-center space-x-2">
                                 <div className="w-full bg-secondary rounded-full h-2 max-w-[80px]">
                                   <div
@@ -558,10 +554,8 @@ export default function AdminTransfers() {
                           </DialogHeader>
                           {selectedRequest && (
                             <>
-                              {/* Прокручиваемая область с контентом */}
                               <div className={EDIT_DIALOG_STYLES.scrollableArea}>
 
-                                {/* КАРТОЧКА 1: Основная информация */}
                                 <Card className={EDIT_DIALOG_STYLES.card}>
                                   <CardHeader className={EDIT_DIALOG_STYLES.cardHeader}>
                                     <CardTitle className={EDIT_DIALOG_STYLES.cardTitleIcon}>
@@ -572,9 +566,7 @@ export default function AdminTransfers() {
                                   <CardContent>
                                     <div className={EDIT_DIALOG_STYLES.gridTwoColumns}>
 
-                                      {/* Левая колонка */}
                                       <div className={EDIT_DIALOG_STYLES.verticalStack}>
-                                        {/* Студент (только для отображения) */}
                                         <div className={EDIT_DIALOG_STYLES.fieldWrapper}>
                                           <Label className={EDIT_DIALOG_STYLES.label}>Студент</Label>
                                           <div className="relative">
@@ -587,7 +579,6 @@ export default function AdminTransfers() {
                                           </div>
                                         </div>
 
-                                        {/* Откуда */}
                                         <div className={EDIT_DIALOG_STYLES.fieldWrapper}>
                                           <Label className={EDIT_DIALOG_STYLES.label}>Откуда</Label>
                                           <Input
@@ -598,7 +589,6 @@ export default function AdminTransfers() {
                                           />
                                         </div>
 
-                                        {/* Дата трансфера */}
                                         <div className={EDIT_DIALOG_STYLES.fieldWrapper}>
                                           <Label className={EDIT_DIALOG_STYLES.label}>Дата трансфера</Label>
                                           <Input
@@ -610,9 +600,7 @@ export default function AdminTransfers() {
                                         </div>
                                       </div>
 
-                                      {/* Правая колонка */}
                                       <div className={EDIT_DIALOG_STYLES.verticalStack}>
-                                        {/* Город университета */}
                                         <div className={EDIT_DIALOG_STYLES.fieldWrapper}>
                                           <Label className={EDIT_DIALOG_STYLES.label}>Город университета</Label>
                                           <div className="relative">
@@ -626,7 +614,6 @@ export default function AdminTransfers() {
                                           </div>
                                         </div>
 
-                                        {/* Куда */}
                                         <div className={EDIT_DIALOG_STYLES.fieldWrapper}>
                                           <Label className={EDIT_DIALOG_STYLES.label}>Куда</Label>
                                           <Input
@@ -637,7 +624,6 @@ export default function AdminTransfers() {
                                           />
                                         </div>
 
-                                        {/* Статус */}
                                         <div className={EDIT_DIALOG_STYLES.fieldWrapper}>
                                           <Label className={EDIT_DIALOG_STYLES.label}>Статус</Label>
                                           <Select
@@ -659,7 +645,6 @@ export default function AdminTransfers() {
                                       </div>
                                     </div>
 
-                                    {/* Показывать студенту - на всю ширину */}
                                     <div className={EDIT_DIALOG_STYLES.fieldWrapper + " mt-4 pt-4 border-t"}>
                                       <div className="flex items-center space-x-2">
                                         <input
@@ -677,7 +662,6 @@ export default function AdminTransfers() {
                                   </CardContent>
                                 </Card>
 
-                                {/* КАРТОЧКА 2: Прогресс заявки */}
                                 <Card className={EDIT_DIALOG_STYLES.cardAccentBorder}>
                                   <CardContent className={EDIT_DIALOG_STYLES.progressContainer}>
                                     <div className={EDIT_DIALOG_STYLES.progressText}>
@@ -707,7 +691,6 @@ export default function AdminTransfers() {
                                   </CardContent>
                                 </Card>
 
-                                {/* КАРТОЧКА 3: Комментарий */}
                                 <Card className={EDIT_DIALOG_STYLES.card}>
                                   <CardHeader className={EDIT_DIALOG_STYLES.cardHeader}>
                                     <CardTitle className={EDIT_DIALOG_STYLES.cardTitleIcon}>
@@ -730,7 +713,6 @@ export default function AdminTransfers() {
                                 </Card>
                               </div>
 
-                              {/* Кнопки действий */}
                               <div className={EDIT_DIALOG_STYLES.actionButtons}>
                                 <Button
                                   onClick={handleUpdateRequest}

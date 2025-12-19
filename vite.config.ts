@@ -6,7 +6,6 @@ import { defineConfig, loadEnv } from "vite";
 // https://vitejs.dev/config/
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '');
-  // Используем VITE_APP_HOSTNAME из .env или дефолтное значение
   const appHostname = env.VITE_APP_HOSTNAME || 'app-dev.portalchina.ru';
   
   return {
@@ -36,17 +35,14 @@ export default defineConfig(({ mode }) => {
       },
     },
     build: {
-      // Оптимизация для production
       target: 'es2018',
       minify: 'esbuild',
       cssMinify: true,
       sourcemap: mode === 'development',
 
-      // Разделение кода на чанки для оптимального кеширования
       rollupOptions: {
         output: {
           manualChunks: {
-            // Все vendor библиотеки в один чанк для правильного порядка загрузки
             'vendor': [
               'react',
               'react-dom',
@@ -55,14 +51,12 @@ export default defineConfig(({ mode }) => {
               '@supabase/supabase-js',
             ],
           },
-          // Оптимизация имён чанков
           chunkFileNames: 'assets/[name]-[hash].js',
           entryFileNames: 'assets/[name]-[hash].js',
           assetFileNames: 'assets/[name]-[hash].[ext]',
         },
       },
 
-      // Увеличиваем лимит предупреждения о размере чанка
       chunkSizeWarningLimit: 1000,
     },
   };

@@ -270,10 +270,8 @@ export default function Admins() {
             </DialogHeader>
             {selectedAdmin && (
               <>
-                {/* Прокручиваемая область с карточками */}
                 <div className={EDIT_DIALOG_STYLES.scrollableArea}>
 
-                  {/* КАРТОЧКА 1: Личные данные */}
                   <Card className={EDIT_DIALOG_STYLES.card}>
                     <CardHeader className={EDIT_DIALOG_STYLES.cardHeader}>
                       <CardTitle className={EDIT_DIALOG_STYLES.cardTitleIcon}>
@@ -283,9 +281,7 @@ export default function Admins() {
                     </CardHeader>
                     <CardContent>
                       <div className={EDIT_DIALOG_STYLES.verticalStack}>
-                        {/* Первая строка: Фамилия и Имя */}
                         <div className={EDIT_DIALOG_STYLES.gridTwoColumns}>
-                          {/* Фамилия */}
                           <div className={EDIT_DIALOG_STYLES.fieldWrapper}>
                             <Label className={EDIT_DIALOG_STYLES.label}>Фамилия *</Label>
                             <Input
@@ -298,7 +294,6 @@ export default function Admins() {
                             />
                           </div>
 
-                          {/* Имя */}
                           <div className={EDIT_DIALOG_STYLES.fieldWrapper}>
                             <Label className={EDIT_DIALOG_STYLES.label}>Имя *</Label>
                             <Input
@@ -312,7 +307,6 @@ export default function Admins() {
                           </div>
                         </div>
 
-                        {/* Вторая строка: Отчество */}
                         <div className={EDIT_DIALOG_STYLES.fieldWrapper}>
                           <Label className={EDIT_DIALOG_STYLES.label}>Отчество</Label>
                           <Input
@@ -327,7 +321,6 @@ export default function Admins() {
                     </CardContent>
                   </Card>
 
-                  {/* КАРТОЧКА 2: Контактные данные */}
                   <Card className={EDIT_DIALOG_STYLES.card}>
                     <CardHeader className={EDIT_DIALOG_STYLES.cardHeader}>
                       <CardTitle className={EDIT_DIALOG_STYLES.cardTitleIcon}>
@@ -355,7 +348,6 @@ export default function Admins() {
                   </Card>
                 </div>
 
-                {/* Кнопки действий */}
                 <div className={EDIT_DIALOG_STYLES.actionButtons}>
                   <Button
                     onClick={handleSaveAdmin}

@@ -257,10 +257,8 @@ export default function Universities() {
                   </DialogTitle>
                 </DialogHeader>
 
-                {/* Прокручиваемая область с карточками */}
                 <div className={EDIT_DIALOG_STYLES.scrollableArea}>
 
-                  {/* КАРТОЧКА 1: Основная информация */}
                   <Card className={EDIT_DIALOG_STYLES.card}>
                     <CardHeader className={EDIT_DIALOG_STYLES.cardHeader}>
                       <CardTitle className={EDIT_DIALOG_STYLES.cardTitleIcon}>
@@ -270,7 +268,6 @@ export default function Universities() {
                     </CardHeader>
                     <CardContent>
                       <div className={EDIT_DIALOG_STYLES.gridTwoColumns}>
-                        {/* Название (EN) */}
                         <div className={EDIT_DIALOG_STYLES.fieldWrapper}>
                           <Label className={EDIT_DIALOG_STYLES.label}>Название (EN) *</Label>
                           <Input
@@ -281,7 +278,6 @@ export default function Universities() {
                           />
                         </div>
 
-                        {/* Город */}
                         <div className={EDIT_DIALOG_STYLES.fieldWrapper}>
                           <Label className={EDIT_DIALOG_STYLES.label}>Город</Label>
                           <Input
@@ -295,7 +291,6 @@ export default function Universities() {
                     </CardContent>
                   </Card>
 
-                  {/* КАРТОЧКА 2: Описание университета */}
                   <Card className={EDIT_DIALOG_STYLES.card}>
                     <CardHeader className={EDIT_DIALOG_STYLES.cardHeader}>
                       <CardTitle className={EDIT_DIALOG_STYLES.cardTitleIcon}>
@@ -316,7 +311,6 @@ export default function Universities() {
                     </CardContent>
                   </Card>
 
-                  {/* КАРТОЧКА 3: Информация об общежитии */}
                   <Card className={EDIT_DIALOG_STYLES.card}>
                     <CardHeader className={EDIT_DIALOG_STYLES.cardHeader}>
                       <CardTitle className={EDIT_DIALOG_STYLES.cardTitleIcon}>
@@ -338,7 +332,6 @@ export default function Universities() {
                   </Card>
                 </div>
 
-                {/* Кнопки действий */}
                 <div className={EDIT_DIALOG_STYLES.actionButtons}>
                   <Button className={EDIT_DIALOG_STYLES.primaryButton} onClick={handleSubmit}>
                     {editingUniversity ? "Сохранить изменения" : "Создать университет"}
@@ -472,7 +465,6 @@ export default function Universities() {
                         className="grid gap-4 p-4 items-start"
                         style={{gridTemplateColumns: "2.5fr 0.6fr 2.5fr 2.5fr"}}
                       >
-                        {/* Название */}
                         <div className="min-w-0 pt-1">
                           <p className="font-semibold text-sm leading-tight truncate" title={university.name_en}>
                             {university.name_en}
@@ -482,7 +474,6 @@ export default function Universities() {
                           )}
                         </div>
 
-                        {/* Город */}
                         <div className="pt-1">
                           {university.city ? (
                             <span className="bg-secondary px-2 py-1 rounded text-xs font-medium whitespace-nowrap">{university.city}</span>
@@ -491,14 +482,12 @@ export default function Universities() {
                           )}
                         </div>
 
-                        {/* О вузе */}
                         <div className="text-sm text-foreground line-clamp-3 leading-snug">
                           {university.university_description || (
                             <span className="text-muted-foreground/50 text-xs">Нет описания</span>
                           )}
                         </div>
 
-                        {/* Общежитие */}
                         <div className="text-sm text-foreground line-clamp-3 leading-snug">
                           {university.dormitory_description || (
                             <span className="text-muted-foreground/50 text-xs">Нет информации</span>

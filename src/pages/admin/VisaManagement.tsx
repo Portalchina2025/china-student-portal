@@ -331,7 +331,6 @@ export default function VisaManagement() {
             {selectedRequest && (
               <>
                 <div className={EDIT_DIALOG_STYLES.scrollableArea}>
-                  {/* КАРТОЧКА 1: Информация о заявке */}
                   <Card className={EDIT_DIALOG_STYLES.card}>
                     <CardHeader className={EDIT_DIALOG_STYLES.cardHeader}>
                       <CardTitle className={EDIT_DIALOG_STYLES.cardTitleIcon}>
@@ -384,7 +383,6 @@ export default function VisaManagement() {
                     </CardContent>
                   </Card>
 
-                  {/* КАРТОЧКА 2: Статус процесса */}
                   <Card className={EDIT_DIALOG_STYLES.card}>
                     <CardHeader className={EDIT_DIALOG_STYLES.cardHeader}>
                       <CardTitle className={EDIT_DIALOG_STYLES.cardTitleIcon}>
@@ -419,7 +417,6 @@ export default function VisaManagement() {
 
                 </div>
 
-                {/* Кнопки действий */}
                 <div className={EDIT_DIALOG_STYLES.actionButtons}>
                   <Button className={EDIT_DIALOG_STYLES.primaryButton} onClick={handleSaveRequest}>
                     Сохранить изменения
