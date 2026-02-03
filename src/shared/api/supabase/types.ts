@@ -586,6 +586,295 @@ export type Database = {
           },
         ]
       }
+      admission_modules: {
+        Row: {
+          id: string
+          name: string
+          description: string | null
+          goal: string | null
+          order_num: number
+          is_visible: boolean
+          created_at: string | null
+          updated_at: string | null
+        }
+        Insert: {
+          id?: string
+          name: string
+          description?: string | null
+          goal?: string | null
+          order_num?: number
+          is_visible?: boolean
+          created_at?: string | null
+          updated_at?: string | null
+        }
+        Update: {
+          id?: string
+          name?: string
+          description?: string | null
+          goal?: string | null
+          order_num?: number
+          is_visible?: boolean
+          created_at?: string | null
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
+      admission_lessons: {
+        Row: {
+          id: string
+          module_id: string
+          name: string
+          description: string | null
+          video_url: string | null
+          duration_minutes: number | null
+          homework_duration_minutes: number | null
+          order_num: number
+          is_visible: boolean
+          created_at: string | null
+          updated_at: string | null
+        }
+        Insert: {
+          id?: string
+          module_id: string
+          name: string
+          description?: string | null
+          video_url?: string | null
+          duration_minutes?: number | null
+          homework_duration_minutes?: number | null
+          order_num?: number
+          is_visible?: boolean
+          created_at?: string | null
+          updated_at?: string | null
+        }
+        Update: {
+          id?: string
+          module_id?: string
+          name?: string
+          description?: string | null
+          video_url?: string | null
+          duration_minutes?: number | null
+          homework_duration_minutes?: number | null
+          order_num?: number
+          is_visible?: boolean
+          created_at?: string | null
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "admission_lessons_module_id_fkey"
+            columns: ["module_id"]
+            isOneToOne: false
+            referencedRelation: "admission_modules"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      admission_materials: {
+        Row: {
+          id: string
+          lesson_id: string
+          name: string
+          description: string | null
+          material_type: string
+          s3_bucket: string
+          s3_key: string
+          file_size: number | null
+          mime_type: string | null
+          order_num: number
+          created_at: string | null
+        }
+        Insert: {
+          id?: string
+          lesson_id: string
+          name: string
+          description?: string | null
+          material_type?: string
+          s3_bucket: string
+          s3_key: string
+          file_size?: number | null
+          mime_type?: string | null
+          order_num?: number
+          created_at?: string | null
+        }
+        Update: {
+          id?: string
+          lesson_id?: string
+          name?: string
+          description?: string | null
+          material_type?: string
+          s3_bucket?: string
+          s3_key?: string
+          file_size?: number | null
+          mime_type?: string | null
+          order_num?: number
+          created_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "admission_materials_lesson_id_fkey"
+            columns: ["lesson_id"]
+            isOneToOne: false
+            referencedRelation: "admission_lessons"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      admission_homework_items: {
+        Row: {
+          id: string
+          lesson_id: string
+          name: string
+          description: string | null
+          order_num: number
+          created_at: string | null
+        }
+        Insert: {
+          id?: string
+          lesson_id: string
+          name: string
+          description?: string | null
+          order_num?: number
+          created_at?: string | null
+        }
+        Update: {
+          id?: string
+          lesson_id?: string
+          name?: string
+          description?: string | null
+          order_num?: number
+          created_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "admission_homework_items_lesson_id_fkey"
+            columns: ["lesson_id"]
+            isOneToOne: false
+            referencedRelation: "admission_lessons"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      student_lesson_progress: {
+        Row: {
+          id: string
+          student_id: string
+          lesson_id: string
+          is_completed: boolean
+          completed_at: string | null
+          created_at: string | null
+          updated_at: string | null
+        }
+        Insert: {
+          id?: string
+          student_id: string
+          lesson_id: string
+          is_completed?: boolean
+          completed_at?: string | null
+          created_at?: string | null
+          updated_at?: string | null
+        }
+        Update: {
+          id?: string
+          student_id?: string
+          lesson_id?: string
+          is_completed?: boolean
+          completed_at?: string | null
+          created_at?: string | null
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "student_lesson_progress_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "student_lesson_progress_lesson_id_fkey"
+            columns: ["lesson_id"]
+            isOneToOne: false
+            referencedRelation: "admission_lessons"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      student_homework_submissions: {
+        Row: {
+          id: string
+          student_id: string
+          homework_item_id: string
+          status: Database["public"]["Enums"]["homework_status"]
+          file_name: string | null
+          s3_bucket: string | null
+          s3_key: string | null
+          file_size: number | null
+          mime_type: string | null
+          admin_comment: string | null
+          submitted_at: string | null
+          reviewed_at: string | null
+          reviewed_by: string | null
+          created_at: string | null
+          updated_at: string | null
+        }
+        Insert: {
+          id?: string
+          student_id: string
+          homework_item_id: string
+          status?: Database["public"]["Enums"]["homework_status"]
+          file_name?: string | null
+          s3_bucket?: string | null
+          s3_key?: string | null
+          file_size?: number | null
+          mime_type?: string | null
+          admin_comment?: string | null
+          submitted_at?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          created_at?: string | null
+          updated_at?: string | null
+        }
+        Update: {
+          id?: string
+          student_id?: string
+          homework_item_id?: string
+          status?: Database["public"]["Enums"]["homework_status"]
+          file_name?: string | null
+          s3_bucket?: string | null
+          s3_key?: string | null
+          file_size?: number | null
+          mime_type?: string | null
+          admin_comment?: string | null
+          submitted_at?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          created_at?: string | null
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "student_homework_submissions_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "student_homework_submissions_homework_item_id_fkey"
+            columns: ["homework_item_id"]
+            isOneToOne: false
+            referencedRelation: "admission_homework_items"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "student_homework_submissions_reviewed_by_fkey"
+            columns: ["reviewed_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never
@@ -622,7 +911,9 @@ export type Database = {
         | "document_request"
         | "visa_update"
         | "general"
+        | "homework_upload"
       user_role: "student" | "admin"
+      homework_status: "not_uploaded" | "pending_review" | "needs_revision" | "approved"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -777,8 +1068,10 @@ export const Constants = {
         "document_request",
         "visa_update",
         "general",
+        "homework_upload",
       ],
       user_role: ["student", "admin"],
+      homework_status: ["not_uploaded", "pending_review", "needs_revision", "approved"],
     },
   },
 } as const

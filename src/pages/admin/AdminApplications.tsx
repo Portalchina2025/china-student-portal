@@ -1,8 +1,10 @@
 import { useEffect,useState } from "react";
 import {
   Banknote,
+  Check,
   ChevronDown,
   ChevronUp,
+  ChevronsUpDown,
   FileText,
   MessageSquare,
   Plus,
@@ -35,6 +37,9 @@ import { Input } from "@shared/ui/input";
 import { Label } from "@shared/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@shared/ui/select";
 import { Textarea } from "@shared/ui/textarea";
+import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@shared/ui/command";
+import { Popover, PopoverContent, PopoverTrigger } from "@shared/ui/popover";
+import { cn } from "@shared/lib/utils";
 import { useDocuments } from "@entities/document";
 
 export default function AdminApplications() {
@@ -60,6 +65,8 @@ export default function AdminApplications() {
   const [uploadedInvitationFiles, setUploadedInvitationFiles] = useState<string[]>([]);
   const [isUploading, setIsUploading] = useState(false);
   const [uploadProgress, setUploadProgress] = useState({ current: 0, total: 0 });
+  const [studentComboboxOpen, setStudentComboboxOpen] = useState(false);
+  const [universityComboboxOpen, setUniversityComboboxOpen] = useState(false);
 
   const { uploadDocument, documents, fetchDocuments, deleteDocument } = useDocuments(selectedApplication?.student_id);
 
@@ -501,29 +508,98 @@ export default function AdminApplications() {
                 <div className="space-y-4">
                   <div className="space-y-2">
                     <Label>Студент</Label>
-                    <Select value={newApplication.student_id} onValueChange={(v) => setNewApplication({...newApplication, student_id: v})}>
-                      <SelectTrigger>
-                        <SelectValue placeholder="Выберите студента" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {students.map(s => (
-                          <SelectItem key={s.id} value={s.id}>{formatFullName(s)}</SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
+                    <Popover open={studentComboboxOpen} onOpenChange={setStudentComboboxOpen}>
+                      <PopoverTrigger asChild>
+                        <Button
+                          variant="outline"
+                          role="combobox"
+                          aria-expanded={studentComboboxOpen}
+                          className="w-full justify-between font-normal"
+                        >
+                          {newApplication.student_id
+                            ? formatFullName(students.find(s => s.id === newApplication.student_id))
+                            : "Поиск студента..."}
+                          <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                        </Button>
+                      </PopoverTrigger>
+                      <PopoverContent className="w-[400px] p-0">
+                        <Command>
+                          <CommandInput placeholder="Поиск по имени студента..." />
+                          <CommandList>
+                            <CommandEmpty>Студент не найден</CommandEmpty>
+                            <CommandGroup>
+                              {students.map(s => (
+                                <CommandItem
+                                  key={s.id}
+                                  value={formatFullName(s)}
+                                  onSelect={() => {
+                                    setNewApplication({...newApplication, student_id: s.id});
+                                    setStudentComboboxOpen(false);
+                                  }}
+                                >
+                                  <Check
+                                    className={cn(
+                                      "mr-2 h-4 w-4",
+                                      newApplication.student_id === s.id ? "opacity-100" : "opacity-0"
+                                    )}
+                                  />
+                                  {formatFullName(s)}
+                                </CommandItem>
+                              ))}
+                            </CommandGroup>
+                          </CommandList>
+                        </Command>
+                      </PopoverContent>
+                    </Popover>
                   </div>
                   <div className="space-y-2">
                     <Label>Университет</Label>
-                    <Select value={newApplication.university_id} onValueChange={(v) => setNewApplication({...newApplication, university_id: v})}>
-                      <SelectTrigger>
-                        <SelectValue placeholder="Выберите университет" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {universities.map(u => (
-                          <SelectItem key={u.id} value={u.id}>{u.university_id} - {u.name_en}</SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
+                    <Popover open={universityComboboxOpen} onOpenChange={setUniversityComboboxOpen}>
+                      <PopoverTrigger asChild>
+                        <Button
+                          variant="outline"
+                          role="combobox"
+                          aria-expanded={universityComboboxOpen}
+                          className="w-full justify-between font-normal"
+                        >
+                          {newApplication.university_id
+                            ? (() => {
+                                const uni = universities.find(u => u.id === newApplication.university_id);
+                                return uni ? `${uni.university_id} - ${uni.name_en}` : "Выберите университет";
+                              })()
+                            : "Поиск университета..."}
+                          <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                        </Button>
+                      </PopoverTrigger>
+                      <PopoverContent className="w-[400px] p-0">
+                        <Command>
+                          <CommandInput placeholder="Поиск по названию или ID..." />
+                          <CommandList>
+                            <CommandEmpty>Университет не найден</CommandEmpty>
+                            <CommandGroup>
+                              {universities.map(u => (
+                                <CommandItem
+                                  key={u.id}
+                                  value={`${u.university_id} ${u.name_en}`}
+                                  onSelect={() => {
+                                    setNewApplication({...newApplication, university_id: u.id});
+                                    setUniversityComboboxOpen(false);
+                                  }}
+                                >
+                                  <Check
+                                    className={cn(
+                                      "mr-2 h-4 w-4",
+                                      newApplication.university_id === u.id ? "opacity-100" : "opacity-0"
+                                    )}
+                                  />
+                                  {u.university_id} - {u.name_en}
+                                </CommandItem>
+                              ))}
+                            </CommandGroup>
+                          </CommandList>
+                        </Command>
+                      </PopoverContent>
+                    </Popover>
                   </div>
                   <div className="space-y-2">
                     <Label>Программа</Label>

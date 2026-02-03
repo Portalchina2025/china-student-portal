@@ -7,6 +7,7 @@ import {
   CreditCard,
   FileText,
   FolderOpen,
+  GraduationCap,
   Home,
   LogOut,
   Menu,
@@ -36,6 +37,7 @@ const getNavigationItems = (isAdminView: boolean, studentId?: string) => {
 
     return [
       { id: 'applications', label: 'Заявки', icon: FileText, href: `/admin/students/${studentId}` },
+      { id: 'admission', label: 'Поступление', icon: GraduationCap, href: `/admin/students/${studentId}/admission` },
       { id: 'dormitory', label: 'Общежитие', icon: Home, href: `/admin/students/${studentId}/dormitory` },
       { id: 'files', label: 'Полезные файлы', icon: FolderOpen, href: `/admin/students/${studentId}/files` },
       { id: 'separator', label: '', icon: null, href: '', separator: true },
@@ -48,6 +50,7 @@ const getNavigationItems = (isAdminView: boolean, studentId?: string) => {
 
   return [
     { id: 'applications', label: 'Заявки', icon: FileText, href: '/' },
+    { id: 'admission', label: 'Поступление', icon: GraduationCap, href: '/admission' },
     { id: 'dormitory', label: 'Общежитие', icon: Home, href: '/dormitory' },
     { id: 'files', label: 'Полезные файлы', icon: FolderOpen, href: '/files' },
     { id: 'separator', label: '', icon: null, href: '', separator: true },

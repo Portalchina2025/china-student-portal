@@ -1146,9 +1146,30 @@ export default function AdminStudents() {
                 {/* Required Documents Card */}
                 <Card className="shadow-sm">
                   <CardHeader className="pb-3">
-                    <CardTitle className="flex items-center space-x-2">
-                      <FileText className="h-5 w-5 text-accent" />
-                      <span>Необходимые документы</span>
+                    <CardTitle className="flex items-center justify-between">
+                      <div className="flex items-center space-x-2">
+                        <FileText className="h-5 w-5 text-accent" />
+                        <span>Необходимые документы</span>
+                      </div>
+                      {studentDocuments.length > 0 && (
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={async () => {
+                            for (const doc of studentDocuments) {
+                              await downloadDocument(doc);
+                            }
+                            toast({
+                              title: "Скачивание завершено",
+                              description: `Скачано ${studentDocuments.length} документов`,
+                            });
+                          }}
+                          className="gap-2"
+                        >
+                          <Download className="h-4 w-4" />
+                          Скачать все ({studentDocuments.length})
+                        </Button>
+                      )}
                     </CardTitle>
                   </CardHeader>
                   <CardContent>

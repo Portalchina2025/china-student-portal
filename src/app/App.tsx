@@ -22,6 +22,7 @@ import Login from "@pages/Login";
 import NotFound from "@pages/NotFound";
 import ResetPassword from "@pages/ResetPassword";
 
+const Admission = lazy(() => import("@pages/Admission"));
 const Applications = lazy(() => import("@pages/Applications"));
 const PartnershipApplication = lazy(() => import("@pages/PartnershipApplication"));
 const Visa = lazy(() => import("@pages/Visa"));
@@ -45,9 +46,11 @@ const VisaManagement = lazy(() => import("@pages/admin/VisaManagement"));
 const FilesManagement = lazy(() => import("@pages/admin/FilesManagement"));
 const CurrencyManagement = lazy(() => import("@pages/admin/CurrencyManagement"));
 const ActivityHistory = lazy(() => import("@pages/admin/ActivityHistory"));
+const AdmissionManagement = lazy(() => import("@pages/admin/AdmissionManagement"));
 
 const prefetchStudentPages = () => {
 
+  import("@pages/Admission");
   import("@pages/Profile");
   import("@pages/Notifications");
   import("@pages/Visa");
@@ -72,6 +75,7 @@ const prefetchAdminPages = () => {
   import("@pages/admin/FilesManagement");
   import("@pages/admin/CurrencyManagement");
   import("@pages/admin/ActivityHistory");
+  import("@pages/admin/AdmissionManagement");
 };
 
 const queryClient = new QueryClient({
@@ -172,6 +176,7 @@ const App = () => (
 
             <Route element={<StudentLayout />}>
               <Route path="/" element={<Applications />} />
+              <Route path="/admission" element={<Admission />} />
               <Route path="/profile" element={<Profile />} />
               <Route path="/notifications" element={<Notifications />} />
               <Route path="/visa" element={<Visa />} />
@@ -184,6 +189,7 @@ const App = () => (
 
             <Route path="/admin/students/:studentId" element={<AdminStudentViewWrapper />}>
               <Route index element={<Applications />} />
+              <Route path="admission" element={<Admission />} />
               <Route path="profile" element={<Profile />} />
               <Route path="notifications" element={<Notifications />} />
               <Route path="visa" element={<Visa />} />
@@ -208,6 +214,7 @@ const App = () => (
               <Route path="files" element={<FilesManagement />} />
               <Route path="currency" element={<CurrencyManagement />} />
               <Route path="activity" element={<ActivityHistory />} />
+              <Route path="admission" element={<AdmissionManagement />} />
             </Route>
 
             {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
