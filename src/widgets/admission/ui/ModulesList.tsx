@@ -72,7 +72,7 @@ const ModulesList: FC<ModulesListProps> = ({
                 <AccordionTrigger className="px-4 py-3 hover:no-underline hover:bg-muted/50">
                   <div className="flex flex-col items-start gap-1 text-left flex-1 mr-2">
                     <span className="text-sm font-medium">
-                      Модуль {moduleIndex}. {module.name}
+                      Модуль {moduleIndex + 1}. {module.name}
                     </span>
                     <span className="text-xs text-muted-foreground">
                       {module.completedLessons}/{module.totalLessons} уроков сдано
