@@ -1,0 +1,1010 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <title>Поступление — Личный кабинет</title>
+  <style>
+    :root {
+      --bg-page: #f5f5f7;
+      --bg-card: #ffffff;
+      --border-soft: #e2e4ea;
+      --text-main: #1f2933;
+      --text-muted: #6b7280;
+      --accent: #2563eb;
+      --accent-soft: #e0ecff;
+      --radius-lg: 16px;
+
+      --status-ready: #22c55e;
+      --status-review: #f97316;
+      --status-rework: #ef4444;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "SF Pro Text",
+        "Segoe UI", sans-serif;
+    }
+
+    body {
+      background: var(--bg-page);
+      color: var(--text-main);
+      padding: 24px;
+    }
+
+    .layout {
+      max-width: 1200px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .page-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+    }
+
+    .page-title {
+      font-size: 28px;
+      font-weight: 600;
+    }
+
+    .page-subtitle {
+      font-size: 14px;
+      color: var(--text-muted);
+    }
+
+    .content {
+      display: grid;
+      grid-template-columns: 1.1fr 2fr;
+      gap: 16px;
+      align-items: flex-start;
+    }
+
+    .card {
+      background: var(--bg-card);
+      border-radius: var(--radius-lg);
+      border: 1px solid var(--border-soft);
+      padding: 16px 18px;
+      box-shadow: 0 10px 30px rgba(15, 23, 42, 0.03);
+    }
+
+    /* Левая колонка: модули */
+
+    .modules-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+
+    .modules-title {
+      font-size: 18px;
+      font-weight: 500;
+    }
+
+    .modules-counter {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .modules-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    .module {
+      border-radius: 14px;
+      border: 1px solid var(--border-soft);
+      padding: 10px 12px;
+      cursor: pointer;
+      background: #fafbff;
+      transition: background 0.15s ease, box-shadow 0.15s ease,
+        border-color 0.15s ease;
+    }
+
+    .module:hover {
+      background: #f3f6ff;
+      box-shadow: 0 6px 18px rgba(15, 23, 42, 0.07);
+      border-color: #d0d7ff;
+    }
+
+    .module-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .module-main {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .module-name {
+      font-size: 14px;
+      font-weight: 500;
+    }
+
+    .module-meta {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .module-chevron {
+      font-size: 16px;
+      color: var(--text-muted);
+      transition: transform 0.15s ease;
+    }
+
+    .module-progress {
+      margin-top: 6px;
+    }
+
+    .progress-bar {
+      position: relative;
+      width: 100%;
+      height: 5px;
+      border-radius: 999px;
+      background: #e5e7eb;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0;
+      border-radius: inherit;
+      background: linear-gradient(90deg, #4f46e5, #2563eb);
+      transition: width 0.25s ease;
+    }
+
+    .module-lessons {
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px dashed #e5e7eb;
+      display: none;
+    }
+
+    .module.active .module-lessons {
+      display: block;
+    }
+
+    .module.active .module-chevron {
+      transform: rotate(90deg);
+    }
+
+    .lessons-list {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .lesson-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 6px 6px;
+      border-radius: 10px;
+      font-size: 13px;
+      cursor: pointer;
+      transition: background 0.15s ease;
+    }
+
+    .lesson-item:hover {
+      background: #eef2ff;
+    }
+
+    .lesson-item.selected {
+      background: #e0ecff;
+    }
+
+    .lesson-title {
+      flex: 1;
+      margin-right: 8px;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: #f3f4f6;
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 999px;
+      background: #9ca3af;
+    }
+
+    /* Статусы для уроков (общие) */
+
+    .status-ready .status-dot {
+      background: var(--status-ready);
+    }
+
+    .status-review .status-dot {
+      background: var(--status-review);
+    }
+
+    .status-rework .status-dot {
+      background: var(--status-rework);
+    }
+
+    .status-ready {
+      color: var(--status-ready);
+      background: #dcfce7;
+    }
+
+    .status-review {
+      color: var(--status-review);
+      background: #ffedd5;
+    }
+
+    .status-rework {
+      color: var(--status-rework);
+      background: #fee2e2;
+    }
+
+    /* Дополнительные статусы (для файлов ДЗ) */
+
+    .status-pending .status-dot {
+      background: #9ca3af;
+    }
+
+    .status-pending {
+      color: #4b5563;
+      background: #e5e7eb;
+    }
+
+    .status-approved .status-dot {
+      background: var(--status-ready);
+    }
+
+    .status-approved {
+      color: var(--status-ready);
+      background: #dcfce7;
+    }
+
+    /* Правая колонка: урок */
+
+    .lesson-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 16px;
+      margin-bottom: 12px;
+    }
+
+    .lesson-header-main {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .lesson-name {
+      font-size: 20px;
+      font-weight: 500;
+    }
+
+    .lesson-module-name {
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    .lesson-status {
+      margin-top: 4px;
+    }
+
+    .pill {
+      font-size: 12px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      border: 1px solid transparent;
+    }
+
+    .pill.status-ready {
+      border-color: #bbf7d0;
+    }
+
+    .pill.status-review {
+      border-color: #fed7aa;
+    }
+
+    .pill.status-rework {
+      border-color: #fecaca;
+    }
+
+    .pill.status-pending {
+      border-color: #d4d4d8;
+    }
+
+    .pill-label {
+      font-weight: 500;
+    }
+
+    .pill-caption {
+      font-size: 11px;
+      color: #4b5563;
+    }
+
+    .lesson-meta {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 4px;
+    }
+
+    .lesson-video {
+      margin-bottom: 12px;
+    }
+
+    .video-placeholder {
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      border-radius: 14px;
+      background: radial-gradient(circle at top left, #e0f2fe, #eef2ff);
+      border: 1px solid #d1d5db;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .video-play-btn {
+      width: 60px;
+      height: 60px;
+      border-radius: 50%;
+      border: none;
+      background: rgba(15, 23, 42, 0.85);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow: 0 18px 40px rgba(15, 23, 42, 0.5);
+    }
+
+    .video-play-btn::before {
+      content: "";
+      display: block;
+      width: 0;
+      height: 0;
+      border-left: 14px solid #ffffff;
+      border-top: 10px solid transparent;
+      border-bottom: 10px solid transparent;
+      margin-left: 4px;
+    }
+
+    .video-caption {
+      position: absolute;
+      bottom: 10px;
+      left: 16px;
+      right: 16px;
+      font-size: 12px;
+      color: #4b5563;
+      background: rgba(255, 255, 255, 0.9);
+      border-radius: 999px;
+      padding: 4px 10px;
+      display: inline-flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .columns-2 {
+      display: grid;
+      grid-template-columns: 1.2fr 1.3fr;
+      gap: 12px;
+    }
+
+    .block-title {
+      font-size: 14px;
+      font-weight: 500;
+      margin-bottom: 8px;
+    }
+
+    .materials-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 13px;
+    }
+
+    .material-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 8px 10px;
+      border-radius: 10px;
+      border: 1px solid #e5e7eb;
+      background: #ffffff;
+    }
+
+    .material-info {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .material-name {
+      font-weight: 500;
+    }
+
+    .material-meta {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .btn-link {
+      font-size: 12px;
+      padding: 6px 10px;
+      border-radius: 999px;
+      border: 1px solid #d1d5db;
+      background: #f9fafb;
+      cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .btn-link:hover {
+      background: #eef2ff;
+      border-color: #c7d2fe;
+    }
+
+    .homework-status-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      margin-bottom: 8px;
+    }
+
+    .homework-status-text {
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    .homework-upload {
+      border-radius: 12px;
+      border: 1px dashed #cbd5e1;
+      padding: 10px 12px;
+      background: #f9fafb;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .btn-primary {
+      border-radius: 999px;
+      border: none;
+      padding: 8px 14px;
+      font-size: 13px;
+      cursor: pointer;
+      background: var(--accent);
+      color: white;
+      font-weight: 500;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      box-shadow: 0 12px 20px rgba(37, 99, 235, 0.25);
+      transition: background 0.15s ease, transform 0.1s ease,
+        box-shadow 0.15s ease;
+    }
+
+    .btn-primary:hover {
+      background: #1d4ed8;
+      transform: translateY(-1px);
+      box-shadow: 0 16px 28px rgba(37, 99, 235, 0.3);
+    }
+
+    .btn-primary:active {
+      transform: translateY(0);
+      box-shadow: 0 10px 22px rgba(37, 99, 235, 0.2);
+    }
+
+    .btn-primary span {
+      font-size: 16px;
+      line-height: 1;
+    }
+
+    .upload-hint {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .homework-history {
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-top: 4px;
+    }
+
+    .status-legend {
+      margin-top: 6px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+    }
+
+    .status-legend-item {
+      font-size: 11px;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 6px;
+      border-radius: 999px;
+      background: #f3f4f6;
+      color: #4b5563;
+    }
+
+    /* Список файлов ДЗ */
+
+    .homework-tasks {
+      margin-top: 6px;
+      margin-bottom: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .homework-task-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+      padding: 6px 8px;
+      border-radius: 10px;
+      border: 1px solid #e5e7eb;
+      background: #ffffff;
+    }
+
+    .homework-task-info {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      font-size: 13px;
+    }
+
+    .homework-task-title {
+      font-weight: 500;
+    }
+
+    .homework-task-desc {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    /* Нижняя шкала прогресса курса */
+
+    .course-progress-card {
+      padding: 12px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .course-progress-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .course-progress-label {
+      font-size: 13px;
+    }
+
+    .course-progress-value {
+      font-size: 14px;
+      font-weight: 500;
+    }
+
+    .course-progress-hint {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .course-progress-bar {
+      margin-top: 4px;
+    }
+
+    .course-progress-bar .progress-bar {
+      height: 7px;
+    }
+
+    @media (max-width: 960px) {
+      .content {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="layout">
+    <header class="page-header">
+      <div>
+        <div class="page-title">Поступление</div>
+        <div class="page-subtitle">
+          Обучающие модули и домашние задания по вашему курсу.
+        </div>
+      </div>
+      <div class="page-subtitle">Студент: Иван Петров</div>
+    </header>
+
+    <main class="content">
+      <!-- Левая колонка: модули и уроки -->
+      <section class="card">
+        <div class="modules-header">
+          <div class="modules-title">Модули курса</div>
+          <div class="modules-counter">3 модуля</div>
+        </div>
+
+        <div class="modules-list">
+          <!-- Модуль 1 -->
+          <article class="module" data-module="1">
+            <div class="module-header">
+              <div class="module-main">
+                <div class="module-name">Модуль 1. Знакомство с программой</div>
+                <div class="module-meta">2/4 урока сдано</div>
+              </div>
+              <div class="module-chevron">›</div>
+            </div>
+            <div class="module-progress">
+              <div class="progress-bar">
+                <div class="progress-fill" style="width: 50%"></div>
+              </div>
+            </div>
+
+            <div class="module-lessons">
+              <div class="lessons-list">
+                <div
+                  class="lesson-item"
+                  data-lesson="1"
+                  data-status="ready"
+                >
+                  <div class="lesson-title">1. Вводное занятие</div>
+                  <div class="status-pill status-ready">
+                    <span class="status-dot"></span>
+                    Готово
+                  </div>
+                </div>
+                <div
+                  class="lesson-item"
+                  data-lesson="2"
+                  data-status="review"
+                >
+                  <div class="lesson-title">2. Личный кабинет и материалы</div>
+                  <div class="status-pill status-review">
+                    <span class="status-dot"></span>
+                    На проверке
+                  </div>
+                </div>
+                <div
+                  class="lesson-item"
+                  data-lesson="3"
+                  data-status="rework"
+                >
+                  <div class="lesson-title">
+                    3. Требования к домашнему заданию
+                  </div>
+                  <div class="status-pill status-rework">
+                    <span class="status-dot"></span>
+                    На доработке
+                  </div>
+                </div>
+                <div class="lesson-item" data-lesson="4" data-status="none">
+                  <div class="lesson-title">4. Ответы на частые вопросы</div>
+                  <div class="status-pill status-pending">
+                    <span class="status-dot"></span>
+                    Не начато
+                  </div>
+                </div>
+              </div>
+            </div>
+          </article>
+
+          <!-- Модуль 2 -->
+          <article class="module active" data-module="2">
+            <div class="module-header">
+              <div class="module-main">
+                <div class="module-name">Модуль 2. Подготовка документов</div>
+                <div class="module-meta">1/5 уроков сдано</div>
+              </div>
+              <div class="module-chevron">›</div>
+            </div>
+            <div class="module-progress">
+              <div class="progress-bar">
+                <div class="progress-fill" style="width: 20%"></div>
+              </div>
+            </div>
+
+            <div class="module-lessons">
+              <div class="lessons-list">
+                <!-- Урок, который сейчас открыт справа: модуль 2, урок 1 -->
+                <div class="lesson-item selected" data-lesson="5" data-status="pending">
+                  <div class="lesson-title">1. Список необходимых документов</div>
+                  <div class="status-pill status-pending">
+                    <span class="status-dot"></span>
+                    Не загружено
+                  </div>
+                </div>
+                <div class="lesson-item" data-lesson="6" data-status="none">
+                  <div class="lesson-title">2. Заполнение анкет</div>
+                  <div class="status-pill status-pending">
+                    <span class="status-dot"></span>
+                    Не начато
+                  </div>
+                </div>
+              </div>
+            </div>
+          </article>
+
+          <!-- Модуль 3 -->
+          <article class="module" data-module="3">
+            <div class="module-header">
+              <div class="module-main">
+                <div class="module-name">Модуль 3. Подача и отслеживание</div>
+                <div class="module-meta">0/3 уроков сдано</div>
+              </div>
+              <div class="module-chevron">›</div>
+            </div>
+            <div class="module-progress">
+              <div class="progress-bar">
+                <div class="progress-fill" style="width: 0"></div>
+              </div>
+            </div>
+
+            <div class="module-lessons">
+              <div class="lessons-list">
+                <div class="lesson-item" data-lesson="7" data-status="none">
+                  <div class="lesson-title">1. Подача заявки</div>
+                  <div class="status-pill status-pending">
+                    <span class="status-dot"></span>
+                    Не начато
+                  </div>
+                </div>
+              </div>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <!-- Правая колонка: выбранный урок (пример: Модуль 2, Урок 1) -->
+      <section class="card">
+        <header class="lesson-header">
+          <div class="lesson-header-main">
+            <div class="lesson-name">Список необходимых документов</div>
+            <div class="lesson-module-name">
+              Модуль 2. Подготовка документов
+            </div>
+            <div class="lesson-status">
+              <!-- Общий статус урока: пока ничего не загружено -->
+              <div class="pill status-pending">
+                <span class="status-dot"></span>
+                <span class="pill-label">Не загружено</span>
+                <span class="pill-caption">Домашнее задание ещё не отправлено</span>
+              </div>
+            </div>
+            <div class="lesson-meta">
+              Длительность: 15 минут · Рекомендуемое время на выполнение ДЗ: 40 минут
+            </div>
+          </div>
+        </header>
+
+        <div class="lesson-video">
+          <div class="video-placeholder">
+            <button class="video-play-btn" aria-label="Воспроизвести видео"></button>
+            <div class="video-caption">
+              <span>Нажмите, чтобы посмотреть урок</span>
+              <span>15:04</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="columns-2">
+          <!-- Материалы урока -->
+          <section>
+            <div class="block-title">Материалы урока</div>
+            <div class="materials-list">
+              <div class="material-item">
+                <div class="material-info">
+                  <div class="material-name">Шаблон Application Form</div>
+                  <div class="material-meta">DOCX · 320 KB</div>
+                </div>
+                <button class="btn-link">Скачать</button>
+              </div>
+
+              <div class="material-item">
+                <div class="material-info">
+                  <div class="material-name">Инструкция по заполнению формы</div>
+                  <div class="material-meta">PDF · 1.1 MB</div>
+                </div>
+                <button class="btn-link">Скачать</button>
+              </div>
+            </div>
+
+            <!-- Легенда статусов -->
+            <div class="status-legend">
+              <div class="status-legend-item">
+                <span class="status-dot" style="background: #9ca3af;"></span>
+                Не загружено
+              </div>
+              <div class="status-legend-item">
+                <span class="status-dot" style="background: var(--status-review);"></span>
+                На проверке
+              </div>
+              <div class="status-legend-item">
+                <span class="status-dot" style="background: var(--status-rework);"></span>
+                На доработке
+              </div>
+              <div class="status-legend-item">
+                <span class="status-dot" style="background: var(--status-ready);"></span>
+                Утверждено
+              </div>
+            </div>
+          </section>
+
+          <!-- Домашнее задание -->
+          <section>
+            <div class="block-title">Домашнее задание</div>
+
+            <!-- Общий статус по ДЗ этого урока -->
+            <div class="homework-status-row">
+              <div class="homework-status-text">
+                Статус урока: <strong>Не загружено</strong>
+              </div>
+              <div class="status-pill status-pending">
+                <span class="status-dot"></span>
+                Не загружено
+              </div>
+            </div>
+
+            <!-- Описание задания урока -->
+            <div class="homework-task-info" style="margin-bottom: 4px;">
+              <div class="homework-task-title">
+                Задание: подготовка пакета документов для подачи
+              </div>
+              <div class="homework-task-desc">
+                Выполните шаги ниже и загрузите необходимые файлы. Основной файл — заполненный шаблон Application Form.
+              </div>
+            </div>
+
+            <!-- СПИСОК КОНКРЕТНЫХ ФАЙЛОВ ДЗ -->
+            <div class="homework-tasks">
+              <!-- Ключевой пункт из твоего примера -->
+              <div class="homework-task-item">
+                <div class="homework-task-info">
+                  <div class="homework-task-title">
+                    Предоставьте заполненный шаблон Application Form (Word)
+                  </div>
+                  <div class="homework-task-desc">
+                    Скачайте шаблон, заполните все обязательные поля и загрузите обратно в формате DOCX.
+                  </div>
+                </div>
+                <div class="status-pill status-pending">
+                  <span class="status-dot"></span>
+                  Не загружено
+                </div>
+              </div>
+
+              <!-- Дополнительные примеры для визуализации других статусов -->
+              <div class="homework-task-item">
+                <div class="homework-task-info">
+                  <div class="homework-task-title">
+                    Скан паспорта
+                  </div>
+                  <div class="homework-task-desc">
+                    Основная страница, читаемое качество (JPG/PNG или PDF).
+                  </div>
+                </div>
+                <div class="status-pill status-review">
+                  <span class="status-dot"></span>
+                  На проверке
+                </div>
+              </div>
+
+              <div class="homework-task-item">
+                <div class="homework-task-info">
+                  <div class="homework-task-title">
+                    Мотивационное письмо
+                  </div>
+                  <div class="homework-task-desc">
+                    Обновите текст с учётом комментариев куратора и перезагрузите файл.
+                  </div>
+                </div>
+                <div class="status-pill status-rework">
+                  <span class="status-dot"></span>
+                  На доработке
+                </div>
+              </div>
+
+              <div class="homework-task-item">
+                <div class="homework-task-info">
+                  <div class="homework-task-title">
+                    Резюме (CV)
+                  </div>
+                  <div class="homework-task-desc">
+                    Финальная версия, утверждённая куратором. Можно не менять.
+                  </div>
+                </div>
+                <div class="status-pill status-approved">
+                  <span class="status-dot"></span>
+                  Утверждено
+                </div>
+              </div>
+            </div>
+
+            <!-- Зона загрузки файлов -->
+            <div class="homework-upload">
+              <button class="btn-primary">
+                <span>⬆</span>
+                Загрузить файлы
+              </button>
+              <div class="upload-hint">
+                Можно загружать несколько файлов: PDF, DOCX, JPG, PNG. Максимальный размер — 10 МБ.
+              </div>
+              <div class="homework-history">
+                Файлы, которые вы загрузите, будут автоматически привязаны к соответствующим пунктам
+                домашнего задания. После проверки статус каждого файла обновится на «На проверке», «На доработке» или «Утверждено».
+              </div>
+            </div>
+          </section>
+        </div>
+      </section>
+    </main>
+
+    <!-- Нижний прогресс по курсу -->
+    <section class="card course-progress-card">
+      <div class="course-progress-row">
+        <div>
+          <div class="course-progress-label">Прогресс по курсу</div>
+          <div class="course-progress-hint">
+            Считается по количеству выполненных домашних заданий по всем модулям.
+          </div>
+        </div>
+        <div class="course-progress-value">65%</div>
+      </div>
+      <div class="course-progress-bar">
+        <div class="progress-bar">
+          <div class="progress-fill" style="width: 65%"></div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    // Открывание/закрывание модулей
+    document.querySelectorAll(".module").forEach((moduleEl) => {
+      moduleEl.addEventListener("click", (e) => {
+        // Не закрываем при клике по уроку (чтобы сработал выбор урока)
+        if (e.target.closest(".lesson-item")) return;
+
+        moduleEl.classList.toggle("active");
+      });
+    });
+
+    // При клике по уроку — визуально отмечаем выбор (вместо реального API)
+    document.querySelectorAll(".lesson-item").forEach((lessonEl) => {
+      lessonEl.addEventListener("click", () => {
+        document
+          .querySelectorAll(".lesson-item")
+          .forEach((el) => el.classList.remove("selected"));
+        lessonEl.classList.add("selected");
+        // Здесь в реальном проекте можно подгружать данные урока через API
+      });
+    });
+  </script>
+</body>
+</html>
+

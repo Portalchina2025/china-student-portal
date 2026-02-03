@@ -131,7 +131,7 @@ const ModulesList: FC<ModulesListProps> = ({
                           <div className="flex-1 min-w-0">
                             <p
                               className={cn(
-                                'text-sm truncate',
+                                'text-sm break-words',
                                 isSelected && 'font-medium'
                               )}
                             >

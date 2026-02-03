@@ -43,6 +43,7 @@ import {
 } from "@shared/ui/tooltip";
 import { useDocuments } from "@entities/document";
 import { DocumentUploadDialog } from "@features/document-upload";
+import { StudentModuleAccessManager } from "@widgets/admission";
 
 import {
   getDormitoryStatusInfo,
@@ -170,6 +171,7 @@ export default function AdminStudents() {
     uploadDocument,
     downloadDocument,
     deleteDocument,
+    downloadAllAsZip,
     uploading,
   } = useDocuments(selectedStudent?.id);
 
@@ -1155,14 +1157,9 @@ export default function AdminStudents() {
                         <Button
                           variant="outline"
                           size="sm"
-                          onClick={async () => {
-                            for (const doc of studentDocuments) {
-                              await downloadDocument(doc);
-                            }
-                            toast({
-                              title: "Скачивание завершено",
-                              description: `Скачано ${studentDocuments.length} документов`,
-                            });
+                          onClick={() => {
+                            const archiveName = `${selectedStudent.last_name}_${selectedStudent.first_name}_документы`;
+                            downloadAllAsZip(studentDocuments, archiveName);
                           }}
                           className="gap-2"
                         >
@@ -1562,6 +1559,9 @@ export default function AdminStudents() {
                     </CardContent>
                   </Card>
                 )}
+
+                {/* Module Access Card */}
+                <StudentModuleAccessManager studentId={selectedStudent.id} />
               </div>
 
               <div className="flex gap-2 pt-4 items-center">

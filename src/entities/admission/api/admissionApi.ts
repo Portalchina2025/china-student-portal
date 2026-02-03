@@ -9,9 +9,10 @@ import type {
   StudentLessonProgress,
 } from '../model/types';
 
-// Получение всех модулей с уроками
-export const fetchModulesWithLessons = async (): Promise<AdmissionModule[]> => {
-  const { data, error } = await supabase
+// Получение всех модулей с уроками (для админа - все, для студента - с учетом доступа)
+export const fetchModulesWithLessons = async (studentId?: string): Promise<AdmissionModule[]> => {
+  // Получаем все модули
+  const { data: modulesData, error: modulesError } = await supabase
     .from('admission_modules')
     .select(`
       *,
@@ -19,10 +20,41 @@ export const fetchModulesWithLessons = async (): Promise<AdmissionModule[]> => {
     `)
     .order('order_num', { ascending: true });
 
-  if (error) throw error;
+  if (modulesError) throw modulesError;
 
-  // Сортируем уроки внутри каждого модуля
-  const modules = (data || []).map((module) => ({
+  // Если передан studentId, фильтруем модули по доступу студента
+  if (studentId) {
+    // Получаем персональные настройки доступа студента
+    const { data: accessData, error: accessError } = await supabase
+      .from('student_module_access')
+      .select('module_id, is_enabled')
+      .eq('student_id', studentId);
+
+    if (accessError) throw accessError;
+
+    // Создаем map для быстрого поиска
+    const accessMap = new Map(
+      (accessData || []).map((a) => [a.module_id, a.is_enabled])
+    );
+
+    // Фильтруем модули: показываем только те, к которым у студента есть доступ
+    const filteredModules = (modulesData || []).filter((module) => {
+      const personalAccess = accessMap.get(module.id);
+      // Если есть персональная настройка - используем её, иначе глобальную видимость
+      return personalAccess !== undefined ? personalAccess : module.is_visible;
+    });
+
+    // Сортируем уроки внутри каждого модуля и фильтруем по видимости
+    return filteredModules.map((module) => ({
+      ...module,
+      lessons: (module.lessons || [])
+        .filter((lesson: AdmissionLesson) => lesson.is_visible)
+        .sort((a: AdmissionLesson, b: AdmissionLesson) => a.order_num - b.order_num),
+    }));
+  }
+
+  // Для админа - показываем все модули (включая скрытые)
+  const modules = (modulesData || []).map((module) => ({
     ...module,
     lessons: (module.lessons || []).sort((a: AdmissionLesson, b: AdmissionLesson) => a.order_num - b.order_num),
   }));

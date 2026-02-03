@@ -552,3 +552,133 @@ export const fetchHomeworkStats = async (): Promise<HomeworkStats> => {
     approved: submissions.filter((s) => s.status === 'approved').length,
   };
 };
+
+// ============ ДОСТУП СТУДЕНТА К МОДУЛЯМ ============
+
+export interface StudentModuleAccess {
+  id: string;
+  student_id: string;
+  module_id: string;
+  is_enabled: boolean;
+  enabled_at: string | null;
+  enabled_by: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface ModuleAccessWithModule extends StudentModuleAccess {
+  module?: AdmissionModule;
+}
+
+// Получение доступа студента к модулям
+export const fetchStudentModuleAccess = async (
+  studentId: string
+): Promise<ModuleAccessWithModule[]> => {
+  const { data, error } = await supabase
+    .from('student_module_access')
+    .select(`
+      *,
+      module:admission_modules(id, name, order_num, is_visible)
+    `)
+    .eq('student_id', studentId)
+    .order('created_at', { ascending: true });
+
+  if (error) throw error;
+  return data || [];
+};
+
+// Получение модулей с персональными настройками доступа для студента
+export const fetchModulesWithStudentAccess = async (
+  studentId: string
+): Promise<Array<AdmissionModule & { personalAccess: boolean | null }>> => {
+  // Получаем все модули
+  const { data: modules, error: modulesError } = await supabase
+    .from('admission_modules')
+    .select('*')
+    .order('order_num', { ascending: true });
+
+  if (modulesError) throw modulesError;
+
+  // Получаем персональные настройки студента
+  const { data: access, error: accessError } = await supabase
+    .from('student_module_access')
+    .select('module_id, is_enabled')
+    .eq('student_id', studentId);
+
+  if (accessError) throw accessError;
+
+  // Создаем map для быстрого поиска
+  const accessMap = new Map(
+    (access || []).map((a) => [a.module_id, a.is_enabled])
+  );
+
+  // Объединяем данные
+  return (modules || []).map((module) => ({
+    ...module,
+    personalAccess: accessMap.has(module.id) ? accessMap.get(module.id)! : null,
+  }));
+};
+
+// Установка доступа студента к модулю
+export const setStudentModuleAccess = async (
+  studentId: string,
+  moduleId: string,
+  isEnabled: boolean,
+  adminId: string
+): Promise<StudentModuleAccess> => {
+  // Проверяем, есть ли уже запись
+  const { data: existing } = await supabase
+    .from('student_module_access')
+    .select('id')
+    .eq('student_id', studentId)
+    .eq('module_id', moduleId)
+    .single();
+
+  if (existing) {
+    // Обновляем
+    const { data, error } = await supabase
+      .from('student_module_access')
+      .update({
+        is_enabled: isEnabled,
+        enabled_at: new Date().toISOString(),
+        enabled_by: adminId,
+        updated_at: new Date().toISOString(),
+      })
+      .eq('id', existing.id)
+      .select()
+      .single();
+
+    if (error) throw error;
+    return data;
+  } else {
+    // Создаем новую запись
+    const { data, error } = await supabase
+      .from('student_module_access')
+      .insert({
+        student_id: studentId,
+        module_id: moduleId,
+        is_enabled: isEnabled,
+        enabled_at: new Date().toISOString(),
+        enabled_by: adminId,
+      })
+      .select()
+      .single();
+
+    if (error) throw error;
+    return data;
+  }
+};
+
+// Удаление персональной настройки (возврат к глобальной видимости)
+export const removeStudentModuleAccess = async (
+  studentId: string,
+  moduleId: string
+): Promise<void> => {
+  const { error } = await supabase
+    .from('student_module_access')
+    .delete()
+    .eq('student_id', studentId)
+    .eq('module_id', moduleId);
+
+  if (error) throw error;
+};

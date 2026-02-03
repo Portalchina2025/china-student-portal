@@ -116,6 +116,23 @@ export interface CourseProgress {
   progressPercent: number;
 }
 
+// Персональный доступ студента к модулю
+export interface StudentModuleAccess {
+  id: string;
+  student_id: string;
+  module_id: string;
+  is_enabled: boolean;
+  enabled_at: string | null;
+  enabled_by: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+// Модуль с информацией о персональном доступе студента
+export interface ModuleWithAccess extends AdmissionModule {
+  personalAccess: boolean | null; // null = используется глобальная настройка
+}
+
 // Вспомогательные функции для статусов
 export const getHomeworkStatusInfo = (status: HomeworkStatus): HomeworkStatusInfo => {
   switch (status) {

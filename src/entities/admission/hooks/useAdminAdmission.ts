@@ -602,3 +602,93 @@ export function useHomeworkStats() {
     staleTime: 60 * 1000, // 1 минута
   });
 }
+
+// ============ ДОСТУП СТУДЕНТА К МОДУЛЯМ ============
+
+import {
+  fetchModulesWithStudentAccess,
+  setStudentModuleAccess,
+  removeStudentModuleAccess,
+} from '../api/adminApi';
+
+// Ключи для кэша
+export const STUDENT_ACCESS_QUERY_KEYS = {
+  modulesWithAccess: (studentId: string) => ['admin', 'student', studentId, 'moduleAccess'] as const,
+};
+
+// Получение модулей с персональными настройками доступа
+export function useStudentModulesAccess(studentId?: string) {
+  return useQuery({
+    queryKey: STUDENT_ACCESS_QUERY_KEYS.modulesWithAccess(studentId || ''),
+    queryFn: () => fetchModulesWithStudentAccess(studentId!),
+    enabled: !!studentId,
+    staleTime: 60 * 1000,
+  });
+}
+
+// Установка доступа студента к модулю
+export function useSetStudentModuleAccess() {
+  const queryClient = useQueryClient();
+  const { toast } = useToast();
+  const { user } = useAuth();
+
+  return useMutation({
+    mutationFn: ({
+      studentId,
+      moduleId,
+      isEnabled,
+    }: {
+      studentId: string;
+      moduleId: string;
+      isEnabled: boolean;
+    }) => setStudentModuleAccess(studentId, moduleId, isEnabled, user?.id || ''),
+    onSuccess: (_, variables) => {
+      queryClient.invalidateQueries({
+        queryKey: STUDENT_ACCESS_QUERY_KEYS.modulesWithAccess(variables.studentId),
+      });
+      toast({
+        title: 'Успешно',
+        description: variables.isEnabled ? 'Модуль включен для студента' : 'Модуль отключен для студента',
+      });
+    },
+    onError: (error) => {
+      toast({
+        title: 'Ошибка',
+        description: getErrorMessage(error),
+        variant: 'destructive',
+      });
+    },
+  });
+}
+
+// Сброс персональной настройки (возврат к глобальной)
+export function useResetStudentModuleAccess() {
+  const queryClient = useQueryClient();
+  const { toast } = useToast();
+
+  return useMutation({
+    mutationFn: ({
+      studentId,
+      moduleId,
+    }: {
+      studentId: string;
+      moduleId: string;
+    }) => removeStudentModuleAccess(studentId, moduleId),
+    onSuccess: (_, variables) => {
+      queryClient.invalidateQueries({
+        queryKey: STUDENT_ACCESS_QUERY_KEYS.modulesWithAccess(variables.studentId),
+      });
+      toast({
+        title: 'Успешно',
+        description: 'Настройка сброшена, используется глобальная видимость',
+      });
+    },
+    onError: (error) => {
+      toast({
+        title: 'Ошибка',
+        description: getErrorMessage(error),
+        variant: 'destructive',
+      });
+    },
+  });
+}

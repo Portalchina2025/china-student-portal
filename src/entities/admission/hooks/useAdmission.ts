@@ -28,7 +28,7 @@ import type {
 
 // Ключи для кэша запросов
 export const ADMISSION_QUERY_KEYS = {
-  modules: ['admission', 'modules'] as const,
+  modules: (studentId?: string) => ['admission', 'modules', studentId] as const,
   lesson: (id: string) => ['admission', 'lesson', id] as const,
   studentProgress: (studentId: string) => ['admission', 'progress', studentId] as const,
   studentSubmissions: (studentId: string) => ['admission', 'submissions', studentId] as const,
@@ -36,18 +36,18 @@ export const ADMISSION_QUERY_KEYS = {
     ['admission', 'lesson-submissions', studentId, lessonId] as const,
 };
 
-// Хук для получения модулей с уроками
-export function useModules() {
+// Хук для получения модулей с уроками (с учетом доступа студента)
+export function useModules(studentId?: string) {
   return useQuery({
-    queryKey: ADMISSION_QUERY_KEYS.modules,
-    queryFn: fetchModulesWithLessons,
+    queryKey: ADMISSION_QUERY_KEYS.modules(studentId),
+    queryFn: () => fetchModulesWithLessons(studentId),
     staleTime: 5 * 60 * 1000, // 5 минут
   });
 }
 
 // Хук для получения модулей с прогрессом студента
 export function useModulesWithProgress(studentId?: string) {
-  const { data: modules, isLoading: modulesLoading, error: modulesError } = useModules();
+  const { data: modules, isLoading: modulesLoading, error: modulesError } = useModules(studentId);
   const { data: progress, isLoading: progressLoading } = useQuery({
     queryKey: ADMISSION_QUERY_KEYS.studentProgress(studentId || ''),
     queryFn: () => fetchStudentProgress(studentId!),

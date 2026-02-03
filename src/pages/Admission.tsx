@@ -97,7 +97,7 @@ export default function Admission() {
   }
 
   return (
-    <div className="max-w-6xl mx-auto space-y-4">
+    <div className="space-y-4">
       {/* Header */}
       <div className="flex items-center gap-3">
         <GraduationCap className="h-8 w-8 text-accent" />
@@ -108,7 +108,7 @@ export default function Admission() {
       </div>
 
       {/* Main content */}
-      <div className="grid grid-cols-1 lg:grid-cols-[350px,1fr] gap-4">
+      <div className="grid grid-cols-1 lg:grid-cols-[450px,1fr] gap-4">
         {/* Left panel - Modules list */}
         <ModulesList
           modules={modules}

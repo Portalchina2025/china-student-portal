@@ -10,3 +10,4 @@ export { AdminLessonForm } from './ui/AdminLessonForm';
 export { AdminMaterialsManager } from './ui/AdminMaterialsManager';
 export { AdminModuleForm } from './ui/AdminModuleForm';
 export { AdminSubmissionsReview } from './ui/AdminSubmissionsReview';
+export { StudentModuleAccessManager } from './ui/StudentModuleAccessManager';

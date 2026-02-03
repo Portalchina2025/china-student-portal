@@ -9,7 +9,6 @@ import { Card, CardContent, CardHeader, CardTitle } from "@shared/ui/card";
 import { Input } from "@shared/ui/input";
 import { Label } from "@shared/ui/label";
 import { Popover, PopoverContent, PopoverTrigger } from "@shared/ui/popover";
-import { Textarea } from "@shared/ui/textarea";
 import { useDocuments } from "@entities/document";
 import { useProfile } from "@entities/profile";
 import { useAuth } from "@entities/session";

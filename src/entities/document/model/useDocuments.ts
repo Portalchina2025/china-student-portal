@@ -166,6 +166,55 @@ export function useDocuments(userId?: string) {
     }
   };
 
+  const downloadAllAsZip = async (docs: StudentDocument[], archiveName: string) => {
+    try {
+      const JSZip = (await import('jszip')).default;
+      const zip = new JSZip();
+      
+      // Скачиваем все файлы и добавляем в архив
+      const downloadPromises = docs.map(async (doc) => {
+        const { data, error } = await supabase.storage
+          .from(doc.s3_bucket)
+          .download(doc.s3_key);
+        
+        if (error) throw error;
+        if (!data) throw new Error(`Не удалось скачать файл ${doc.name}`);
+        
+        // Получаем расширение из s3_key
+        const ext = doc.s3_key.split('.').pop() || '';
+        const fileName = `${doc.name}.${ext}`;
+        
+        zip.file(fileName, data);
+      });
+      
+      await Promise.all(downloadPromises);
+      
+      // Генерируем архив
+      const content = await zip.generateAsync({ type: 'blob' });
+      
+      // Скачиваем архив
+      const url = URL.createObjectURL(content);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `${archiveName}.zip`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      
+      toast({
+        title: 'Успешно',
+        description: `Архив с ${docs.length} документами скачан`,
+      });
+    } catch (error) {
+      toast({
+        title: 'Ошибка скачивания',
+        description: getErrorMessage(error),
+        variant: 'destructive',
+      });
+    }
+  };
+
   return {
     documents,
     loading,
@@ -174,5 +223,6 @@ export function useDocuments(userId?: string) {
     uploadDocument,
     downloadDocument,
     deleteDocument,
+    downloadAllAsZip,
   };
 }
