@@ -31,6 +31,7 @@ interface HomeworkSectionProps {
   submissions: StudentHomeworkSubmission[];
   studentId?: string;
   isAdminView?: boolean;
+  lessonDescription?: string;
 }
 
 const HomeworkSection: FC<HomeworkSectionProps> = ({
@@ -246,6 +247,13 @@ const HomeworkSection: FC<HomeworkSectionProps> = ({
             );
           })}
         </div>
+
+        {/* Подсказка про форматы файлов */}
+        {!isAdminView && (
+          <p className="text-xs text-muted-foreground mt-4 pt-4 border-t">
+            Допустимые форматы файлов: PDF, DOCX, JPG, PNG. Максимальный размер — 50 МБ.
+          </p>
+        )}
       </CardContent>
     </Card>
   );

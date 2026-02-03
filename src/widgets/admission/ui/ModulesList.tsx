@@ -49,11 +49,14 @@ const ModulesList: FC<ModulesListProps> = ({
 
   return (
     <Card className="h-full">
-      <div className="p-4 border-b">
+      <div className="p-4 border-b flex items-center justify-between">
         <h2 className="text-lg font-semibold flex items-center gap-2">
           <BookOpen className="h-5 w-5 text-accent" />
-          Программа курса
+          Модули курса
         </h2>
+        <span className="text-sm text-muted-foreground">
+          {modules.length} {modules.length === 1 ? 'модуль' : modules.length < 5 ? 'модуля' : 'модулей'}
+        </span>
       </div>
       <ScrollArea className="h-[calc(100vh-280px)]">
         <div className="p-2">
@@ -74,9 +77,22 @@ const ModulesList: FC<ModulesListProps> = ({
                     <span className="text-sm font-medium">
                       Модуль {moduleIndex + 1}. {module.name}
                     </span>
-                    <span className="text-xs text-muted-foreground">
-                      {module.completedLessons}/{module.totalLessons} уроков сдано
-                    </span>
+                    <div className="w-full space-y-1">
+                      <span className="text-xs text-muted-foreground">
+                        {module.completedLessons}/{module.totalLessons} уроков сдано
+                      </span>
+                      {/* Прогресс-бар */}
+                      <div className="w-full h-1 bg-muted rounded-full overflow-hidden">
+                        <div
+                          className="h-full bg-accent rounded-full transition-all"
+                          style={{
+                            width: module.totalLessons > 0
+                              ? `${(module.completedLessons / module.totalLessons) * 100}%`
+                              : '0%',
+                          }}
+                        />
+                      </div>
+                    </div>
                   </div>
                 </AccordionTrigger>
                 <AccordionContent className="pb-0">
