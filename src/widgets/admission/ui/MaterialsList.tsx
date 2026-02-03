@@ -62,7 +62,7 @@ const MaterialsList: FC<MaterialsListProps> = ({ materials }) => {
                       <span>{getMaterialTypeLabel(material.material_type)}</span>
                       {material.file_size && (
                         <>
-                          <span>-</span>
+                          <span>·</span>
                           <span>{formatFileSize(material.file_size)}</span>
                         </>
                       )}
@@ -98,6 +98,26 @@ const MaterialsList: FC<MaterialsListProps> = ({ materials }) => {
               </div>
             );
           })}
+        </div>
+
+        {/* Легенда статусов */}
+        <div className="flex items-center gap-4 mt-4 pt-4 border-t text-xs text-muted-foreground">
+          <div className="flex items-center gap-1.5">
+            <span className="w-2 h-2 rounded-full bg-gray-400" />
+            <span>Не загружено</span>
+          </div>
+          <div className="flex items-center gap-1.5">
+            <span className="w-2 h-2 rounded-full bg-orange-500" />
+            <span>На проверке</span>
+          </div>
+          <div className="flex items-center gap-1.5">
+            <span className="w-2 h-2 rounded-full bg-red-500" />
+            <span>На доработке</span>
+          </div>
+          <div className="flex items-center gap-1.5">
+            <span className="w-2 h-2 rounded-full bg-green-500" />
+            <span>Утверждено</span>
+          </div>
         </div>
       </CardContent>
     </Card>
