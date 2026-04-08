@@ -4,13 +4,13 @@ services:
       context: ../..
       dockerfile: deployment/app/Dockerfile
       target: dev
-    container_name: china-student-portal-${NODE_ENV:-dev}
+    container_name: china-student-portal-dev
     restart: unless-stopped
     ports:
       - "8080:8080"
     volumes:
       - ../..:/app
     environment:
-      - VITE_APP_HOSTNAME=${VITE_APP_HOSTNAME}
-      - VITE_SUPABASE_URL=${VITE_SUPABASE_URL}
-      - VITE_SUPABASE_ANON_KEY=${VITE_SUPABASE_ANON_KEY}
+      - VITE_APP_HOSTNAME=${APP_HOSTNAME}
+      - VITE_SUPABASE_URL=https://${SUPABASE_HOSTNAME}
+      - VITE_SUPABASE_ANON_KEY=${ANON_KEY}

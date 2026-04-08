@@ -1,148 +1,117 @@
 # Deployment
 
 Модульная структура для деплоя всех сервисов проекта.
+Два контура: **dev** (hot reload) и **prod** (статика).
 
 ## Структура
 
 ```
 deployment/
-├── docker-compose.yml          # Главный файл, подключает все модули
-├── app/                        # Frontend приложение
-│   ├── Dockerfile
-│   └── docker-compose.app.yml
-├── caddy/                      # Reverse proxy + SSL
-│   ├── Caddyfile
-│   └── docker-compose.caddy.yml
-├── monitoring/                 # Мониторинг (Prometheus, Grafana, etc)
+├── docker-compose.prod.yml            # Entry point для продакшена
+├── docker-compose.dev.yml             # Entry point для разработки
+├── .env -> ../.env                    # Симлинк на .env в корне проекта
+├── app/
+│   ├── Dockerfile                     # Multi-stage: dev (Vite HMR) / build (статика)
+│   ├── docker-compose.app.dev.yml     # App: Vite dev server с hot reload
+│   └── docker-compose.app.prod.yml    # App: сборка статики в volume
+├── caddy/
+│   ├── Caddyfile.dev                  # Проксирование на Vite (HMR/WebSocket)
+│   ├── Caddyfile.prod                 # Раздача статики из /srv (SPA)
+│   ├── docker-compose.caddy.dev.yml   # Caddy для dev
+│   └── docker-compose.caddy.prod.yml  # Caddy для prod (+ static volume)
+├── monitoring/
+│   ├── docker-compose.monitoring.yml  # Prometheus, Grafana, cAdvisor, Node Exporter
 │   ├── prometheus.yml
-│   ├── docker-compose.monitoring.yml
-│   └── grafana/
-│       └── provisioning/
-└── supabase/                   # Supabase (управляется через CLI)
-    ├── config.toml
+│   └── ...
+└── supabase/                          # Supabase (отдельный стек)
+    ├── docker-compose.yml
     ├── migrations/
-    ├── functions/
-    └── backup/
+    └── volumes/functions/
 ```
 
-## Использование
+## Быстрый старт
 
-### Запуск всех сервисов
+### Development (hot reload)
 
 ```bash
 cd deployment
-docker compose up -d
+docker compose -f docker-compose.dev.yml up -d
 ```
 
-### Запуск отдельных сервисов
+- Vite dev server на порте 8080, исходники монтируются volume
+- Caddy проксирует `https://${APP_HOSTNAME}` → `localhost:8080`
+- HMR и WebSocket работают через Caddy
+
+### Production (статика)
 
 ```bash
-# Только Caddy
-docker compose up -d caddy
+cd deployment
 
-# Только мониторинг
-docker compose up -d prometheus grafana node-exporter cadvisor
+# 1. Собрать статику
+docker compose -f docker-compose.prod.yml build app
 
-# Только приложение
-docker compose up -d app
+# 2. Скопировать в volume
+docker compose -f docker-compose.prod.yml run --rm app
+
+# 3. Запустить Caddy + мониторинг
+docker compose -f docker-compose.prod.yml up -d
 ```
 
-### Просмотр логов
+- App собирает `npm run build`, копирует `dist/` в volume `static-files`
+- Caddy раздаёт статику из `/srv` с gzip и SPA fallback
+
+### Обновление фронтенда на проде
 
 ```bash
-docker compose logs -f caddy
-docker compose logs -f app
-docker compose logs -f grafana
+cd deployment
+docker compose -f docker-compose.prod.yml build app --no-cache
+docker compose -f docker-compose.prod.yml run --rm app
+docker compose -f docker-compose.prod.yml restart caddy
 ```
-
-### Остановка
-
-```bash
-docker compose stop
-docker compose down  # Удалит контейнеры, но сохранит volumes
-```
-
-## Сервисы
-
-### App (порт 8080)
-- Vite dev server с hot reload
-- React приложение
-- Доступ: http://localhost:8080 или https://${APP_HOSTNAME}
-
-### Caddy (порты 80, 443)
-- Reverse proxy для всех сервисов
-- Автоматические SSL сертификаты от Let's Encrypt
-- Конфиг: `caddy/Caddyfile`
-
-### Supabase (порт 54321)
-- Управляется через `supabase start/stop`
-- API доступен через https://${SUPABASE_HOSTNAME}
-- Studio: http://localhost:54323
-- DB: localhost:54322
-
-### Monitoring
-
-- **Prometheus** (9090) - сбор метрик
-- **Grafana** (3000) - визуализация, доступ: https://${GRAFANA_HOSTNAME}
-- **Node Exporter** (9100) - метрики системы
-- **cAdvisor** (8081) - метрики Docker контейнеров
-- **Postgresus** (4005) - UI для бэкапов PostgreSQL
 
 ## Переменные окружения
 
-**Важно!** `.env` должен быть в **корне проекта** (не в deployment/).
-
-Создан **симлинк** `deployment/.env` → `../.env` чтобы Docker Compose видел переменные.
-
-Скопируйте `.env.example` и заполните значения:
+`.env` должен быть в **корне проекта**. Симлинк `deployment/.env` → `../.env`.
 
 ```bash
-cp deployment/.env.example ../.env
-# Отредактируйте ../.env
+# Для прода: скопировать шаблон
+cp .env.production.example .env
+# Заполнить реальные значения
 ```
 
-Пример `.env` в корне проекта:
+### Ключевые переменные
 
-```env
-# Hostnames
-APP_HOSTNAME=app-dev.portalchina.ru
-SUPABASE_HOSTNAME=supabase.app-dev.portalchina.ru
-GRAFANA_HOSTNAME=grafana.app-dev.portalchina.ru
-POSTGRESUS_HOSTNAME=postgresus.app-dev.portalchina.ru
+| Переменная | Описание | Пример |
+|---|---|---|
+| `APP_HOSTNAME` | Домен приложения | `app.portalchina.ru` |
+| `SUPABASE_HOSTNAME` | Домен Supabase API | `api.app.portalchina.ru` |
+| `ANON_KEY` | Supabase Anonymous Key | `eyJ...` |
+| `LETSENCRYPT_EMAIL` | Email для SSL сертификатов | `tech@portalchina.ru` |
 
-# SSL
-LETSENCRYPT_EMAIL=tech@portalchina.ru
+Docker Compose конфиги используют `ANON_KEY` напрямую из `.env` — не нужно дублировать в `VITE_SUPABASE_ANON_KEY`.
 
-# Supabase
-VITE_SUPABASE_URL=https://${SUPABASE_HOSTNAME}
-VITE_SUPABASE_ANON_KEY=...
+## Supabase
 
-# Grafana
-GRAFANA_ADMIN_PASSWORD=your_secure_password
+Управляется отдельным стеком в `deployment/supabase/`.
+Caddy ожидает Kong API Gateway на `localhost:8000`.
+
+### Миграции
+
+```bash
+source .env && psql "$SUPABASE_DB_URL" -f deployment/supabase/migrations/00024_admission_modules.sql
 ```
 
-## Volumes
+### Edge Functions
 
-Данные хранятся в именованных volumes:
+```bash
+cd deployment/supabase
+docker compose restart functions
+```
 
-- `caddy-data` - SSL сертификаты
-- `caddy-config` - конфиг Caddy
-- `prometheus-data` - метрики Prometheus
-- `grafana-data` - дашборды и настройки Grafana
-- `postgresus-data` - бэкапы PostgreSQL
+## Мониторинг
 
-## Добавление нового сервиса
-
-1. Создайте папку `deployment/your-service/`
-2. Создайте `docker-compose.your-service.yml`
-3. Добавьте в `deployment/docker-compose.yml`:
-   ```yaml
-   include:
-     - your-service/docker-compose.your-service.yml
-   ```
-4. При необходимости добавьте в `caddy/Caddyfile`:
-   ```
-   {$YOUR_SERVICE_HOSTNAME} {
-       reverse_proxy localhost:PORT
-   }
-   ```
+- **Prometheus** (9090) — сбор метрик
+- **Grafana** (3000) — визуализация: `https://${GRAFANA_HOSTNAME}`
+- **Node Exporter** (9100) — метрики системы
+- **cAdvisor** (8081) — метрики Docker контейнеров
+- **Postgresus** (4005) — бэкапы PostgreSQL

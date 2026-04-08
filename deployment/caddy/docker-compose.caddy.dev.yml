@@ -1,0 +1,20 @@
+services:
+  caddy:
+    image: caddy:2-alpine
+    container_name: china-student-portal-caddy
+    restart: unless-stopped
+    network_mode: host
+    volumes:
+      - ./Caddyfile.dev:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    environment:
+      - APP_HOSTNAME=${APP_HOSTNAME}
+      - SUPABASE_HOSTNAME=${SUPABASE_HOSTNAME}
+      - LETSENCRYPT_EMAIL=${LETSENCRYPT_EMAIL}
+      - GRAFANA_HOSTNAME=${GRAFANA_HOSTNAME}
+      - POSTGRESUS_HOSTNAME=${POSTGRESUS_HOSTNAME}
+
+volumes:
+  caddy-data:
+  caddy-config:
