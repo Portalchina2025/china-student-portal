@@ -1,4 +1,6 @@
 import { supabase } from '@shared/api/supabase/client';
+import { buildStudentHomeworkLink } from '@shared/lib/homeworkLinks';
+import { getHomeworkReviewNotification } from '@shared/lib/notificationTemplates';
 
 import type {
   AdmissionHomeworkItem,
@@ -421,13 +423,26 @@ export interface SubmissionWithDetails extends StudentHomeworkSubmission {
   };
 }
 
+export interface HomeworkReviewEmailContext {
+  studentId: string;
+  homeworkItemId: string;
+  lessonId: string;
+  lessonName: string;
+  moduleName?: string | null;
+  status: 'approved' | 'needs_revision';
+  adminComment?: string;
+}
+
 // Получение всех сабмитов для проверки (админ)
+// Показываем только загруженные (исключаем not_uploaded — там нет файла для проверки)
+// Используем !student_id для однозначности (есть также reviewed_by -> profiles)
 export const fetchAllSubmissions = async (
   status?: string
 ): Promise<SubmissionWithDetails[]> => {
   let query = supabase
     .from('student_homework_submissions')
-    .select(`
+    .select(
+      `
       *,
       homework_item:admission_homework_items(
         *,
@@ -436,8 +451,10 @@ export const fetchAllSubmissions = async (
           module:admission_modules(*)
         )
       ),
-      student:profiles(id, first_name, last_name, middle_name, email)
-    `)
+      student:profiles!student_id(id, first_name, last_name, middle_name, email)
+    `
+    )
+    .neq('status', 'not_uploaded')
     .order('submitted_at', { ascending: false });
 
   if (status && status !== 'all') {
@@ -448,6 +465,31 @@ export const fetchAllSubmissions = async (
 
   if (error) throw error;
   return data || [];
+};
+
+export const fetchSubmissionById = async (
+  submissionId: string
+): Promise<SubmissionWithDetails | null> => {
+  const { data, error } = await supabase
+    .from('student_homework_submissions')
+    .select(
+      `
+      *,
+      homework_item:admission_homework_items(
+        *,
+        lesson:admission_lessons(
+          *,
+          module:admission_modules(*)
+        )
+      ),
+      student:profiles!student_id(id, first_name, last_name, middle_name, email)
+    `
+    )
+    .eq('id', submissionId)
+    .maybeSingle();
+
+  if (error) throw error;
+  return data;
 };
 
 // Получение сабмитов конкретного студента
@@ -468,6 +510,68 @@ export const fetchStudentSubmissionsAdmin = async (
     `)
     .eq('student_id', studentId)
     .order('submitted_at', { ascending: false });
+
+  if (error) throw error;
+  return data || [];
+};
+
+// История проверок ДЗ
+export interface HomeworkReviewHistoryItem {
+  id: string;
+  submission_id: string;
+  from_status: string | null;
+  to_status: string;
+  admin_comment: string | null;
+  reviewed_by: string | null;
+  reviewed_at: string;
+  reviewer?: { first_name: string; last_name: string };
+}
+
+export const sendHomeworkReviewEmail = async (
+  context: HomeworkReviewEmailContext
+): Promise<void> => {
+  const notification = getHomeworkReviewNotification(
+    context.status,
+    context.lessonName,
+    context.moduleName || undefined,
+    context.adminComment
+  );
+
+  const link = buildStudentHomeworkLink({
+    lessonId: context.lessonId,
+    homeworkItemId: context.homeworkItemId,
+  });
+
+  const { data, error } = await supabase.functions.invoke<{
+    success: boolean;
+    email_sent?: boolean;
+    message?: string;
+  }>('send-notification', {
+    body: {
+      user_id: context.studentId,
+      entity_type: 'admission',
+      entity_id: context.homeworkItemId,
+      title: notification.title,
+      message: notification.message,
+      link,
+      skip_database: true,
+    },
+  });
+
+  if (error) throw error;
+  if (data && data.email_sent === false) {
+    throw new Error(data.message || 'Email студенту не был доставлен');
+  }
+};
+
+export const fetchHomeworkReviewHistory = async (
+  submissionId: string
+): Promise<HomeworkReviewHistoryItem[]> => {
+  const { data, error } = await supabase
+    .from('homework_review_history')
+    .select('*')
+    .eq('submission_id', submissionId)
+    .order('reviewed_at', { ascending: true });
 
   if (error) throw error;
   return data || [];
@@ -537,10 +641,12 @@ export interface HomeworkStats {
   approved: number;
 }
 
+// Статистика только по загруженным ДЗ (исключаем not_uploaded — нет файла для проверки)
 export const fetchHomeworkStats = async (): Promise<HomeworkStats> => {
   const { data, error } = await supabase
     .from('student_homework_submissions')
-    .select('status');
+    .select('status')
+    .neq('status', 'not_uploaded');
 
   if (error) throw error;
 
@@ -681,4 +787,60 @@ export const removeStudentModuleAccess = async (
     .eq('module_id', moduleId);
 
   if (error) throw error;
+};
+
+// ============ ЗАГРУЗКА ДЗ АДМИНОМ ЗА СТУДЕНТА ============
+
+export const adminUploadHomeworkForStudent = async (
+  studentId: string,
+  homeworkItemId: string,
+  file: File
+): Promise<StudentHomeworkSubmission> => {
+  const fileExt = file.name.split('.').pop();
+  const fileName = `${studentId}/${homeworkItemId}-admin-${Date.now()}.${fileExt}`;
+  const bucket = 'homework';
+
+  const { error: uploadError } = await supabase.storage
+    .from(bucket)
+    .upload(fileName, file, { cacheControl: '3600', upsert: false });
+  if (uploadError) throw uploadError;
+
+  const { data: existing } = await supabase
+    .from('student_homework_submissions')
+    .select('id, status')
+    .eq('student_id', studentId)
+    .eq('homework_item_id', homeworkItemId)
+    .single();
+
+  const submissionData = {
+    file_name: file.name,
+    s3_bucket: bucket,
+    s3_key: fileName,
+    file_size: file.size,
+    mime_type: file.type,
+    status: 'pending_review' as const,
+    admin_comment: null,
+    submitted_at: new Date().toISOString(),
+    reviewed_at: null,
+    reviewed_by: null,
+  };
+
+  if (existing) {
+    const { data, error } = await supabase
+      .from('student_homework_submissions')
+      .update({ ...submissionData, updated_at: new Date().toISOString() })
+      .eq('id', existing.id)
+      .select()
+      .single();
+    if (error) throw error;
+    return data;
+  } else {
+    const { data, error } = await supabase
+      .from('student_homework_submissions')
+      .insert({ student_id: studentId, homework_item_id: homeworkItemId, ...submissionData })
+      .select()
+      .single();
+    if (error) throw error;
+    return data;
+  }
 };

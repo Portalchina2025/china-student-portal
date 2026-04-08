@@ -44,7 +44,7 @@ export const EDIT_DIALOG_STYLES = {
   inputWithIcon: "pl-10 bg-muted/50",
 
   /** Textarea with gray background */
-  textarea: "w-full min-h-[120px] px-3 py-2 text-sm rounded-md border border-input bg-muted/50 resize-none",
+  textarea: "w-full min-h-[120px] px-3 py-2 text-sm rounded-md border border-input bg-muted/50 resize-y [field-sizing:content]",
 
   /** Icon container inside input */
   iconContainer: "relative",

@@ -1,6 +1,6 @@
-import { useEffect } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useParams } from "react-router-dom";
-import { Calendar, Check, Eye, FileText, Mail, MapPin, Phone, Upload, User } from "lucide-react";
+import { Calendar, Check, Eye, FileText, Loader2, Mail, MapPin, Phone, Trash2, Upload, User } from "lucide-react";
 
 import { REQUIRED_DOCUMENTS } from "@shared/const";
 import { Badge } from "@shared/ui/badge";
@@ -13,6 +13,7 @@ import { useDocuments } from "@entities/document";
 import { useProfile } from "@entities/profile";
 import { useAuth } from "@entities/session";
 import { useAdminViewMode } from "@features/admin-view";
+import { DocumentUploadDialog } from "@features/document-upload";
 
 export default function Profile() {
   const { user } = useAuth();
@@ -21,7 +22,11 @@ export default function Profile() {
   const effectiveUserId = studentId || user?.id;
 
   const { profile, loading: profileLoading } = useProfile(effectiveUserId);
-  const { documents, loading: documentsLoading, fetchDocuments, downloadDocument } = useDocuments(effectiveUserId);
+  const { documents, loading: documentsLoading, fetchDocuments, downloadDocument, uploadDocument, deleteDocument, uploading, uploadingType } = useDocuments(effectiveUserId);
+  const fileInputRefs = useRef<Record<string, HTMLInputElement | null>>({});
+  const [isUploadDialogOpen, setIsUploadDialogOpen] = useState(false);
+  const isStudentView = !studentId && !adminViewMode;
+  const canEditDocuments = isStudentView || !!studentId;
 
   useEffect(() => {
     if (effectiveUserId) {
@@ -68,8 +73,12 @@ export default function Profile() {
     return Math.round((completed / requiredTypes.length) * 100);
   };
 
+  const handleFileUpload = async (file: File, docType: string) => {
+    await uploadDocument(file, docType, file.name, true);
+  };
+
   return (
-    
+    <>
       <div className="max-w-6xl mx-auto space-y-6">
         {/* Header */}
         <div className="flex items-center justify-between">
@@ -207,7 +216,10 @@ export default function Profile() {
           <CardContent>
             <div className="grid grid-cols-2 gap-3">
               {REQUIRED_DOCUMENTS.map((doc, index) => {
-                const docsByType = documents.filter(d => d.document_type === doc.type);
+                const knownTypes = REQUIRED_DOCUMENTS.map(d => d.type);
+                const docsByType = doc.type === 'other'
+                  ? documents.filter(d => !knownTypes.includes(d.document_type as typeof knownTypes[number]) || d.document_type === 'other')
+                  : documents.filter(d => d.document_type === doc.type);
                 const hasDocuments = docsByType.length > 0;
 
                 return (
@@ -229,10 +241,9 @@ export default function Profile() {
                       </div>
                       <span className="text-sm truncate">{doc.label}</span>
                     </div>
-                    {hasDocuments && (
-                      <div className="flex items-center gap-1 flex-shrink-0 ml-2">
-                        {/* Eye button - view documents */}
-                        {docsByType.length === 1 ? (
+                    <div className="flex items-center gap-1 flex-shrink-0 ml-2">
+                      {hasDocuments && (
+                        docsByType.length === 1 ? (
                           <Button
                             size="sm"
                             variant="ghost"
@@ -254,11 +265,7 @@ export default function Profile() {
                                 <Eye className="h-3 w-3" />
                               </Button>
                             </PopoverTrigger>
-                            <PopoverContent
-                              align="start"
-                              side="top"
-                              className="w-auto min-w-48 max-w-sm p-2"
-                            >
+                            <PopoverContent align="start" side="top" className="w-auto min-w-48 max-w-sm p-2">
                               <div className="space-y-1">
                                 <p className="text-xs font-medium text-muted-foreground px-2 py-1">
                                   Выберите документ:
@@ -276,34 +283,128 @@ export default function Profile() {
                               </div>
                             </PopoverContent>
                           </Popover>
-                        )}
-                        {doc.multiple && docsByType.length > 1 && (
-                          <Badge variant="secondary" className="text-xs px-1.5 py-0">
-                            {docsByType.length}
-                          </Badge>
-                        )}
-                      </div>
-                    )}
+                        )
+                      )}
+
+                      {canEditDocuments && (
+                        doc.type === 'other' ? (
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            className="h-7 w-7 p-0"
+                            onClick={() => setIsUploadDialogOpen(true)}
+                            title={`Загрузить ${doc.label}`}
+                          >
+                            <Upload className="h-3 w-3" />
+                          </Button>
+                        ) : (
+                          <>
+                            <input
+                              type="file"
+                              ref={(el) => { fileInputRefs.current[doc.type] = el; }}
+                              className="hidden"
+                              accept=".pdf,.doc,.docx,.jpg,.jpeg,.png,.webp"
+                              onChange={async (e) => {
+                                const file = e.target.files?.[0];
+                                if (file) {
+                                  await handleFileUpload(file, doc.type);
+                                  e.target.value = '';
+                                }
+                              }}
+                            />
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              className="h-7 w-7 p-0"
+                              disabled={uploadingType === doc.type}
+                              onClick={() => fileInputRefs.current[doc.type]?.click()}
+                              title={`Загрузить ${doc.label}`}
+                            >
+                              {uploadingType === doc.type ? <Loader2 className="h-3 w-3 animate-spin" /> : <Upload className="h-3 w-3" />}
+                            </Button>
+                          </>
+                        )
+                      )}
+
+                      {hasDocuments && doc.multiple && docsByType.length > 1 && (
+                        <Badge variant="secondary" className="text-xs px-1.5 py-0">
+                          {docsByType.length}
+                        </Badge>
+                      )}
+
+                      {hasDocuments && canEditDocuments && docsByType.some(d => d.uploaded_by === effectiveUserId) && (
+                        docsByType.length === 1 ? (
+                          docsByType[0].uploaded_by === effectiveUserId && (
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              className="h-7 w-7 p-0 text-destructive hover:text-destructive"
+                              onClick={() => {
+                                if (confirm(`Удалить документ "${docsByType[0].name}"?`)) {
+                                  deleteDocument(docsByType[0]);
+                                }
+                              }}
+                              title="Удалить документ"
+                            >
+                              <Trash2 className="h-3 w-3" />
+                            </Button>
+                          )
+                        ) : (
+                          <Popover>
+                            <PopoverTrigger asChild>
+                              <Button
+                                size="sm"
+                                variant="ghost"
+                                className="h-7 w-7 p-0 text-destructive hover:text-destructive"
+                                title="Выбрать документ для удаления"
+                              >
+                                <Trash2 className="h-3 w-3" />
+                              </Button>
+                            </PopoverTrigger>
+                            <PopoverContent align="start" side="top" className="w-auto min-w-48 max-w-sm p-2">
+                              <div className="space-y-1">
+                                <p className="text-xs font-medium text-muted-foreground px-2 py-1">
+                                  Выберите документ для удаления:
+                                </p>
+                                {docsByType
+                                  .filter(d => d.uploaded_by === effectiveUserId)
+                                  .map((document) => (
+                                    <button
+                                      key={document.id}
+                                      onClick={() => {
+                                        if (confirm(`Удалить документ "${document.name}"?`)) {
+                                          deleteDocument(document);
+                                        }
+                                      }}
+                                      className="w-full flex items-center px-2 py-1.5 text-xs rounded hover:bg-destructive/10 hover:text-destructive cursor-pointer"
+                                    >
+                                      <Trash2 className="h-3 w-3 mr-2 flex-shrink-0" />
+                                      <span className="truncate">{document.name}</span>
+                                    </button>
+                                  ))}
+                              </div>
+                            </PopoverContent>
+                          </Popover>
+                        )
+                      )}
+                    </div>
                   </div>
                 );
               })}
             </div>
-
-            <div className="mt-6 p-4 bg-accent/10 rounded-lg border border-accent/20">
-              <div className="flex items-start space-x-3">
-                <Upload className="h-5 w-5 text-accent mt-0.5" />
-                <div>
-                  <h4 className="font-medium text-accent">Загрузка документов</h4>
-                  <p className="text-sm text-muted-foreground mt-1">
-                    Документы загружает специалист отдела сопровождения.
-                    При возникновении вопросов обратитесь к вашему менеджеру.
-                  </p>
-                </div>
-              </div>
-            </div>
           </CardContent>
         </Card>
       </div>
-    
+
+      {canEditDocuments && (
+        <DocumentUploadDialog
+          open={isUploadDialogOpen}
+          onOpenChange={setIsUploadDialogOpen}
+          onUpload={(file, type, name) => uploadDocument(file, type, name, true)}
+          uploading={uploading}
+          preselectedType="other"
+        />
+      )}
+    </>
   );
 }

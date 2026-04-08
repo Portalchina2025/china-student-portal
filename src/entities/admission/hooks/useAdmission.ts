@@ -2,10 +2,12 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { useToast } from '@shared/hooks/use-toast';
 import { getErrorMessage } from '@shared/lib/error';
+import { notifyResponsibleAdmin } from '@shared/lib/studentActivityNotification';
 import { useAuth } from '@entities/session';
 
 import {
   deleteHomeworkFile,
+  fetchHomeworkTimeline,
   fetchLessonSubmissions,
   fetchLessonWithDetails,
   fetchModulesWithLessons,
@@ -34,6 +36,8 @@ export const ADMISSION_QUERY_KEYS = {
   studentSubmissions: (studentId: string) => ['admission', 'submissions', studentId] as const,
   lessonSubmissions: (studentId: string, lessonId: string) =>
     ['admission', 'lesson-submissions', studentId, lessonId] as const,
+  homeworkTimeline: (submissionIds: string[]) =>
+    ['admission', 'homework-timeline', submissionIds.slice().sort().join(',')] as const,
 };
 
 // Хук для получения модулей с уроками (с учетом доступа студента)
@@ -57,13 +61,39 @@ export function useModulesWithProgress(studentId?: string) {
     queryKey: ADMISSION_QUERY_KEYS.studentSubmissions(studentId || ''),
     queryFn: () => fetchStudentSubmissions(studentId!),
     enabled: !!studentId,
+    refetchInterval: 60_000,
   });
+
+  const isLessonCompleted = (lesson: AdmissionLesson): boolean => {
+    const manuallyCompleted = progress?.some(
+      (p) => p.lesson_id === lesson.id && p.is_completed
+    );
+    if (manuallyCompleted) return true;
+
+    const hwItems = lesson.homework_items || [];
+    if (hwItems.length === 0) return false;
+
+    return hwItems.every((item) => {
+      const sub = submissions?.find((s) => s.homework_item_id === item.id);
+      return sub?.status === 'approved';
+    });
+  };
+
+  let totalHomeworkItems = 0;
+  let approvedHomeworkItems = 0;
 
   const modulesWithProgress: ModuleWithProgress[] = (modules || []).map((module) => {
     const lessons = module.lessons || [];
-    const completedLessons = lessons.filter((lesson: AdmissionLesson) =>
-      progress?.some((p) => p.lesson_id === lesson.id && p.is_completed)
-    ).length;
+    const completedLessons = lessons.filter(isLessonCompleted).length;
+
+    lessons.forEach((lesson: AdmissionLesson) => {
+      const hwItems = lesson.homework_items || [];
+      totalHomeworkItems += hwItems.length;
+      hwItems.forEach((item) => {
+        const sub = submissions?.find((s) => s.homework_item_id === item.id);
+        if (sub?.status === 'approved') approvedHomeworkItems++;
+      });
+    });
 
     return {
       ...module,
@@ -72,29 +102,16 @@ export function useModulesWithProgress(studentId?: string) {
     };
   });
 
-  // Вычисляем общий прогресс курса
+  const totalLessons = modulesWithProgress.reduce((sum, m) => sum + m.totalLessons, 0);
+  const completedLessons = modulesWithProgress.reduce((sum, m) => sum + m.completedLessons, 0);
+
   const courseProgress: CourseProgress = {
-    totalLessons: modulesWithProgress.reduce((sum, m) => sum + m.totalLessons, 0),
-    completedLessons: modulesWithProgress.reduce((sum, m) => sum + m.completedLessons, 0),
-    totalHomeworkItems: 0,
-    approvedHomeworkItems: 0,
-    progressPercent: 0,
+    totalLessons,
+    completedLessons,
+    totalHomeworkItems,
+    approvedHomeworkItems,
+    progressPercent: totalLessons > 0 ? Math.round((completedLessons / totalLessons) * 100) : 0,
   };
-
-  // Считаем прогресс по ДЗ
-  if (submissions) {
-    courseProgress.totalHomeworkItems = submissions.length;
-    courseProgress.approvedHomeworkItems = submissions.filter(
-      (s) => s.status === 'approved'
-    ).length;
-  }
-
-  // Вычисляем процент прогресса
-  if (courseProgress.totalLessons > 0) {
-    courseProgress.progressPercent = Math.round(
-      (courseProgress.completedLessons / courseProgress.totalLessons) * 100
-    );
-  }
 
   return {
     modules: modulesWithProgress,
@@ -102,6 +119,7 @@ export function useModulesWithProgress(studentId?: string) {
     isLoading: modulesLoading || progressLoading,
     error: modulesError,
     submissions,
+    progress,
   };
 }
 
@@ -123,6 +141,16 @@ export function useLessonSubmissions(studentId: string | undefined, homeworkItem
     queryKey: ADMISSION_QUERY_KEYS.lessonSubmissions(studentId || '', homeworkItemIds.join(',')),
     queryFn: () => fetchLessonSubmissions(studentId!, homeworkItemIds),
     enabled: !!studentId && homeworkItemIds.length > 0,
+    refetchInterval: 60_000,
+  });
+}
+
+export function useHomeworkTimeline(submissionIds: string[]) {
+  return useQuery({
+    queryKey: ADMISSION_QUERY_KEYS.homeworkTimeline(submissionIds),
+    queryFn: () => fetchHomeworkTimeline(submissionIds),
+    enabled: submissionIds.length > 0,
+    staleTime: 30 * 1000,
   });
 }
 
@@ -156,7 +184,10 @@ export function useUploadHomework() {
         s3_key: key,
         file_size: file.size,
         mime_type: file.type,
+        admin_comment: null,
         submitted_at: new Date().toISOString(),
+        reviewed_at: null,
+        reviewed_by: null,
       });
 
       return submission;
@@ -169,6 +200,9 @@ export function useUploadHomework() {
         });
         queryClient.invalidateQueries({
           queryKey: ['admission', 'lesson-submissions']
+        });
+        queryClient.invalidateQueries({
+          queryKey: ['admission', 'homework-timeline']
         });
       }
       toast({
@@ -216,7 +250,10 @@ export function useDeleteHomework() {
         s3_key: null,
         file_size: null,
         mime_type: null,
+        admin_comment: null,
         submitted_at: null,
+        reviewed_at: null,
+        reviewed_by: null,
       });
     },
     onSuccess: (_, variables) => {
@@ -227,6 +264,9 @@ export function useDeleteHomework() {
         });
         queryClient.invalidateQueries({
           queryKey: ['admission', 'lesson-submissions']
+        });
+        queryClient.invalidateQueries({
+          queryKey: ['admission', 'homework-timeline']
         });
       }
       toast({
@@ -301,6 +341,14 @@ export function useMarkLessonCompleted() {
         queryClient.invalidateQueries({
           queryKey: ADMISSION_QUERY_KEYS.studentProgress(effectiveStudentId)
         });
+        if (!variables.studentId) {
+          notifyResponsibleAdmin(
+            effectiveStudentId,
+            'Урок пройден',
+            `Студент завершил урок в разделе «Поступление»`,
+            'student_activity'
+          );
+        }
       }
       toast({
         title: 'Успешно',

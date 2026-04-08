@@ -1,18 +1,35 @@
-import { useState } from 'react';
+import { FC, useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import {
-  ArrowDown,
-  ArrowUp,
   BookOpen,
   ChevronDown,
   ChevronRight,
   ClipboardCheck,
-  Eye,
   EyeOff,
   GraduationCap,
+  GripVertical,
   PlayCircle,
   Plus,
 } from 'lucide-react';
+import {
+  DndContext,
+  closestCenter,
+  KeyboardSensor,
+  PointerSensor,
+  useSensor,
+  useSensors,
+  DragEndEvent,
+} from '@dnd-kit/core';
+import {
+  SortableContext,
+  sortableKeyboardCoordinates,
+  useSortable,
+  verticalListSortingStrategy,
+} from '@dnd-kit/sortable';
+import { CSS } from '@dnd-kit/utilities';
+import { restrictToVerticalAxis } from '@dnd-kit/modifiers';
 
+import { cn } from '@shared/lib/utils';
 import { Badge } from '@shared/ui/badge';
 import { Button } from '@shared/ui/button';
 import { Card } from '@shared/ui/card';
@@ -24,6 +41,7 @@ import {
   useAdminLesson,
   useAdminModules,
   useAdminSubmissions,
+  useAdminUploadHomework,
   useCreateHomeworkItem,
   useCreateLesson,
   useCreateModule,
@@ -41,8 +59,10 @@ import {
   useReviewSubmission,
   useUpdateHomeworkItem,
   useUpdateLesson,
+  useUpdateMaterial,
   useUpdateModule,
   useUploadMaterial,
+  useViewSubmissionFile,
 } from '@entities/admission/hooks/useAdminAdmission';
 import {
   AdminHomeworkItemsManager,
@@ -51,6 +71,169 @@ import {
   AdminModuleForm,
   AdminSubmissionsReview,
 } from '@widgets/admission';
+
+// --- Sortable lesson item ---
+interface SortableLessonItemProps {
+  lesson: AdmissionLesson;
+  isSelected: boolean;
+  onSelect: () => void;
+}
+
+const SortableLessonItem: FC<SortableLessonItemProps> = ({ lesson, isSelected, onSelect }) => {
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
+    id: lesson.id,
+    transition: null,
+  });
+
+  const style: React.CSSProperties = {
+    transform: CSS.Transform.toString(transform),
+    transition,
+    opacity: isDragging ? 0.85 : 1,
+    ...(isDragging && { minHeight: 40, boxShadow: '0 4px 12px rgba(0,0,0,0.15)' }),
+  };
+
+  return (
+    <div
+      ref={setNodeRef}
+      style={style}
+      className={cn(
+        'flex items-center gap-2 p-2 pl-6 cursor-pointer hover:bg-muted/50 transition-colors border-b last:border-b-0',
+        isSelected && 'bg-primary/10'
+      )}
+      onClick={onSelect}
+    >
+      <button
+        className="cursor-grab active:cursor-grabbing p-0.5 text-muted-foreground hover:text-foreground touch-none"
+        {...attributes}
+        {...listeners}
+        onClick={(e) => e.stopPropagation()}
+      >
+        <GripVertical className="h-3.5 w-3.5" />
+      </button>
+      <PlayCircle className="h-4 w-4 text-muted-foreground flex-shrink-0" />
+      <span className="text-sm flex-1 min-w-0">{lesson.name}</span>
+      {!lesson.is_visible && (
+        <EyeOff className="h-3 w-3 text-gray-400 flex-shrink-0" />
+      )}
+    </div>
+  );
+};
+
+// --- Sortable module item ---
+interface SortableModuleItemProps {
+  module: AdmissionModule;
+  isSelected: boolean;
+  isExpanded: boolean;
+  selectedLessonId: string | null;
+  onToggle: () => void;
+  onSelect: () => void;
+  onSelectLesson: (lesson: AdmissionLesson) => void;
+  onAddLesson: () => void;
+  onLessonDragEnd: (event: DragEndEvent) => void;
+  sensors: ReturnType<typeof useSensors>;
+}
+
+const SortableModuleItem: FC<SortableModuleItemProps> = ({
+  module,
+  isSelected,
+  isExpanded,
+  selectedLessonId,
+  onToggle,
+  onSelect,
+  onSelectLesson,
+  onAddLesson,
+  onLessonDragEnd,
+  sensors,
+}) => {
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
+    id: module.id,
+    transition: null,
+  });
+
+  const style: React.CSSProperties = {
+    transform: CSS.Transform.toString(transform),
+    transition,
+    opacity: isDragging ? 0.85 : 1,
+    ...(isDragging && { minHeight: 72, boxShadow: '0 4px 12px rgba(0,0,0,0.15)' }),
+  };
+
+  return (
+    <div ref={setNodeRef} style={style} className="border rounded-lg overflow-hidden">
+      <div
+        className={cn(
+          'flex items-center gap-2 p-3 cursor-pointer hover:bg-muted/50 transition-colors',
+          isSelected && 'bg-primary/10'
+        )}
+        onClick={onSelect}
+      >
+        <button
+          className="cursor-grab active:cursor-grabbing p-0.5 text-muted-foreground hover:text-foreground touch-none"
+          {...attributes}
+          {...listeners}
+          onClick={(e) => e.stopPropagation()}
+        >
+          <GripVertical className="h-4 w-4" />
+        </button>
+
+        {isExpanded ? (
+          <ChevronDown className="h-4 w-4 text-muted-foreground flex-shrink-0" />
+        ) : (
+          <ChevronRight className="h-4 w-4 text-muted-foreground flex-shrink-0" />
+        )}
+
+        <div className="flex-1 min-w-0">
+          <div className="flex items-center gap-2">
+            <span className="font-medium">{module.name}</span>
+            {!module.is_visible && (
+              <EyeOff className="h-4 w-4 text-gray-400 flex-shrink-0" />
+            )}
+          </div>
+          <p className="text-xs text-muted-foreground">
+            {module.lessons?.length || 0} уроков
+          </p>
+        </div>
+
+        <Button
+          variant="ghost"
+          size="sm"
+          className="h-7 px-2"
+          onClick={(e) => {
+            e.stopPropagation();
+            onAddLesson();
+          }}
+          title="Добавить урок"
+        >
+          <Plus className="h-3 w-3" />
+        </Button>
+      </div>
+
+      {isExpanded && module.lessons && module.lessons.length > 0 && (
+        <div className="border-t bg-muted/30">
+          <DndContext
+            sensors={sensors}
+            collisionDetection={closestCenter}
+            modifiers={[restrictToVerticalAxis]}
+            onDragEnd={onLessonDragEnd}
+          >
+            <SortableContext
+              items={module.lessons.map((l) => l.id)}
+              strategy={verticalListSortingStrategy}
+            >
+              {module.lessons.map((lesson) => (
+                <SortableLessonItem
+                  key={lesson.id}
+                  lesson={lesson}
+                  isSelected={selectedLessonId === lesson.id}
+                  onSelect={() => onSelectLesson(lesson)}
+                />
+              ))}
+            </SortableContext>
+          </DndContext>
+        </div>
+      )}
+    </div>
+  );
+};
 
 type EditMode = 'module' | 'lesson' | null;
 
@@ -62,8 +245,17 @@ interface EditState {
 }
 
 export default function AdmissionManagement() {
-  const [activeTab, setActiveTab] = useState('structure');
-  const [statusFilter, setStatusFilter] = useState('all');
+  const [searchParams, setSearchParams] = useSearchParams();
+  const getInitialStatusFilter = (): string => {
+    return searchParams.get('status') || 'all';
+  };
+
+  const [activeTab, setActiveTab] = useState(
+    searchParams.get('tab') === 'homework' || searchParams.get('submissionId')
+      ? 'homework'
+      : 'structure'
+  );
+  const [statusFilter, setStatusFilter] = useState(getInitialStatusFilter);
   const [expandedModules, setExpandedModules] = useState<Set<string>>(new Set());
   const [editState, setEditState] = useState<EditState>({
     mode: null,
@@ -71,6 +263,32 @@ export default function AdmissionManagement() {
     lessonId: null,
     isNew: false,
   });
+  const selectedSubmissionId = searchParams.get('submissionId');
+
+  const updateSearchState = (updates: Record<string, string | null>) => {
+    setSearchParams((prev) => {
+      const next = new URLSearchParams(prev);
+
+      Object.entries(updates).forEach(([key, value]) => {
+        if (value === null || value === '') {
+          next.delete(key);
+        } else {
+          next.set(key, value);
+        }
+      });
+
+      return next;
+    });
+  };
+
+  useEffect(() => {
+    const tab = searchParams.get('tab');
+    const status = searchParams.get('status');
+    const submissionId = searchParams.get('submissionId');
+
+    setActiveTab(tab === 'homework' || submissionId ? 'homework' : 'structure');
+    setStatusFilter(status || 'all');
+  }, [searchParams]);
 
   // Запросы данных
   const { data: modules, isLoading: modulesLoading, refetch: refetchModules } = useAdminModules();
@@ -94,6 +312,7 @@ export default function AdmissionManagement() {
 
   // Мутации материалов
   const uploadMaterialMutation = useUploadMaterial();
+  const updateMaterialMutation = useUpdateMaterial();
   const deleteMaterialMutation = useDeleteMaterial();
   const downloadMaterialMutation = useDownloadAdminMaterial();
   const reorderMaterialsMutation = useReorderMaterials();
@@ -107,6 +326,8 @@ export default function AdmissionManagement() {
   // Мутации проверки ДЗ
   const reviewSubmissionMutation = useReviewSubmission();
   const downloadSubmissionMutation = useDownloadSubmissionFile();
+  const viewSubmissionMutation = useViewSubmissionFile();
+  const adminUploadMutation = useAdminUploadHomework();
 
   // Обработчики модулей
   const toggleModule = (moduleId: string) => {
@@ -120,6 +341,7 @@ export default function AdmissionManagement() {
   };
 
   const selectModule = (module: AdmissionModule) => {
+    setExpandedModules(new Set([module.id]));
     setEditState({
       mode: 'module',
       moduleId: module.id,
@@ -181,18 +403,46 @@ export default function AdmissionManagement() {
     });
   };
 
-  const handleMoveModule = (index: number, direction: 'up' | 'down') => {
-    if (!modules) return;
-    const newIndex = direction === 'up' ? index - 1 : index + 1;
-    if (newIndex < 0 || newIndex >= modules.length) return;
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
+  );
 
-    const reordered = modules.map((m, i) => {
-      if (i === index) return { id: m.id, order_num: modules[newIndex].order_num };
-      if (i === newIndex) return { id: m.id, order_num: modules[index].order_num };
-      return { id: m.id, order_num: m.order_num };
-    });
+  const handleModuleDragEnd = (event: DragEndEvent) => {
+    const { active, over } = event;
+    if (!over || active.id === over.id || !modules) return;
 
-    reorderModulesMutation.mutate(reordered);
+    const oldIndex = modules.findIndex((m) => m.id === active.id);
+    const newIndex = modules.findIndex((m) => m.id === over.id);
+    if (oldIndex === -1 || newIndex === -1) return;
+
+    const reordered = [...modules];
+    const [moved] = reordered.splice(oldIndex, 1);
+    reordered.splice(newIndex, 0, moved);
+
+    reorderModulesMutation.mutate(
+      reordered.map((m, i) => ({ id: m.id, order_num: i }))
+    );
+  };
+
+  const handleLessonDragEnd = (moduleId: string) => (event: DragEndEvent) => {
+    const { active, over } = event;
+    if (!over || active.id === over.id) return;
+    const module = modules?.find((m) => m.id === moduleId);
+    if (!module?.lessons) return;
+
+    const lessons = module.lessons;
+    const oldIndex = lessons.findIndex((l) => l.id === active.id);
+    const newIndex = lessons.findIndex((l) => l.id === over.id);
+    if (oldIndex === -1 || newIndex === -1) return;
+
+    const reordered = [...lessons];
+    const [moved] = reordered.splice(oldIndex, 1);
+    reordered.splice(newIndex, 0, moved);
+
+    reorderLessonsMutation.mutate(
+      reordered.map((l, i) => ({ id: l.id, order_num: i }))
+    );
   };
 
   // Обработчики уроков
@@ -229,22 +479,6 @@ export default function AdmissionManagement() {
     });
   };
 
-  const handleMoveLesson = (moduleId: string, index: number, direction: 'up' | 'down') => {
-    const module = modules?.find((m) => m.id === moduleId);
-    if (!module?.lessons) return;
-    const lessons = module.lessons;
-    const newIndex = direction === 'up' ? index - 1 : index + 1;
-    if (newIndex < 0 || newIndex >= lessons.length) return;
-
-    const reordered = lessons.map((l, i) => {
-      if (i === index) return { id: l.id, order_num: lessons[newIndex].order_num };
-      if (i === newIndex) return { id: l.id, order_num: lessons[index].order_num };
-      return { id: l.id, order_num: l.order_num };
-    });
-
-    reorderLessonsMutation.mutate(reordered);
-  };
-
   // Получение выбранного модуля для формы
   const selectedModule = editState.moduleId
     ? modules?.find((m) => m.id === editState.moduleId)
@@ -268,7 +502,26 @@ export default function AdmissionManagement() {
       </div>
 
       {/* Табы */}
-      <Tabs value={activeTab} onValueChange={setActiveTab}>
+      <Tabs
+        value={activeTab}
+        onValueChange={(value) => {
+          setActiveTab(value);
+
+          if (value === 'homework') {
+            updateSearchState({
+              tab: 'homework',
+              status: statusFilter === 'all' ? null : statusFilter,
+            });
+            return;
+          }
+
+          updateSearchState({
+            tab: null,
+            status: null,
+            submissionId: null,
+          });
+        }}
+      >
         <TabsList className="grid w-[400px] grid-cols-2">
           <TabsTrigger value="structure" className="flex items-center gap-2">
             <BookOpen className="h-4 w-4" />
@@ -308,136 +561,35 @@ export default function AdmissionManagement() {
                     <p className="text-sm">Нажмите "Модуль" для создания первого модуля</p>
                   </div>
                 ) : (
-                  <div className="space-y-2">
-                    {modules.map((module, moduleIndex) => (
-                      <div key={module.id} className="border rounded-lg overflow-hidden">
-                        {/* Заголовок модуля */}
-                        <div
-                          className={`flex items-center gap-2 p-3 cursor-pointer hover:bg-muted/50 transition-colors ${
-                            editState.mode === 'module' && editState.moduleId === module.id
-                              ? 'bg-primary/10'
-                              : ''
-                          }`}
-                        >
-                          <div className="flex flex-col gap-0.5">
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              className="h-5 w-5 p-0"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                handleMoveModule(moduleIndex, 'up');
-                              }}
-                              disabled={moduleIndex === 0}
-                            >
-                              <ArrowUp className="h-3 w-3" />
-                            </Button>
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              className="h-5 w-5 p-0"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                handleMoveModule(moduleIndex, 'down');
-                              }}
-                              disabled={moduleIndex === modules.length - 1}
-                            >
-                              <ArrowDown className="h-3 w-3" />
-                            </Button>
-                          </div>
-
-                          <button
-                            className="p-1"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              toggleModule(module.id);
-                            }}
-                          >
-                            {expandedModules.has(module.id) ? (
-                              <ChevronDown className="h-4 w-4" />
-                            ) : (
-                              <ChevronRight className="h-4 w-4" />
-                            )}
-                          </button>
-
-                          <div className="flex-1 min-w-0" onClick={() => selectModule(module)}>
-                            <div className="flex items-center gap-2">
-                              <span className="font-medium truncate">{module.name}</span>
-                              {!module.is_visible && (
-                                <EyeOff className="h-4 w-4 text-gray-400 flex-shrink-0" />
-                              )}
-                            </div>
-                            <p className="text-xs text-muted-foreground">
-                              {module.lessons?.length || 0} уроков
-                            </p>
-                          </div>
-
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            className="h-7 px-2"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              startNewLesson(module.id);
-                            }}
-                            title="Добавить урок"
-                          >
-                            <Plus className="h-3 w-3" />
-                          </Button>
-                        </div>
-
-                        {/* Уроки модуля */}
-                        {expandedModules.has(module.id) && module.lessons && module.lessons.length > 0 && (
-                          <div className="border-t bg-muted/30">
-                            {module.lessons.map((lesson, lessonIndex) => (
-                              <div
-                                key={lesson.id}
-                                className={`flex items-center gap-2 p-2 pl-12 cursor-pointer hover:bg-muted/50 transition-colors border-b last:border-b-0 ${
-                                  editState.mode === 'lesson' && editState.lessonId === lesson.id
-                                    ? 'bg-primary/10'
-                                    : ''
-                                }`}
-                                onClick={() => selectLesson(lesson, module.id)}
-                              >
-                                <div className="flex flex-col gap-0.5">
-                                  <Button
-                                    variant="ghost"
-                                    size="sm"
-                                    className="h-4 w-4 p-0"
-                                    onClick={(e) => {
-                                      e.stopPropagation();
-                                      handleMoveLesson(module.id, lessonIndex, 'up');
-                                    }}
-                                    disabled={lessonIndex === 0}
-                                  >
-                                    <ArrowUp className="h-2.5 w-2.5" />
-                                  </Button>
-                                  <Button
-                                    variant="ghost"
-                                    size="sm"
-                                    className="h-4 w-4 p-0"
-                                    onClick={(e) => {
-                                      e.stopPropagation();
-                                      handleMoveLesson(module.id, lessonIndex, 'down');
-                                    }}
-                                    disabled={lessonIndex === module.lessons!.length - 1}
-                                  >
-                                    <ArrowDown className="h-2.5 w-2.5" />
-                                  </Button>
-                                </div>
-
-                                <PlayCircle className="h-4 w-4 text-muted-foreground flex-shrink-0" />
-                                <span className="text-sm truncate flex-1">{lesson.name}</span>
-                                {!lesson.is_visible && (
-                                  <EyeOff className="h-3 w-3 text-gray-400 flex-shrink-0" />
-                                )}
-                              </div>
-                            ))}
-                          </div>
-                        )}
+                  <DndContext
+                    sensors={sensors}
+                    collisionDetection={closestCenter}
+                    modifiers={[restrictToVerticalAxis]}
+                    onDragEnd={handleModuleDragEnd}
+                  >
+                    <SortableContext
+                      items={modules.map((m) => m.id)}
+                      strategy={verticalListSortingStrategy}
+                    >
+                      <div className="space-y-2">
+                        {modules.map((module) => (
+                          <SortableModuleItem
+                            key={module.id}
+                            module={module}
+                            isSelected={editState.mode === 'module' && editState.moduleId === module.id}
+                            isExpanded={expandedModules.has(module.id)}
+                            selectedLessonId={editState.mode === 'lesson' ? editState.lessonId : null}
+                            onToggle={() => toggleModule(module.id)}
+                            onSelect={() => selectModule(module)}
+                            onSelectLesson={(lesson) => selectLesson(lesson, module.id)}
+                            onAddLesson={() => startNewLesson(module.id)}
+                            onLessonDragEnd={handleLessonDragEnd(module.id)}
+                            sensors={sensors}
+                          />
+                        ))}
                       </div>
-                    ))}
-                  </div>
+                    </SortableContext>
+                  </DndContext>
                 )}
               </Card>
             </div>
@@ -489,6 +641,13 @@ export default function AdmissionManagement() {
                             data,
                           })
                         }
+                        onUpdate={(id, data) =>
+                          updateMaterialMutation.mutate({
+                            id,
+                            lessonId: selectedLesson.id,
+                            data,
+                          })
+                        }
                         onDelete={(id) =>
                           deleteMaterialMutation.mutate({
                             id,
@@ -504,7 +663,7 @@ export default function AdmissionManagement() {
                             lessonId: selectedLesson.id,
                           })
                         }
-                        isLoading={uploadMaterialMutation.isPending || deleteMaterialMutation.isPending}
+                        isLoading={uploadMaterialMutation.isPending || deleteMaterialMutation.isPending || updateMaterialMutation.isPending}
                       />
 
                       <AdminHomeworkItemsManager
@@ -549,13 +708,41 @@ export default function AdmissionManagement() {
           <AdminSubmissionsReview
             submissions={submissions || []}
             statusFilter={statusFilter}
-            onStatusFilterChange={setStatusFilter}
-            onReview={(id, status, comment) =>
-              reviewSubmissionMutation.mutate({ id, status, admin_comment: comment })
-            }
+            selectedSubmissionId={selectedSubmissionId}
+            onStatusFilterChange={(status) => {
+              setStatusFilter(status);
+              updateSearchState({
+                tab: 'homework',
+                status: status === 'all' ? null : status,
+                submissionId: null,
+              });
+            }}
+            onOpenSubmission={(submissionId) => {
+              updateSearchState({
+                tab: 'homework',
+                status: statusFilter,
+                submissionId,
+              });
+            }}
+            onCloseSubmission={() => {
+              updateSearchState({ submissionId: null });
+            }}
+            onReview={async ({ id, status, comment, emailContext }) => {
+              await reviewSubmissionMutation.mutateAsync({
+                id,
+                status,
+                admin_comment: comment,
+                emailContext,
+              });
+            }}
             onDownload={(bucket, key) => downloadSubmissionMutation.mutate({ bucket, key })}
+            onView={(bucket, key) => viewSubmissionMutation.mutate({ bucket, key })}
+            onAdminUpload={async (studentId, homeworkItemId, file) => {
+              await adminUploadMutation.mutateAsync({ studentId, homeworkItemId, file });
+            }}
             onRefresh={() => refetchSubmissions()}
-            isLoading={submissionsLoading || reviewSubmissionMutation.isPending}
+            isLoading={submissionsLoading}
+            isReviewing={reviewSubmissionMutation.isPending}
             stats={stats}
           />
         </TabsContent>

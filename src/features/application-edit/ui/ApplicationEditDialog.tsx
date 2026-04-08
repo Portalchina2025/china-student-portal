@@ -122,7 +122,7 @@ export function ApplicationEditDialog({
     if (!doc) return;
 
     try {
-      await deleteDocument(doc.id, doc.s3_key, false);
+      await deleteDocument(doc, false);
     } catch (error) {
 
     }

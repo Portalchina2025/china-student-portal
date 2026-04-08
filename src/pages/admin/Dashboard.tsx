@@ -143,6 +143,7 @@ export default function AdminDashboard() {
   const [totalDormitoryRequestsCount, setTotalDormitoryRequestsCount] = useState(0);
   const [totalTransferRequestsCount, setTotalTransferRequestsCount] = useState(0);
   const [totalReferralRequestsCount, setTotalReferralRequestsCount] = useState(0);
+  const [totalStudentsCount, setTotalStudentsCount] = useState(0);
   const [selectedApplication, setSelectedApplication] = useState<Application | null>(null);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [selectedDormitoryRequest, setSelectedDormitoryRequest] = useState<DormitoryRequest | null>(null);
@@ -169,7 +170,16 @@ export default function AdminDashboard() {
     fetchDormitoryRequestsPending();
     fetchTransferRequestsPending();
     fetchReferralRequestsPending();
+    fetchStudentsCount();
   }, []);
+
+  const fetchStudentsCount = async () => {
+    const { count } = await supabase
+      .from('profiles')
+      .select('*', { count: 'exact', head: true })
+      .eq('role', 'student');
+    setTotalStudentsCount(count || 0);
+  };
 
   const fetchStatistics = async () => {
     const { data: applications } = await supabase
@@ -558,6 +568,19 @@ export default function AdminDashboard() {
               </CardContent>
             </Card>
           ))}
+          <Card className="relative overflow-hidden cursor-pointer hover:shadow-md transition-shadow" onClick={() => navigate('/admin/students')}>
+            <CardContent className="p-4">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-xs font-medium text-muted-foreground">
+                    Студенты
+                  </p>
+                  <p className="text-xl font-bold">{totalStudentsCount}</p>
+                </div>
+                <Users className="h-6 w-6 text-accent" />
+              </div>
+            </CardContent>
+          </Card>
         </div>
 
         <div className="grid lg:grid-cols-2 gap-6">

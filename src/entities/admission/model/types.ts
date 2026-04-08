@@ -4,6 +4,7 @@ export type HomeworkStatus = 'not_uploaded' | 'pending_review' | 'needs_revision
 // Информация о статусе ДЗ для UI
 export interface HomeworkStatusInfo {
   label: string;
+  caption: string;
   color: string;
   bgColor: string;
   borderColor: string;
@@ -96,6 +97,38 @@ export interface StudentHomeworkSubmission {
   updated_at: string;
 }
 
+export type HomeworkTimelineEventType =
+  | 'submitted'
+  | 'resubmitted'
+  | 'removed'
+  | 'approved'
+  | 'needs_revision';
+
+export interface HomeworkTimelineEvent {
+  id: string;
+  submission_id: string;
+  actor_id: string | null;
+  actor_role: 'student' | 'admin' | null;
+  event_type: HomeworkTimelineEventType;
+  from_status: HomeworkStatus | null;
+  to_status: HomeworkStatus | null;
+  admin_comment: string | null;
+  file_name: string | null;
+  created_at: string;
+  actor?: {
+    first_name: string | null;
+    last_name: string | null;
+  } | null;
+}
+
+export interface HomeworkTimelineEventInfo {
+  label: string;
+  description: string;
+  color: string;
+  bgColor: string;
+  borderColor: string;
+}
+
 // Модуль с информацией о прогрессе
 export interface ModuleWithProgress extends AdmissionModule {
   totalLessons: number;
@@ -139,6 +172,7 @@ export const getHomeworkStatusInfo = (status: HomeworkStatus): HomeworkStatusInf
     case 'not_uploaded':
       return {
         label: 'Не загружено',
+        caption: 'Домашнее задание ещё не отправлено',
         color: 'text-gray-600',
         bgColor: 'bg-gray-100',
         borderColor: 'border-gray-300',
@@ -146,6 +180,7 @@ export const getHomeworkStatusInfo = (status: HomeworkStatus): HomeworkStatusInf
     case 'pending_review':
       return {
         label: 'На проверке',
+        caption: 'Ожидает проверки куратором',
         color: 'text-orange-600',
         bgColor: 'bg-orange-100',
         borderColor: 'border-orange-300',
@@ -153,13 +188,15 @@ export const getHomeworkStatusInfo = (status: HomeworkStatus): HomeworkStatusInf
     case 'needs_revision':
       return {
         label: 'На доработке',
+        caption: 'Требуется доработка по комментариям куратора',
         color: 'text-red-600',
         bgColor: 'bg-red-100',
         borderColor: 'border-red-300',
       };
     case 'approved':
       return {
-        label: 'Утверждено',
+        label: 'Готово',
+        caption: 'Домашнее задание принято',
         color: 'text-green-600',
         bgColor: 'bg-green-100',
         borderColor: 'border-green-300',
@@ -167,6 +204,7 @@ export const getHomeworkStatusInfo = (status: HomeworkStatus): HomeworkStatusInf
     default:
       return {
         label: 'Неизвестно',
+        caption: '',
         color: 'text-gray-600',
         bgColor: 'bg-gray-100',
         borderColor: 'border-gray-300',
@@ -184,5 +222,60 @@ export const getMaterialTypeLabel = (type: string): string => {
       return 'Пример';
     default:
       return 'Материал';
+  }
+};
+
+export const getHomeworkTimelineEventInfo = (
+  eventType: HomeworkTimelineEventType
+): HomeworkTimelineEventInfo => {
+  switch (eventType) {
+    case 'submitted':
+      return {
+        label: 'Отправлено на проверку',
+        description: 'Студент загрузил домашнее задание',
+        color: 'text-orange-700',
+        bgColor: 'bg-orange-100',
+        borderColor: 'border-orange-200',
+      };
+    case 'resubmitted':
+      return {
+        label: 'Отправлено повторно',
+        description: 'Студент загрузил исправленную версию',
+        color: 'text-blue-700',
+        bgColor: 'bg-blue-100',
+        borderColor: 'border-blue-200',
+      };
+    case 'removed':
+      return {
+        label: 'Файл удален',
+        description: 'Текущая отправка удалена',
+        color: 'text-gray-700',
+        bgColor: 'bg-gray-100',
+        borderColor: 'border-gray-200',
+      };
+    case 'approved':
+      return {
+        label: 'Принято',
+        description: 'Куратор утвердил домашнее задание',
+        color: 'text-green-700',
+        bgColor: 'bg-green-100',
+        borderColor: 'border-green-200',
+      };
+    case 'needs_revision':
+      return {
+        label: 'На доработку',
+        description: 'Куратор отправил работу на доработку',
+        color: 'text-red-700',
+        bgColor: 'bg-red-100',
+        borderColor: 'border-red-200',
+      };
+    default:
+      return {
+        label: 'Событие',
+        description: '',
+        color: 'text-gray-700',
+        bgColor: 'bg-gray-100',
+        borderColor: 'border-gray-200',
+      };
   }
 };

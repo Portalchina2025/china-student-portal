@@ -1,0 +1,46 @@
+{
+    email {$LETSENCRYPT_EMAIL}
+}
+
+# China Campus Guide Application — DEV: проксируем на Vite dev server (hot reload)
+{$APP_HOSTNAME} {
+    # Supabase Auth endpoints
+    handle /auth/* {
+        reverse_proxy localhost:8000
+    }
+
+    # Supabase Functions endpoints
+    handle /functions/* {
+        reverse_proxy localhost:8000
+    }
+
+    # Frontend — Vite dev server с HMR
+    handle {
+        reverse_proxy localhost:8080 {
+            header_up Host {host}
+            header_up X-Real-IP {remote_host}
+            header_up X-Forwarded-For {remote_host}
+            header_up X-Forwarded-Proto {scheme}
+            header_up Upgrade {http.request.header.Upgrade}
+            header_up Connection {http.request.header.Connection}
+        }
+    }
+}
+
+# Supabase API (Kong Gateway)
+{$SUPABASE_HOSTNAME} {
+    reverse_proxy localhost:8000 {
+        header_up Upgrade {http.request.header.Upgrade}
+        header_up Connection {http.request.header.Connection}
+    }
+}
+
+# Grafana
+{$GRAFANA_HOSTNAME} {
+    reverse_proxy localhost:3000
+}
+
+# Postgresus (PostgreSQL Backups UI)
+{$POSTGRESUS_HOSTNAME} {
+    reverse_proxy localhost:4005
+}

@@ -9,7 +9,8 @@ export const DOCUMENT_TYPES = [
   { value: 'recommendation', label: 'Рекомендательные письма' },
   { value: 'motivation_letter', label: 'Мотивационное письмо' },
   { value: 'portfolio', label: 'Портфолио' },
-  { value: 'other', label: 'Другое' }
+  { value: 'application_form', label: 'Application Form (Анкета)' },
+  { value: 'other', label: 'Другое' },
 ] as const;
 
 export type DocumentType = (typeof DOCUMENT_TYPES)[number]['value'];
@@ -25,7 +26,8 @@ export const REQUIRED_DOCUMENTS = [
   { type: 'recommendation', label: 'Рекомендательные письма', multiple: true },
   { type: 'motivation_letter', label: 'Мотивационное письмо', multiple: false },
   { type: 'portfolio', label: 'Портфолио', multiple: true },
-  { type: 'other', label: 'Другое', multiple: true }
+  { type: 'application_form', label: 'Application Form (Анкета)', multiple: false },
+  { type: 'other', label: 'Другое', multiple: true },
 ] as const;
 
 export const DOCUMENT_TYPE_LABEL: Record<DocumentType, string> = {
@@ -39,6 +41,7 @@ export const DOCUMENT_TYPE_LABEL: Record<DocumentType, string> = {
   recommendation: 'Рекомендательные письма',
   motivation_letter: 'Мотивационное письмо',
   portfolio: 'Портфолио',
-  other: 'Другое'
+  application_form: 'Application Form (Анкета)',
+  other: 'Другое',
 };
 

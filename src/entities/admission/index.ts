@@ -7,14 +7,20 @@ export type {
   CourseProgress,
   HomeworkStatus,
   HomeworkStatusInfo,
+  HomeworkTimelineEvent,
+  HomeworkTimelineEventInfo,
+  HomeworkTimelineEventType,
   LessonWithDetails,
   ModuleWithProgress,
   StudentHomeworkSubmission,
   StudentLessonProgress,
 } from './model/types';
 
+export type { HomeworkReviewHistoryItem, SubmissionWithDetails } from './api/adminApi';
+
 export {
   getHomeworkStatusInfo,
+  getHomeworkTimelineEventInfo,
   getMaterialTypeLabel,
 } from './model/types';
 
@@ -25,6 +31,7 @@ export {
   useDeleteHomework,
   useDownloadHomework,
   useDownloadMaterial,
+  useHomeworkTimeline,
   useLesson,
   useLessonSubmissions,
   useMarkLessonCompleted,
@@ -38,7 +45,10 @@ export {
   ADMIN_ADMISSION_QUERY_KEYS,
   useAdminLesson,
   useAdminModules,
+  useAdminSubmission,
   useAdminSubmissions,
+  useHomeworkReviewHistory,
+  useAdminUploadHomework,
   useCreateHomeworkItem,
   useCreateLesson,
   useCreateModule,
@@ -49,6 +59,7 @@ export {
   useDownloadAdminMaterial,
   useDownloadSubmissionFile,
   useHomeworkStats,
+  useViewSubmissionFile,
   useReorderHomeworkItems,
   useReorderLessons,
   useReorderMaterials,

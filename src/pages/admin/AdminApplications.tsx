@@ -432,7 +432,7 @@ export default function AdminApplications() {
 
       if (!docItem?.document) return;
 
-      await deleteDocument(docItem.document.id, docItem.document.s3_key, false);
+      await deleteDocument(docItem.document, false);
 
     } catch (error) {
 

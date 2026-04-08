@@ -533,6 +533,25 @@ S3 Bucket: 68aeef5d-china-students-portal-dev
 ### 2025-10-14 (День 3)
 _Запись будет добавлена после стэндапа_
 
+### 2026-03-13 (Внеплановое улучшение admission/homework UX)
+- ✅ **Завершен крупный блок homework/admission UX и notification flow**
+  - Добавлен timeline событий ДЗ (`submitted`, `resubmitted`, `removed`, `approved`, `needs_revision`)
+  - Реализован audit trail review через `homework_review_history`
+  - Уведомления ведут в конкретный homework context у студента и в review inbox у админа
+- ✅ **Review inbox админа стал URL-driven**
+  - Состояние `tab`, `status`, `submissionId` хранится в query params
+  - Ссылку из bell / страницы уведомлений можно воспроизвести и открыть тот же submission
+- ✅ **Email после review включен в поток**
+  - После `approved` / `needs_revision` студент получает письмо через `send-notification`
+  - БД не дублируется за счет `skip_database: true`
+- ✅ **UX fixes**
+  - `NotificationBell` синхронизирован с read / mark all as read
+  - Review dialog очищает предыдущий комментарий и режим решения при переключении или закрытии
+- ⚠️ **Открытые ограничения**
+  - Нет automated tests для deep link / timeline / email flow
+  - Notification center пока без pagination и user preferences
+  - Timeline по университетским заявкам остается отдельной незакрытой задачей
+
 ---
 
 ## Метрики спринта
@@ -724,6 +743,6 @@ _Раздел будет заполнен по завершению спринт
 
 ---
 
-**Последнее обновление:** 2025-10-10
+**Последнее обновление:** 2026-03-13
 **Автор:** Project Manager Agent
-**Версия:** 1.1 (добавлена критическая задача TASK-000)
+**Версия:** 1.2 (добавлен лог по homework/admission UX и notification flow)

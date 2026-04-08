@@ -5,6 +5,7 @@ import type {
   AdmissionLesson,
   AdmissionMaterial,
   AdmissionModule,
+  HomeworkTimelineEvent,
   StudentHomeworkSubmission,
   StudentLessonProgress,
 } from '../model/types';
@@ -16,7 +17,10 @@ export const fetchModulesWithLessons = async (studentId?: string): Promise<Admis
     .from('admission_modules')
     .select(`
       *,
-      lessons:admission_lessons(*)
+      lessons:admission_lessons(
+        *,
+        homework_items:admission_homework_items(id, lesson_id, order_num)
+      )
     `)
     .order('order_num', { ascending: true });
 
@@ -32,15 +36,12 @@ export const fetchModulesWithLessons = async (studentId?: string): Promise<Admis
 
     if (accessError) throw accessError;
 
-    // Создаем map для быстрого поиска
     const accessMap = new Map(
       (accessData || []).map((a) => [a.module_id, a.is_enabled])
     );
 
-    // Фильтруем модули: показываем только те, к которым у студента есть доступ
     const filteredModules = (modulesData || []).filter((module) => {
       const personalAccess = accessMap.get(module.id);
-      // Если есть персональная настройка - используем её, иначе глобальную видимость
       return personalAccess !== undefined ? personalAccess : module.is_visible;
     });
 
@@ -108,6 +109,21 @@ export const fetchStudentSubmissions = async (studentId: string): Promise<Studen
   return data || [];
 };
 
+export const fetchStudentHomeworkSubmission = async (
+  studentId: string,
+  homeworkItemId: string
+): Promise<StudentHomeworkSubmission | null> => {
+  const { data, error } = await supabase
+    .from('student_homework_submissions')
+    .select('*')
+    .eq('student_id', studentId)
+    .eq('homework_item_id', homeworkItemId)
+    .maybeSingle();
+
+  if (error) throw error;
+  return data;
+};
+
 // Получение сабмитов ДЗ для конкретного урока
 export const fetchLessonSubmissions = async (
   studentId: string,
@@ -168,6 +184,50 @@ export const upsertHomeworkSubmission = async (
     if (error) throw error;
     return created;
   }
+};
+
+export const createHomeworkTimelineEvent = async (
+  event: Omit<HomeworkTimelineEvent, 'id' | 'actor'>
+): Promise<HomeworkTimelineEvent> => {
+  const { data, error } = await supabase
+    .from('homework_submission_timeline')
+    .insert({
+      submission_id: event.submission_id,
+      actor_id: event.actor_id,
+      actor_role: event.actor_role,
+      event_type: event.event_type,
+      from_status: event.from_status,
+      to_status: event.to_status,
+      admin_comment: event.admin_comment,
+      file_name: event.file_name,
+      created_at: event.created_at,
+    })
+    .select(`
+      *,
+      actor:profiles!homework_submission_timeline_actor_id_fkey(first_name, last_name)
+    `)
+    .single();
+
+  if (error) throw error;
+  return data;
+};
+
+export const fetchHomeworkTimeline = async (
+  submissionIds: string[]
+): Promise<HomeworkTimelineEvent[]> => {
+  if (submissionIds.length === 0) return [];
+
+  const { data, error } = await supabase
+    .from('homework_submission_timeline')
+    .select(`
+      *,
+      actor:profiles!homework_submission_timeline_actor_id_fkey(first_name, last_name)
+    `)
+    .in('submission_id', submissionIds)
+    .order('created_at', { ascending: true });
+
+  if (error) throw error;
+  return data || [];
 };
 
 // Загрузка файла ДЗ в storage

@@ -215,6 +215,7 @@ const App = () => (
               <Route path="currency" element={<CurrencyManagement />} />
               <Route path="activity" element={<ActivityHistory />} />
               <Route path="admission" element={<AdmissionManagement />} />
+              <Route path="notifications" element={<Notifications />} />
             </Route>
 
             {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}

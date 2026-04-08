@@ -1,0 +1,7 @@
+# Override для Caddy в dev-режиме: проксирует на Vite вместо статики
+services:
+  caddy:
+    volumes:
+      - ./Caddyfile.dev:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config

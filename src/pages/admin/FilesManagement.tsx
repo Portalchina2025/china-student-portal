@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ChevronDown, ChevronUp, Download, Edit2, FileText, GripVertical,Plus, Search, Settings, Trash2, Upload as UploadIcon } from "lucide-react";
+import { ChevronDown, ChevronUp, Copy, Download, Edit2, FileText, GripVertical, Plus, Search, Settings, Trash2, Upload as UploadIcon } from "lucide-react";
 
 import { supabase } from "@shared/api/supabase/client";
 import type { Tables } from "@shared/api/supabase/types";
@@ -58,7 +58,7 @@ export default function FilesManagement() {
   const [selectedCategory, setSelectedCategory] = useState<string>("all");
   const [isUploadDialogOpen, setIsUploadDialogOpen] = useState(false);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
-  const [sortBy, setSortBy] = useState<"name" | "category" | "size" | "downloads">("name");
+  const [sortBy, setSortBy] = useState<"name" | "category" | "size">("name");
   const [sortOrder, setSortOrder] = useState<"asc" | "desc">("asc");
   const [formData, setFormData] = useState({
     name: "",
@@ -151,7 +151,6 @@ export default function FilesManagement() {
         file_type: file.name.split(".").pop() || null,
         is_important: isImportant,
         is_active: true,
-        downloads: 0,
       });
 
       if (dbError) throw dbError;
@@ -203,11 +202,6 @@ export default function FilesManagement() {
       a.click();
       document.body.removeChild(a);
       URL.revokeObjectURL(url);
-
-      await supabase
-        .from("useful_files")
-        .update({ downloads: (file.downloads || 0) + 1 })
-        .eq("id", file.id);
     },
     onSuccess: () => {
       toast({
@@ -215,7 +209,6 @@ export default function FilesManagement() {
         title: "Успешно",
         description: "Файл скачан",
       });
-      queryClient.invalidateQueries({ queryKey: ["useful-files"] });
     },
     onError: (error: Error) => {
       toast({
@@ -395,7 +388,7 @@ export default function FilesManagement() {
     });
   };
 
-  const handleSortClick = (field: "name" | "category" | "size" | "downloads") => {
+  const handleSortClick = (field: "name" | "category" | "size") => {
     if (sortBy === field) {
 
       if (sortOrder === "asc") {
@@ -438,8 +431,6 @@ export default function FilesManagement() {
         compareResult = (a.category || "").localeCompare(b.category || "");
       } else if (sortBy === "size") {
         compareResult = (a.file_size || 0) - (b.file_size || 0);
-      } else if (sortBy === "downloads") {
-        compareResult = (a.downloads || 0) - (b.downloads || 0);
       }
       return sortOrder === "asc" ? compareResult : -compareResult;
     });
@@ -602,7 +593,7 @@ export default function FilesManagement() {
           <div className="border rounded-lg overflow-hidden flex flex-col" style={{height: "calc(100vh - 180px)", gap: 0}}>
             {/* Header */}
             {filteredFiles.length > 0 && (
-              <div className="grid gap-4 px-4 py-2 text-xs font-bold text-foreground uppercase tracking-wider border-b bg-background" style={{gridTemplateColumns: "2.5fr 2fr 1fr 0.7fr 80px 120px", flexShrink: 0}}>
+              <div className="grid gap-4 px-4 py-2 text-xs font-bold text-foreground uppercase tracking-wider border-b bg-background" style={{gridTemplateColumns: "2.5fr 2fr 1fr 0.7fr 120px", flexShrink: 0}}>
                 <button
                   onClick={() => handleSortClick("name")}
                   className="flex items-center gap-1 hover:text-foreground transition-colors cursor-pointer text-left"
@@ -643,19 +634,6 @@ export default function FilesManagement() {
                     )}
                   </div>
                 </button>
-                <button
-                  onClick={() => handleSortClick("downloads")}
-                  className="flex items-center justify-center gap-1 hover:text-foreground transition-colors cursor-pointer"
-                >
-                  Скачивания
-                  <div className="w-3 h-3">
-                    {sortBy === "downloads" ? (
-                      sortOrder === "asc" ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />
-                    ) : (
-                      <ChevronUp className="h-3 w-3 opacity-30" />
-                    )}
-                  </div>
-                </button>
                 <div></div>
               </div>
             )}
@@ -679,7 +657,7 @@ export default function FilesManagement() {
                     >
                       <div
                         className="grid gap-4 p-4 items-center"
-                        style={{gridTemplateColumns: "2.5fr 2fr 1fr 0.7fr 80px 120px"}}
+                        style={{gridTemplateColumns: "2.5fr 2fr 1fr 0.7fr 120px"}}
                       >
                         <div className="flex items-center gap-3 min-w-0">
                           <div className="w-10 h-10 bg-accent/10 rounded-lg flex items-center justify-center flex-shrink-0">
@@ -720,10 +698,6 @@ export default function FilesManagement() {
                           {formatFileSize(file.file_size || 0)}
                         </div>
 
-                        <div className="text-sm text-muted-foreground text-center">
-                          {file.downloads || 0}
-                        </div>
-
                         <div className="flex items-center justify-end gap-1">
                           <Button
                             variant="ghost"
@@ -736,6 +710,24 @@ export default function FilesManagement() {
                             title="Скачать"
                           >
                             <Download className="h-4 w-4" />
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={async (e) => {
+                              e.stopPropagation();
+                              try {
+                                const { data } = supabase.storage.from(file.s3_bucket).getPublicUrl(file.s3_key);
+                                if (!data?.publicUrl) throw new Error();
+                                await navigator.clipboard.writeText(data.publicUrl);
+                                toast({ title: 'Ссылка скопирована' });
+                              } catch {
+                                toast({ title: 'Ошибка', description: 'Не удалось скопировать ссылку', variant: 'destructive' });
+                              }
+                            }}
+                            title="Копировать ссылку"
+                          >
+                            <Copy className="h-4 w-4" />
                           </Button>
                           <Button
                             variant="ghost"

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import JSZip from 'jszip';
 
 import { supabase } from '@shared/api/supabase/client';
 import { useToast } from '@shared/hooks/use-toast';
@@ -19,13 +20,14 @@ export interface StudentDocument {
 export function useDocuments(userId?: string) {
   const [documents, setDocuments] = useState<StudentDocument[]>([]);
   const [loading, setLoading] = useState(false);
-  const [uploading, setUploading] = useState(false);
+  const [uploadingType, setUploadingType] = useState<string | null>(null);
+  const uploading = uploadingType !== null;
   const { toast } = useToast();
 
-  const fetchDocuments = async () => {
+  const fetchDocuments = async (silent = false) => {
     if (!userId) return;
     
-    setLoading(true);
+    if (!silent) setLoading(true);
     try {
       const { data, error } = await supabase
         .from('documents')
@@ -42,19 +44,21 @@ export function useDocuments(userId?: string) {
         variant: 'destructive',
       });
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   };
 
   const uploadDocument = async (
     file: File,
     documentType: string,
-    documentName: string
+    documentName: string,
+    asOwner = false
   ) => {
     if (!userId) return null;
 
-    setUploading(true);
+    setUploadingType(documentType);
     try {
+      const { data: authUser } = await supabase.auth.getUser();
 
       const fileExt = file.name.split('.').pop();
       const fileName = `${userId}/${documentType}-${Date.now()}.${fileExt}`;
@@ -68,8 +72,6 @@ export function useDocuments(userId?: string) {
 
       if (uploadError) throw uploadError;
 
-      const { data: user } = await supabase.auth.getUser();
-      
       const { data, error: dbError } = await supabase
         .from('documents')
         .insert([{
@@ -80,7 +82,7 @@ export function useDocuments(userId?: string) {
           s3_key: fileName,
           file_size: file.size,
           mime_type: file.type,
-          uploaded_by: user.user?.id,
+          uploaded_by: asOwner ? userId : authUser.user?.id,
         }])
         .select()
         .single();
@@ -92,7 +94,7 @@ export function useDocuments(userId?: string) {
         description: 'Документ загружен',
       });
 
-      await fetchDocuments();
+      await fetchDocuments(true);
       return data;
     } catch (error) {
       toast({
@@ -102,7 +104,7 @@ export function useDocuments(userId?: string) {
       });
       return null;
     } finally {
-      setUploading(false);
+      setUploadingType(null);
     }
   };
 
@@ -130,9 +132,30 @@ export function useDocuments(userId?: string) {
     }
   };
 
-  const deleteDocument = async (documentId: string, s3Key: string, silent: boolean = false) => {
-    try {
+  const deleteDocument = async (
+    documentOrId: StudentDocument | string,
+    s3KeyOrSilent?: string | boolean,
+    silent: boolean = false
+  ) => {
+    const documentId =
+      typeof documentOrId === 'string' ? documentOrId : documentOrId.id;
+    const s3Key =
+      typeof documentOrId === 'string'
+        ? (s3KeyOrSilent as string)
+        : documentOrId.s3_key;
+    const isSilent =
+      typeof s3KeyOrSilent === 'boolean' ? s3KeyOrSilent : silent;
 
+    if (!s3Key) {
+      toast({
+        title: 'Ошибка удаления',
+        description: 'Не указан ключ файла',
+        variant: 'destructive',
+      });
+      return;
+    }
+
+    try {
       const { error: storageError } = await supabase.storage
         .from('documents')
         .remove([s3Key]);
@@ -146,16 +169,16 @@ export function useDocuments(userId?: string) {
 
       if (dbError) throw dbError;
 
-      if (!silent) {
+      if (!isSilent) {
         toast({
           title: 'Успешно',
           description: 'Документ удален',
         });
       }
 
-      await fetchDocuments();
+      await fetchDocuments(true);
     } catch (error) {
-      if (!silent) {
+      if (!isSilent) {
         toast({
           title: 'Ошибка удаления',
           description: getErrorMessage(error),
@@ -168,7 +191,6 @@ export function useDocuments(userId?: string) {
 
   const downloadAllAsZip = async (docs: StudentDocument[], archiveName: string) => {
     try {
-      const JSZip = (await import('jszip')).default;
       const zip = new JSZip();
       
       // Скачиваем все файлы и добавляем в архив
@@ -219,6 +241,7 @@ export function useDocuments(userId?: string) {
     documents,
     loading,
     uploading,
+    uploadingType,
     fetchDocuments,
     uploadDocument,
     downloadDocument,

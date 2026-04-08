@@ -247,29 +247,41 @@ export type Database = {
       notifications: {
         Row: {
           created_at: string | null
+          entity_id: string | null
+          entity_type: Database["public"]["Enums"]["notification_entity_type"] | null
           id: string
-          is_read: boolean | null
+          link: string | null
           message: string
+          read: boolean | null
           title: string
           type: Database["public"]["Enums"]["notification_type"]
+          updated_at: string | null
           user_id: string
         }
         Insert: {
           created_at?: string | null
+          entity_id?: string | null
+          entity_type?: Database["public"]["Enums"]["notification_entity_type"] | null
           id?: string
-          is_read?: boolean | null
+          link?: string | null
           message: string
+          read?: boolean | null
           title: string
           type: Database["public"]["Enums"]["notification_type"]
+          updated_at?: string | null
           user_id: string
         }
         Update: {
           created_at?: string | null
+          entity_id?: string | null
+          entity_type?: Database["public"]["Enums"]["notification_entity_type"] | null
           id?: string
-          is_read?: boolean | null
+          link?: string | null
           message?: string
+          read?: boolean | null
           title?: string
           type?: Database["public"]["Enums"]["notification_type"]
+          updated_at?: string | null
           user_id?: string
         }
         Relationships: [
@@ -345,6 +357,7 @@ export type Database = {
           middle_name: string | null
           phone: string | null
           progress: number | null
+          responsible_admin_id: string | null
           role: Database["public"]["Enums"]["user_role"] | null
           transfer_enabled: boolean | null
           updated_at: string | null
@@ -363,6 +376,7 @@ export type Database = {
           middle_name?: string | null
           phone?: string | null
           progress?: number | null
+          responsible_admin_id?: string | null
           role?: Database["public"]["Enums"]["user_role"] | null
           transfer_enabled?: boolean | null
           updated_at?: string | null
@@ -381,11 +395,20 @@ export type Database = {
           middle_name?: string | null
           phone?: string | null
           progress?: number | null
+          responsible_admin_id?: string | null
           role?: Database["public"]["Enums"]["user_role"] | null
           transfer_enabled?: boolean | null
           updated_at?: string | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "profiles_responsible_admin_id_fkey"
+            columns: ["responsible_admin_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       transfer_requests: {
         Row: {
@@ -799,6 +822,60 @@ export type Database = {
           },
         ]
       }
+      homework_submission_timeline: {
+        Row: {
+          actor_id: string | null
+          actor_role: Database["public"]["Enums"]["user_role"] | null
+          admin_comment: string | null
+          created_at: string
+          event_type: string
+          file_name: string | null
+          from_status: Database["public"]["Enums"]["homework_status"] | null
+          id: string
+          submission_id: string
+          to_status: Database["public"]["Enums"]["homework_status"] | null
+        }
+        Insert: {
+          actor_id?: string | null
+          actor_role?: Database["public"]["Enums"]["user_role"] | null
+          admin_comment?: string | null
+          created_at?: string
+          event_type: string
+          file_name?: string | null
+          from_status?: Database["public"]["Enums"]["homework_status"] | null
+          id?: string
+          submission_id: string
+          to_status?: Database["public"]["Enums"]["homework_status"] | null
+        }
+        Update: {
+          actor_id?: string | null
+          actor_role?: Database["public"]["Enums"]["user_role"] | null
+          admin_comment?: string | null
+          created_at?: string
+          event_type?: string
+          file_name?: string | null
+          from_status?: Database["public"]["Enums"]["homework_status"] | null
+          id?: string
+          submission_id?: string
+          to_status?: Database["public"]["Enums"]["homework_status"] | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "homework_submission_timeline_actor_id_fkey"
+            columns: ["actor_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "homework_submission_timeline_submission_id_fkey"
+            columns: ["submission_id"]
+            isOneToOne: false
+            referencedRelation: "student_homework_submissions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       student_homework_submissions: {
         Row: {
           id: string
@@ -906,12 +983,24 @@ export type Database = {
         | "portfolio"
         | "other"
         | "invitation"
+        | "application_form"
+      notification_entity_type:
+        | "application"
+        | "visa"
+        | "dormitory"
+        | "transfer"
+        | "admission"
+        | "document"
       notification_type:
         | "application_update"
         | "document_request"
         | "visa_update"
         | "general"
         | "homework_upload"
+        | "document_upload"
+        | "student_activity"
+        | "homework_review"
+        | "responsible_assigned"
       user_role: "student" | "admin"
       homework_status: "not_uploaded" | "pending_review" | "needs_revision" | "approved"
     }
@@ -1062,6 +1151,15 @@ export const Constants = {
         "portfolio",
         "other",
         "invitation",
+        "application_form",
+      ],
+      notification_entity_type: [
+        "application",
+        "visa",
+        "dormitory",
+        "transfer",
+        "admission",
+        "document",
       ],
       notification_type: [
         "application_update",
@@ -1069,6 +1167,10 @@ export const Constants = {
         "visa_update",
         "general",
         "homework_upload",
+        "document_upload",
+        "student_activity",
+        "homework_review",
+        "responsible_assigned",
       ],
       user_role: ["student", "admin"],
       homework_status: ["not_uploaded", "pending_review", "needs_revision", "approved"],

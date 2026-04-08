@@ -135,11 +135,11 @@ export function AdminLessonForm({
             <Input
               value={formData.video_url}
               onChange={(e) => setFormData({ ...formData, video_url: e.target.value })}
-              placeholder="https://youtube.com/watch?v=... или https://vimeo.com/..."
+              placeholder="https://rutube.ru/video/... или прямая ссылка"
               className={EDIT_DIALOG_STYLES.input}
             />
             <p className="text-xs text-muted-foreground">
-              Поддерживаются: YouTube, Vimeo, Kinescope и прямые ссылки на видео
+              Поддерживаются: RuTube (встроенный плеер), а также прямые ссылки на видео
             </p>
           </div>
 

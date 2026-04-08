@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import {
+  Check,
+  Copy,
   Download,
   FileText,
   Filter,
@@ -9,6 +11,7 @@ import {
 
 import { supabase } from "@shared/api/supabase/client";
 import type { Tables } from "@shared/api/supabase/types";
+import { useToast } from "@shared/hooks/use-toast";
 import { Badge } from "@shared/ui/badge";
 import { Button } from "@shared/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@shared/ui/card";
@@ -32,9 +35,24 @@ export default function UsefulFiles() {
   const adminViewMode = useAdminViewMode();
   const [searchQuery, setSearchQuery] = useState("");
   const [categoryFilter, setCategoryFilter] = useState("all");
-  const [sortBy, setSortBy] = useState<"date" | "downloads" | "name">("date");
+  const [sortBy, setSortBy] = useState<"date" | "name">("date");
 
+  const { toast } = useToast();
   const { files, loading, downloadFile } = useUsefulFiles();
+  const [copiedId, setCopiedId] = useState<string | null>(null);
+
+  const handleCopyLink = async (file: { id: string; s3_key: string; s3_bucket: string }) => {
+    try {
+      const { data } = supabase.storage.from(file.s3_bucket).getPublicUrl(file.s3_key);
+      if (!data?.publicUrl) throw new Error('Не удалось получить ссылку');
+      await navigator.clipboard.writeText(data.publicUrl);
+      setCopiedId(file.id);
+      setTimeout(() => setCopiedId(null), 2000);
+      toast({ title: 'Ссылка скопирована' });
+    } catch {
+      toast({ title: 'Ошибка', description: 'Не удалось скопировать ссылку', variant: 'destructive' });
+    }
+  };
 
   const { data: categories = [] } = useQuery({
     queryKey: ["file-categories"],
@@ -65,8 +83,6 @@ export default function UsefulFiles() {
     .sort((a, b) => {
       if (sortBy === "date") {
         return new Date(b.created_at).getTime() - new Date(a.created_at).getTime();
-      } else if (sortBy === "downloads") {
-        return (b.downloads || 0) - (a.downloads || 0);
       } else {
         return a.name.localeCompare(b.name);
       }
@@ -171,17 +187,27 @@ export default function UsefulFiles() {
                             </p>
                             <div className="flex items-center space-x-4 mt-2 text-xs text-muted-foreground">
                               <span>Дата загрузки: {formatDate(file.created_at)}</span>
-                              <span>Скачано: {file.downloads}</span>
                             </div>
                           </div>
-                          <Button 
-                            size="sm" 
-                            className="bg-accent hover:bg-accent/90"
-                            onClick={() => downloadFile(file)}
-                          >
-                            <Download className="h-4 w-4 mr-1" />
-                            Скачать
-                          </Button>
+                          <div className="flex items-center gap-1">
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              className="h-8 w-8 p-0"
+                              onClick={() => handleCopyLink(file)}
+                              title="Копировать ссылку"
+                            >
+                              {copiedId === file.id ? <Check className="h-4 w-4 text-green-500" /> : <Copy className="h-4 w-4" />}
+                            </Button>
+                            <Button 
+                              size="sm" 
+                              className="bg-accent hover:bg-accent/90"
+                              onClick={() => downloadFile(file)}
+                            >
+                              <Download className="h-4 w-4 mr-1" />
+                              Скачать
+                            </Button>
+                          </div>
                         </div>
                       ))}
                     </CardContent>
@@ -219,17 +245,27 @@ export default function UsefulFiles() {
                             </p>
                             <div className="flex items-center space-x-4 mt-2 text-xs text-muted-foreground">
                               <span>Дата загрузки: {formatDate(file.created_at)}</span>
-                              <span>Скачано: {file.downloads}</span>
                             </div>
                           </div>
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            onClick={() => downloadFile(file)}
-                          >
-                            <Download className="h-4 w-4 mr-1" />
-                            Скачать
-                          </Button>
+                          <div className="flex items-center gap-1">
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              className="h-8 w-8 p-0"
+                              onClick={() => handleCopyLink(file)}
+                              title="Копировать ссылку"
+                            >
+                              {copiedId === file.id ? <Check className="h-4 w-4 text-green-500" /> : <Copy className="h-4 w-4" />}
+                            </Button>
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() => downloadFile(file)}
+                            >
+                              <Download className="h-4 w-4 mr-1" />
+                              Скачать
+                            </Button>
+                          </div>
                         </div>
                       ))
                     )}

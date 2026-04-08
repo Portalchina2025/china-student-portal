@@ -1,6 +1,7 @@
 export { CourseProgress } from './ui/CourseProgress';
 export { HomeworkSection } from './ui/HomeworkSection';
 export { LessonDetails } from './ui/LessonDetails';
+export type { LessonNavAction } from './ui/LessonDetails';
 export { MaterialsList } from './ui/MaterialsList';
 export { ModulesList } from './ui/ModulesList';
 

@@ -5,7 +5,11 @@ import { Badge } from "@shared/ui/badge";
 import { Button } from "@shared/ui/button";
 import { useNotifications } from "@entities/notification";
 
-export function NotificationBell() {
+type NotificationBellProps = {
+  navigateTo?: string;
+};
+
+export function NotificationBell({ navigateTo = "/notifications" }: NotificationBellProps) {
   const navigate = useNavigate();
   const { unreadCount } = useNotifications();
 
@@ -14,7 +18,7 @@ export function NotificationBell() {
       variant="ghost"
       size="icon"
       className="relative"
-      onClick={() => navigate("/notifications")}
+      onClick={() => navigate(navigateTo)}
     >
       <Bell className="h-5 w-5" />
       {unreadCount > 0 && (

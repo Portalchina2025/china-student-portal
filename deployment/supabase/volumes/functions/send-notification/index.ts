@@ -8,7 +8,13 @@ const corsHeaders = {
     "authorization, x-client-info, apikey, content-type",
 };
 
-type NotificationEntityType = "application" | "visa" | "dormitory" | "transfer";
+type NotificationEntityType =
+  | "application"
+  | "visa"
+  | "dormitory"
+  | "transfer"
+  | "admission"
+  | "document";
 
 interface SendNotificationRequest {
   user_id: string;
@@ -17,6 +23,7 @@ interface SendNotificationRequest {
   title: string;
   message: string;
   link: string;
+  skip_database?: boolean;
 }
 
 // Validate required environment variables on startup
@@ -64,7 +71,7 @@ const handler = async (req: Request): Promise<Response> => {
       throw new Error("Недостаточно прав для отправки уведомлений");
     }
 
-    const { user_id, entity_type, entity_id, title, message, link }: SendNotificationRequest =
+    const { user_id, entity_type, entity_id, title, message, link, skip_database }: SendNotificationRequest =
       await req.json();
 
     // Validate required fields
@@ -95,23 +102,29 @@ const handler = async (req: Request): Promise<Response> => {
     const emailFrom = Deno.env.get("EMAIL_FROM")!;
 
     // Create notification in database
-    const { data: notification, error: notificationError } = await supabaseAdmin
-      .from("notifications")
-      .insert({
-        user_id,
-        entity_type,
-        entity_id,
-        title,
-        message,
-        link,
-        read: false,
-      })
-      .select("id")
-      .single();
+    let notificationId: string | null = null;
 
-    if (notificationError) {
-      console.error("Failed to create notification:", notificationError);
-      throw new Error("Не удалось создать уведомление в БД");
+    if (!skip_database) {
+      const { data: notification, error: notificationError } = await supabaseAdmin
+        .from("notifications")
+        .insert({
+          user_id,
+          entity_type,
+          entity_id,
+          title,
+          message,
+          link,
+          read: false,
+        })
+        .select("id")
+        .single();
+
+      if (notificationError) {
+        console.error("Failed to create notification:", notificationError);
+        throw new Error("Не удалось создать уведомление в БД");
+      }
+
+      notificationId = notification.id;
     }
 
     // Send email notification
@@ -128,6 +141,8 @@ China Student Portal
 https://t.me/portalchina_support
     `.trim();
 
+    let emailSent = true;
+
     try {
       const emailResult = await resend.emails.send({
         from: emailFrom,
@@ -138,18 +153,23 @@ https://t.me/portalchina_support
 
       if (emailResult.error) {
         console.error("Failed to send email via Resend:", emailResult.error);
-        // Don't throw - notification is already created in DB
+        emailSent = false;
       }
     } catch (emailError) {
       console.error("Email sending exception:", emailError);
-      // Don't throw - notification is already created in DB
+      emailSent = false;
     }
 
     return new Response(
       JSON.stringify({
         success: true,
-        notification_id: notification.id,
-        message: "Уведомление создано и отправлено",
+        notification_id: notificationId,
+        email_sent: emailSent,
+        message: skip_database
+          ? (emailSent ? "Email уведомление отправлено" : "Email уведомление не доставлено")
+          : (emailSent
+            ? "Уведомление создано и отправлено"
+            : "Уведомление создано, но email не доставлен"),
       }),
       {
         status: 200,

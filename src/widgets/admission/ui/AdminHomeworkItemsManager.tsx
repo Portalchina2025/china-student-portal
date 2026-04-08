@@ -1,5 +1,21 @@
-import { useState } from 'react';
-import { ArrowDown, ArrowUp, CheckSquare, Edit2, Plus, Trash2 } from 'lucide-react';
+import { FC, useState } from 'react';
+import { CheckSquare, Edit2, GripVertical, Plus, Trash2 } from 'lucide-react';
+import {
+  DndContext,
+  closestCenter,
+  PointerSensor,
+  KeyboardSensor,
+  useSensor,
+  useSensors,
+} from '@dnd-kit/core';
+import type { DragEndEvent } from '@dnd-kit/core';
+import {
+  SortableContext,
+  useSortable,
+  verticalListSortingStrategy,
+} from '@dnd-kit/sortable';
+import { CSS } from '@dnd-kit/utilities';
+import { restrictToVerticalAxis } from '@dnd-kit/modifiers';
 
 import { EDIT_DIALOG_STYLES } from '@shared/styles/editDialogStyles';
 import { Badge } from '@shared/ui/badge';
@@ -26,6 +42,83 @@ interface AdminHomeworkItemsManagerProps {
   isLoading?: boolean;
 }
 
+interface SortableHomeworkItemProps {
+  item: AdmissionHomeworkItem;
+  index: number;
+  onEdit: (item: AdmissionHomeworkItem) => void;
+  onDelete: (id: string, name: string) => void;
+  isLoading?: boolean;
+}
+
+const SortableHomeworkItem: FC<SortableHomeworkItemProps> = ({
+  item,
+  index,
+  onEdit,
+  onDelete,
+  isLoading,
+}) => {
+  const { attributes, listeners, setNodeRef, transform, isDragging } = useSortable({
+    id: item.id,
+    transition: null,
+  });
+
+  const style: React.CSSProperties = {
+    transform: CSS.Transform.toString(transform),
+    opacity: isDragging ? 0.85 : 1,
+    ...(isDragging && { minHeight: 56, boxShadow: '0 4px 12px rgba(0,0,0,0.15)' }),
+  };
+
+  return (
+    <div
+      ref={setNodeRef}
+      style={style}
+      className="flex items-center gap-3 p-3 rounded-lg border bg-card/50 hover:bg-card transition-colors"
+    >
+      <button
+        type="button"
+        className="cursor-grab active:cursor-grabbing text-muted-foreground hover:text-foreground touch-none"
+        {...attributes}
+        {...listeners}
+      >
+        <GripVertical className="h-4 w-4" />
+      </button>
+
+      <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center text-sm font-medium text-primary flex-shrink-0">
+        {index + 1}
+      </div>
+
+      <div className="flex-1 min-w-0">
+        <p className="font-medium">{item.name}</p>
+        {item.description && (
+          <p className="text-sm text-muted-foreground truncate">{item.description}</p>
+        )}
+      </div>
+
+      <div className="flex items-center gap-1">
+        <Button
+          variant="ghost"
+          size="sm"
+          className="h-8 w-8 p-0"
+          onClick={() => onEdit(item)}
+          title="Редактировать"
+        >
+          <Edit2 className="h-4 w-4" />
+        </Button>
+        <Button
+          variant="ghost"
+          size="sm"
+          className="h-8 w-8 p-0 text-destructive hover:text-destructive"
+          onClick={() => onDelete(item.id, item.name)}
+          disabled={isLoading}
+          title="Удалить"
+        >
+          <Trash2 className="h-4 w-4" />
+        </Button>
+      </div>
+    </div>
+  );
+};
+
 export function AdminHomeworkItemsManager({
   items,
   lessonId,
@@ -41,6 +134,11 @@ export function AdminHomeworkItemsManager({
     name: '',
     description: '',
   });
+
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
+    useSensor(KeyboardSensor)
+  );
 
   const openCreateDialog = () => {
     setEditingItem(null);
@@ -80,17 +178,19 @@ export function AdminHomeworkItemsManager({
     }
   };
 
-  const moveItem = (index: number, direction: 'up' | 'down') => {
-    const newIndex = direction === 'up' ? index - 1 : index + 1;
-    if (newIndex < 0 || newIndex >= items.length) return;
+  const handleDragEnd = (event: DragEndEvent) => {
+    const { active, over } = event;
+    if (!over || active.id === over.id) return;
 
-    const reordered = items.map((item, i) => {
-      if (i === index) return { id: item.id, order_num: items[newIndex].order_num };
-      if (i === newIndex) return { id: item.id, order_num: items[index].order_num };
-      return { id: item.id, order_num: item.order_num };
-    });
+    const oldIndex = items.findIndex((item) => item.id === active.id);
+    const newIndex = items.findIndex((item) => item.id === over.id);
+    if (oldIndex === -1 || newIndex === -1) return;
 
-    onReorder(reordered);
+    const reordered = [...items];
+    const [moved] = reordered.splice(oldIndex, 1);
+    reordered.splice(newIndex, 0, moved);
+
+    onReorder(reordered.map((item, i) => ({ id: item.id, order_num: i })));
   };
 
   return (
@@ -118,68 +218,27 @@ export function AdminHomeworkItemsManager({
             <p className="text-sm">Добавьте задания для студентов</p>
           </div>
         ) : (
-          <div className="space-y-2">
-            {items.map((item, index) => (
-              <div
-                key={item.id}
-                className="flex items-center gap-3 p-3 rounded-lg border bg-card/50 hover:bg-card transition-colors"
-              >
-                <div className="flex flex-col gap-1">
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    className="h-6 w-6 p-0"
-                    onClick={() => moveItem(index, 'up')}
-                    disabled={index === 0 || isLoading}
-                  >
-                    <ArrowUp className="h-3 w-3" />
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    className="h-6 w-6 p-0"
-                    onClick={() => moveItem(index, 'down')}
-                    disabled={index === items.length - 1 || isLoading}
-                  >
-                    <ArrowDown className="h-3 w-3" />
-                  </Button>
-                </div>
-
-                <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center text-sm font-medium text-primary flex-shrink-0">
-                  {index + 1}
-                </div>
-
-                <div className="flex-1 min-w-0">
-                  <p className="font-medium">{item.name}</p>
-                  {item.description && (
-                    <p className="text-sm text-muted-foreground truncate">{item.description}</p>
-                  )}
-                </div>
-
-                <div className="flex items-center gap-1">
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    className="h-8 w-8 p-0"
-                    onClick={() => openEditDialog(item)}
-                    title="Редактировать"
-                  >
-                    <Edit2 className="h-4 w-4" />
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    className="h-8 w-8 p-0 text-destructive hover:text-destructive"
-                    onClick={() => handleDelete(item.id, item.name)}
-                    disabled={isLoading}
-                    title="Удалить"
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </Button>
-                </div>
+          <DndContext
+            sensors={sensors}
+            collisionDetection={closestCenter}
+            modifiers={[restrictToVerticalAxis]}
+            onDragEnd={handleDragEnd}
+          >
+            <SortableContext items={items.map((item) => item.id)} strategy={verticalListSortingStrategy}>
+              <div className="space-y-2">
+                {items.map((item, index) => (
+                  <SortableHomeworkItem
+                    key={item.id}
+                    item={item}
+                    index={index}
+                    onEdit={openEditDialog}
+                    onDelete={handleDelete}
+                    isLoading={isLoading}
+                  />
+                ))}
               </div>
-            ))}
-          </div>
+            </SortableContext>
+          </DndContext>
         )}
       </CardContent>
 

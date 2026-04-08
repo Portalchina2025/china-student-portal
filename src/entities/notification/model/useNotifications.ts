@@ -1,15 +1,16 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { supabase } from "@shared/api/supabase/client";
+import { useAuth } from "@entities/session";
 
 export interface Notification {
   id: string;
   user_id: string;
-  entity_type: "application" | "visa" | "dormitory" | "transfer";
-  entity_id: string;
+  entity_type: "application" | "visa" | "dormitory" | "transfer" | "admission" | "document" | null;
+  entity_id: string | null;
   title: string;
   message: string;
-  link: string;
+  link: string | null;
   read: boolean;
   created_at: string;
   updated_at: string;
@@ -20,22 +21,27 @@ export interface Notification {
  */
 export function useNotifications() {
   const queryClient = useQueryClient();
+  const { user } = useAuth();
 
   const {
     data: notifications = [],
     isLoading,
     error,
   } = useQuery({
-    queryKey: ["notifications"],
+    queryKey: ["notifications", user?.id],
     queryFn: async () => {
+      if (!user?.id) return [];
+
       const { data, error } = await supabase
         .from("notifications")
         .select("*")
+        .eq("user_id", user.id)
         .order("created_at", { ascending: false });
 
       if (error) throw error;
       return data as Notification[];
     },
+    enabled: !!user?.id,
   });
 
   const unreadCount = notifications.filter((n) => !n.read).length;
@@ -56,9 +62,12 @@ export function useNotifications() {
 
   const markAllAsReadMutation = useMutation({
     mutationFn: async () => {
+      if (!user?.id) return;
+
       const { error } = await supabase
         .from("notifications")
         .update({ read: true })
+        .eq("user_id", user.id)
         .eq("read", false);
 
       if (error) throw error;

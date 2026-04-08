@@ -18,6 +18,7 @@ import {
 import { supabase } from "@shared/api/supabase/client";
 import { Button } from "@shared/ui/button";
 import { useAuth } from "@entities/session";
+import { NotificationBell } from "@features/notifications";
 
 interface AdminLayoutProps {
   children: React.ReactNode;
@@ -191,6 +192,7 @@ export function AdminLayout({ children, currentPage = '' }: AdminLayoutProps) {
           </Button>
 
           <div className="flex items-center gap-3 ml-auto">
+            <NotificationBell navigateTo="/admin/notifications" />
             <div className="flex items-center gap-2 px-3 py-1.5 bg-white border rounded-full">
               <div className="w-6 h-6 bg-primary rounded-full flex items-center justify-center">
                 <span className="text-xs font-medium text-primary-foreground">А</span>

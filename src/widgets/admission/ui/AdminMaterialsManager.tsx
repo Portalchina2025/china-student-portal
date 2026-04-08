@@ -1,14 +1,30 @@
-import { useRef, useState } from 'react';
+import { FC, useRef, useState } from 'react';
 import {
-  ArrowDown,
-  ArrowUp,
   Download,
+  Edit2,
   File,
   FileText,
+  GripVertical,
   Plus,
   Trash2,
   Upload,
 } from 'lucide-react';
+import {
+  DndContext,
+  closestCenter,
+  PointerSensor,
+  KeyboardSensor,
+  useSensor,
+  useSensors,
+} from '@dnd-kit/core';
+import type { DragEndEvent } from '@dnd-kit/core';
+import {
+  SortableContext,
+  useSortable,
+  verticalListSortingStrategy,
+} from '@dnd-kit/sortable';
+import { CSS } from '@dnd-kit/utilities';
+import { restrictToVerticalAxis } from '@dnd-kit/modifiers';
 
 import { EDIT_DIALOG_STYLES } from '@shared/styles/editDialogStyles';
 import { Badge } from '@shared/ui/badge';
@@ -38,6 +54,7 @@ interface AdminMaterialsManagerProps {
   materials: AdmissionMaterial[];
   lessonId: string;
   onUpload: (file: File, data: { name: string; description: string; material_type: MaterialType }) => void;
+  onUpdate: (id: string, data: { name?: string; description?: string; material_type?: MaterialType }) => void;
   onDelete: (id: string) => void;
   onDownload: (bucket: string, key: string) => void;
   onReorder: (materials: Array<{ id: string; order_num: number }>) => void;
@@ -51,16 +68,110 @@ const materialTypeColors: Record<MaterialType, string> = {
   other: 'bg-gray-100 text-gray-800',
 };
 
+interface SortableMaterialItemProps {
+  material: AdmissionMaterial;
+  onEdit: (material: AdmissionMaterial) => void;
+  onDelete: (id: string, name: string) => void;
+  onDownload: (bucket: string, key: string) => void;
+  isLoading?: boolean;
+  formatFileSize: (bytes: number | null) => string;
+}
+
+const SortableMaterialItem: FC<SortableMaterialItemProps> = ({
+  material,
+  onEdit,
+  onDelete,
+  onDownload,
+  isLoading,
+  formatFileSize,
+}) => {
+  const { attributes, listeners, setNodeRef, transform, isDragging } = useSortable({
+    id: material.id,
+    transition: null,
+  });
+
+  const style: React.CSSProperties = {
+    transform: CSS.Transform.toString(transform),
+    opacity: isDragging ? 0.85 : 1,
+    ...(isDragging && { minHeight: 56, boxShadow: '0 4px 12px rgba(0,0,0,0.15)' }),
+  };
+
+  return (
+    <div
+      ref={setNodeRef}
+      style={style}
+      className="flex items-center gap-3 p-3 rounded-lg border bg-card/50 hover:bg-card transition-colors"
+    >
+      <button
+        type="button"
+        className="cursor-grab active:cursor-grabbing text-muted-foreground hover:text-foreground touch-none"
+        {...attributes}
+        {...listeners}
+      >
+        <GripVertical className="h-4 w-4" />
+      </button>
+
+      <div className="flex-1 min-w-0">
+        <div className="flex items-center gap-2">
+          <span className="font-medium truncate">{material.name}</span>
+          <Badge className={materialTypeColors[material.material_type]}>
+            {getMaterialTypeLabel(material.material_type)}
+          </Badge>
+        </div>
+        {material.description && (
+          <p className="text-sm text-muted-foreground truncate">{material.description}</p>
+        )}
+        <p className="text-xs text-muted-foreground">
+          {formatFileSize(material.file_size)}
+        </p>
+      </div>
+
+      <div className="flex items-center gap-1">
+        <Button
+          variant="ghost"
+          size="sm"
+          className="h-8 w-8 p-0"
+          onClick={() => onDownload(material.s3_bucket, material.s3_key)}
+          title="Скачать"
+        >
+          <Download className="h-4 w-4" />
+        </Button>
+        <Button
+          variant="ghost"
+          size="sm"
+          className="h-8 w-8 p-0"
+          onClick={() => onEdit(material)}
+          title="Редактировать"
+        >
+          <Edit2 className="h-4 w-4" />
+        </Button>
+        <Button
+          variant="ghost"
+          size="sm"
+          className="h-8 w-8 p-0 text-destructive hover:text-destructive"
+          onClick={() => onDelete(material.id, material.name)}
+          disabled={isLoading}
+          title="Удалить"
+        >
+          <Trash2 className="h-4 w-4" />
+        </Button>
+      </div>
+    </div>
+  );
+};
+
 export function AdminMaterialsManager({
   materials,
   lessonId,
   onUpload,
+  onUpdate,
   onDelete,
   onDownload,
   onReorder,
   isLoading,
 }: AdminMaterialsManagerProps) {
-  const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
+  const [editingMaterial, setEditingMaterial] = useState<AdmissionMaterial | null>(null);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [formData, setFormData] = useState({
     name: '',
@@ -68,6 +179,11 @@ export function AdminMaterialsManager({
     material_type: 'instruction' as MaterialType,
   });
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
+    useSensor(KeyboardSensor)
+  );
 
   const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -82,8 +198,28 @@ export function AdminMaterialsManager({
   const handleUpload = () => {
     if (!selectedFile || !formData.name.trim()) return;
     onUpload(selectedFile, formData);
-    setIsDialogOpen(false);
+    setIsAddDialogOpen(false);
     resetForm();
+  };
+
+  const handleEditSave = () => {
+    if (!editingMaterial || !formData.name.trim()) return;
+    onUpdate(editingMaterial.id, {
+      name: formData.name,
+      description: formData.description,
+      material_type: formData.material_type,
+    });
+    setEditingMaterial(null);
+    resetForm();
+  };
+
+  const openEditDialog = (material: AdmissionMaterial) => {
+    setEditingMaterial(material);
+    setFormData({
+      name: material.name,
+      description: material.description || '',
+      material_type: material.material_type as MaterialType,
+    });
   };
 
   const resetForm = () => {
@@ -104,17 +240,19 @@ export function AdminMaterialsManager({
     }
   };
 
-  const moveItem = (index: number, direction: 'up' | 'down') => {
-    const newIndex = direction === 'up' ? index - 1 : index + 1;
-    if (newIndex < 0 || newIndex >= materials.length) return;
+  const handleDragEnd = (event: DragEndEvent) => {
+    const { active, over } = event;
+    if (!over || active.id === over.id) return;
 
-    const reordered = materials.map((m, i) => {
-      if (i === index) return { id: m.id, order_num: materials[newIndex].order_num };
-      if (i === newIndex) return { id: m.id, order_num: materials[index].order_num };
-      return { id: m.id, order_num: m.order_num };
-    });
+    const oldIndex = materials.findIndex((m) => m.id === active.id);
+    const newIndex = materials.findIndex((m) => m.id === over.id);
+    if (oldIndex === -1 || newIndex === -1) return;
 
-    onReorder(reordered);
+    const reordered = [...materials];
+    const [moved] = reordered.splice(oldIndex, 1);
+    reordered.splice(newIndex, 0, moved);
+
+    onReorder(reordered.map((m, i) => ({ id: m.id, order_num: i })));
   };
 
   const formatFileSize = (bytes: number | null) => {
@@ -135,7 +273,7 @@ export function AdminMaterialsManager({
               {materials.length}
             </Badge>
           </CardTitle>
-          <Button size="sm" onClick={() => setIsDialogOpen(true)}>
+          <Button size="sm" onClick={() => setIsAddDialogOpen(true)}>
             <Plus className="h-4 w-4 mr-1" />
             Добавить
           </Button>
@@ -149,78 +287,34 @@ export function AdminMaterialsManager({
             <p className="text-sm">Нажмите "Добавить" чтобы загрузить файлы</p>
           </div>
         ) : (
-          <div className="space-y-2">
-            {materials.map((material, index) => (
-              <div
-                key={material.id}
-                className="flex items-center gap-3 p-3 rounded-lg border bg-card/50 hover:bg-card transition-colors"
-              >
-                <div className="flex flex-col gap-1">
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    className="h-6 w-6 p-0"
-                    onClick={() => moveItem(index, 'up')}
-                    disabled={index === 0 || isLoading}
-                  >
-                    <ArrowUp className="h-3 w-3" />
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    className="h-6 w-6 p-0"
-                    onClick={() => moveItem(index, 'down')}
-                    disabled={index === materials.length - 1 || isLoading}
-                  >
-                    <ArrowDown className="h-3 w-3" />
-                  </Button>
-                </div>
-
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-2">
-                    <span className="font-medium truncate">{material.name}</span>
-                    <Badge className={materialTypeColors[material.material_type]}>
-                      {getMaterialTypeLabel(material.material_type)}
-                    </Badge>
-                  </div>
-                  {material.description && (
-                    <p className="text-sm text-muted-foreground truncate">{material.description}</p>
-                  )}
-                  <p className="text-xs text-muted-foreground">
-                    {formatFileSize(material.file_size)}
-                  </p>
-                </div>
-
-                <div className="flex items-center gap-1">
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    className="h-8 w-8 p-0"
-                    onClick={() => onDownload(material.s3_bucket, material.s3_key)}
-                    title="Скачать"
-                  >
-                    <Download className="h-4 w-4" />
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    className="h-8 w-8 p-0 text-destructive hover:text-destructive"
-                    onClick={() => handleDelete(material.id, material.name)}
-                    disabled={isLoading}
-                    title="Удалить"
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </Button>
-                </div>
+          <DndContext
+            sensors={sensors}
+            collisionDetection={closestCenter}
+            modifiers={[restrictToVerticalAxis]}
+            onDragEnd={handleDragEnd}
+          >
+            <SortableContext items={materials.map((m) => m.id)} strategy={verticalListSortingStrategy}>
+              <div className="space-y-2">
+                {materials.map((material) => (
+                  <SortableMaterialItem
+                    key={material.id}
+                    material={material}
+                    onEdit={openEditDialog}
+                    onDelete={handleDelete}
+                    onDownload={onDownload}
+                    isLoading={isLoading}
+                    formatFileSize={formatFileSize}
+                  />
+                ))}
               </div>
-            ))}
-          </div>
+            </SortableContext>
+          </DndContext>
         )}
       </CardContent>
 
       {/* Диалог добавления материала */}
-      <Dialog open={isDialogOpen} onOpenChange={(open) => {
-        setIsDialogOpen(open);
+      <Dialog open={isAddDialogOpen} onOpenChange={(open) => {
+        setIsAddDialogOpen(open);
         if (!open) resetForm();
       }}>
         <DialogContent className="max-w-md">
@@ -309,7 +403,80 @@ export function AdminMaterialsManager({
                 <Upload className="h-4 w-4 mr-2" />
                 Загрузить
               </Button>
-              <Button variant="outline" onClick={() => setIsDialogOpen(false)}>
+              <Button variant="outline" onClick={() => setIsAddDialogOpen(false)}>
+                Отмена
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Диалог редактирования материала */}
+      <Dialog open={!!editingMaterial} onOpenChange={(open) => {
+        if (!open) {
+          setEditingMaterial(null);
+          resetForm();
+        }
+      }}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>Редактировать материал</DialogTitle>
+          </DialogHeader>
+
+          <div className="space-y-4">
+            <div className={EDIT_DIALOG_STYLES.fieldWrapper}>
+              <Label className={EDIT_DIALOG_STYLES.label}>Название *</Label>
+              <Input
+                value={formData.name}
+                onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                placeholder="Название материала"
+                className={EDIT_DIALOG_STYLES.input}
+              />
+            </div>
+
+            <div className={EDIT_DIALOG_STYLES.fieldWrapper}>
+              <Label className={EDIT_DIALOG_STYLES.label}>Тип материала</Label>
+              <Select
+                value={formData.material_type}
+                onValueChange={(value: MaterialType) =>
+                  setFormData({ ...formData, material_type: value })
+                }
+              >
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="instruction">Инструкция</SelectItem>
+                  <SelectItem value="template">Шаблон</SelectItem>
+                  <SelectItem value="example">Пример</SelectItem>
+                  <SelectItem value="other">Другое</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className={EDIT_DIALOG_STYLES.fieldWrapper}>
+              <Label className={EDIT_DIALOG_STYLES.label}>Описание</Label>
+              <textarea
+                value={formData.description}
+                onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+                placeholder="Краткое описание материала..."
+                className={EDIT_DIALOG_STYLES.textarea}
+                style={{ minHeight: '80px' }}
+              />
+            </div>
+
+            <div className="flex gap-2 pt-2">
+              <Button
+                className="flex-1"
+                onClick={handleEditSave}
+                disabled={!formData.name.trim() || isLoading}
+              >
+                Сохранить
+              </Button>
+              <Button variant="outline" onClick={() => {
+                setEditingMaterial(null);
+                resetForm();
+              }}>
                 Отмена
               </Button>
             </div>

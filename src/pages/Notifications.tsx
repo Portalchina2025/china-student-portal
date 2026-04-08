@@ -1,10 +1,12 @@
 import { useEffect,useState } from "react";
 import { useNavigate,useParams } from "react-router-dom";
-import { Bell, Building2, Car,Check, CheckCheck, FileText, Plane } from "lucide-react";
+import { useQueryClient } from "@tanstack/react-query";
+import { Bell, Building2, Car, Check, CheckCheck, FileText, GraduationCap, Plane } from "lucide-react";
 
 import { supabase } from "@shared/api/supabase/client";
 import { useToast } from "@shared/hooks/use-toast";
 import { getErrorMessage } from '@shared/lib/error';
+import { resolveNotificationLink } from "@shared/lib/homeworkLinks";
 import { Badge } from "@shared/ui/badge";
 import { Button } from "@shared/ui/button";
 import { Card, CardContent } from "@shared/ui/card";
@@ -22,9 +24,9 @@ interface Notification {
   id: string;
   title: string;
   message: string;
-  entity_type: "application" | "visa" | "dormitory" | "transfer";
-  entity_id: string;
-  link: string;
+  entity_type?: string | null;
+  entity_id?: string | null;
+  link?: string | null;
   read: boolean;
   created_at: string;
 }
@@ -36,6 +38,7 @@ export default function Notifications() {
   const { user } = useAuth();
   const { toast } = useToast();
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const { studentId } = useParams();
   const effectiveUserId = studentId || user?.id;
   const adminViewMode = useAdminViewMode();
@@ -70,9 +73,11 @@ export default function Notifications() {
   };
 
   const handleNotificationClick = async (notification: Notification) => {
-
     if (!notification.read) {
       await markAsRead(notification.id);
+    }
+    if (notification.link) {
+      navigate(resolveNotificationLink(notification.link, adminViewMode?.studentId));
     }
   };
 
@@ -88,6 +93,7 @@ export default function Notifications() {
       setNotifications((prev) =>
         prev.map((n) => (n.id === notificationId ? { ...n, read: true } : n))
       );
+      queryClient.invalidateQueries({ queryKey: ["notifications"] });
     } catch (error) {
       toast({
         variant: "destructive",
@@ -109,6 +115,7 @@ export default function Notifications() {
       if (error) throw error;
 
       await fetchNotifications();
+      queryClient.invalidateQueries({ queryKey: ["notifications"] });
       toast({ title: "Все уведомления прочитаны" });
     } catch (error) {
       toast({
@@ -118,7 +125,7 @@ export default function Notifications() {
     }
   };
 
-  const getEntityIcon = (entity_type: string) => {
+  const getEntityIcon = (entity_type?: string | null) => {
     switch (entity_type) {
       case "application":
         return <FileText className="h-5 w-5 text-accent" />;
@@ -128,12 +135,16 @@ export default function Notifications() {
         return <Building2 className="h-5 w-5 text-accent" />;
       case "transfer":
         return <Car className="h-5 w-5 text-accent" />;
+      case "admission":
+        return <GraduationCap className="h-5 w-5 text-accent" />;
+      case "document":
+        return <FileText className="h-5 w-5 text-accent" />;
       default:
         return <Bell className="h-5 w-5 text-accent" />;
     }
   };
 
-  const getEntityLabel = (entity_type: string) => {
+  const getEntityLabel = (entity_type?: string | null) => {
     switch (entity_type) {
       case "application":
         return "Заявка";
@@ -143,6 +154,10 @@ export default function Notifications() {
         return "Общежитие";
       case "transfer":
         return "Трансфер";
+      case "admission":
+        return "Поступление";
+      case "document":
+        return "Документ";
       default:
         return "Уведомление";
     }
@@ -219,13 +234,13 @@ export default function Notifications() {
                           !notification.read ? "bg-accent/10" : "bg-muted"
                         }`}
                       >
-                        {getEntityIcon(notification.entity_type)}
+                        {getEntityIcon(notification.entity_type ?? undefined)}
                       </div>
                       <div className="flex-1">
                         <div className="flex items-center gap-2 mb-1">
                           <h3 className="font-semibold">{notification.title}</h3>
                           <Badge variant="secondary">
-                            {getEntityLabel(notification.entity_type)}
+                            {getEntityLabel(notification.entity_type ?? undefined)}
                           </Badge>
                           {!notification.read && (
                             <Badge variant="destructive" className="text-xs">Новое</Badge>

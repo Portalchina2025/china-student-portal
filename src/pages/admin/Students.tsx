@@ -1,6 +1,6 @@
 import { useEffect, useRef,useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Banknote, Building2,Calendar, Car, Check, Download, Eye, FileText, GraduationCap, Home, Mail as MailIcon, MapPin as MapPinIcon, MessageSquare, Phone as PhoneIcon, Plane, Plus, Settings as SettingsIcon, Trash2, University as UniversityIcon, Upload, User } from "lucide-react";
+import { Banknote, Building2,Calendar, Car, Check, Download, Eye, FileText, Filter, GraduationCap, Home, Loader2, Mail as MailIcon, MapPin as MapPinIcon, MessageSquare, Phone as PhoneIcon, Plane, Plus, Settings as SettingsIcon, Trash2, University as UniversityIcon, Upload, User, Users } from "lucide-react";
 import { Mail, Phone } from "lucide-react";
 
 import { supabase } from "@shared/api/supabase/client";
@@ -121,8 +121,16 @@ interface Student {
   comment?: string | null;
   transfer_enabled?: boolean;
   dormitory_enabled?: boolean;
+  responsible_admin_id?: string | null;
   progress: number;
   created_at: string;
+}
+
+interface AdminOption {
+  id: string;
+  first_name: string;
+  last_name: string;
+  email: string;
 }
 
 export default function AdminStudents() {
@@ -137,6 +145,7 @@ export default function AdminStudents() {
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
   const [isUploadDialogOpen, setIsUploadDialogOpen] = useState(false);
   const [preselectedDocumentType, setPreselectedDocumentType] = useState<string>("");
+  const fileInputRefs = useRef<Record<string, HTMLInputElement | null>>({});
   const [visaRequest, setVisaRequest] = useState<VisaRequest | null>(null);
   const [visaFormData, setVisaFormData] = useState<{ city: string; preferred_date: string; current_step: number }>({ city: '', preferred_date: '', current_step: 1 });
   const [studentVisas, setStudentVisas] = useState<Map<string, VisaRequest>>(new Map());
@@ -152,6 +161,9 @@ export default function AdminStudents() {
   const [selectedDormitory, setSelectedDormitory] = useState<DormitoryRequest | null>(null);
   const [selectedTransfer, setSelectedTransfer] = useState<TransferRequest | null>(null);
   const [allStudentApplications, setAllStudentApplications] = useState<Map<string, Application[]>>(new Map());
+  const [adminsList, setAdminsList] = useState<AdminOption[]>([]);
+  const [showMyStudents, setShowMyStudents] = useState(false);
+  const [currentAdminId, setCurrentAdminId] = useState<string | null>(null);
 
   const [hasMore, setHasMore] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
@@ -173,11 +185,25 @@ export default function AdminStudents() {
     deleteDocument,
     downloadAllAsZip,
     uploading,
+    uploadingType,
   } = useDocuments(selectedStudent?.id);
 
   useEffect(() => {
     fetchStudents();
+    fetchAdmins();
+    supabase.auth.getUser().then(({ data }) => {
+      if (data.user) setCurrentAdminId(data.user.id);
+    });
   }, []);
+
+  const fetchAdmins = async () => {
+    const { data } = await supabase
+      .from("profiles")
+      .select("id, first_name, last_name, email")
+      .eq("role", "admin")
+      .order("last_name");
+    if (data) setAdminsList(data);
+  };
 
   useEffect(() => {
     if (selectedStudent?.id) {
@@ -391,6 +417,7 @@ export default function AdminStudents() {
       });
 
       setStudents(studentsWithProgress);
+      setTotalCount(studentsWithProgress.length);
     } catch (error) {
       toast({
         variant: "destructive",
@@ -448,7 +475,7 @@ export default function AdminStudents() {
     {
       key: "actions",
       label: "",
-      width: "40px",
+      width: "5%",
       render: (student) => (
         <Button
           size="sm"
@@ -466,59 +493,29 @@ export default function AdminStudents() {
       ),
     },
     {
-      key: "last_name",
-      label: "Фамилия",
-      width: "130px",
+      key: "student",
+      label: "Студент",
+      width: "30%",
       sortable: true,
       sortFn: (a, b) => (a.last_name || "").localeCompare(b.last_name || ""),
-      render: (student) => <span className="font-medium text-xs whitespace-nowrap truncate block" title={student.last_name || ""}>{student.last_name || "—"}</span>,
-    },
-    {
-      key: "first_name",
-      label: "Имя",
-      width: "100px",
-      sortable: true,
-      sortFn: (a, b) => (a.first_name || "").localeCompare(b.first_name || ""),
-      render: (student) => <span className="text-xs whitespace-nowrap">{student.first_name || "—"}</span>,
-    },
-    {
-      key: "middle_name",
-      label: "Отчество",
-      width: "120px",
-      sortable: true,
-      sortFn: (a, b) => (a.middle_name || "").localeCompare(b.middle_name || ""),
-      render: (student) => (
-        <span className="text-gray-500 text-xs whitespace-nowrap">{student.middle_name || "—"}</span>
-      ),
-    },
-    {
-      key: "email",
-      label: "Почта",
-      width: "180px",
-      sortable: true,
-      sortFn: (a, b) => a.email.localeCompare(b.email),
-      render: (student) => <span className="text-gray-600 text-xs whitespace-nowrap truncate block" title={student.email}>{student.email}</span>,
-    },
-    {
-      key: "phone",
-      label: "Телефон",
-      width: "120px",
-      sortable: true,
-      sortFn: (a, b) => (a.phone || "").localeCompare(b.phone || ""),
-      render: (student) => <span className="text-gray-600 text-xs whitespace-nowrap">{student.phone || "—"}</span>,
-    },
-    {
-      key: "city",
-      label: "Город",
-      width: "110px",
-      sortable: true,
-      sortFn: (a, b) => (a.city || "").localeCompare(b.city || ""),
-      render: (student) => <span className="text-gray-600 text-xs whitespace-nowrap">{student.city || "—"}</span>,
+      render: (student) => {
+        const fullName = [student.last_name, student.first_name, student.middle_name]
+          .filter(Boolean)
+          .join(' ');
+        return (
+          <div className="text-left min-w-0">
+            <p className="text-sm font-medium truncate" title={fullName}>{fullName || '—'}</p>
+            {student.city && (
+              <p className="text-xs text-muted-foreground truncate">{student.city}</p>
+            )}
+          </div>
+        );
+      },
     },
     {
       key: "progress",
       label: "Оформление",
-      width: "140px",
+      width: "15%",
       sortable: true,
       sortFn: (a, b) => a.progress - b.progress,
       render: (student) => (
@@ -538,7 +535,7 @@ export default function AdminStudents() {
     {
       key: "applications",
       label: "Заявки",
-      width: "80px",
+      width: "8%",
       sortable: false,
       render: (student) => {
         const applications = allStudentApplications.get(student.id) || [];
@@ -593,7 +590,7 @@ export default function AdminStudents() {
     {
       key: "visa",
       label: "Виза",
-      width: "110px",
+      width: "14%",
       sortable: true,
       sortFn: (a, b) => {
         const visaA = studentVisas.get(a.id);
@@ -623,7 +620,7 @@ export default function AdminStudents() {
     {
       key: "dormitory",
       label: "Общежитие",
-      width: "110px",
+      width: "14%",
       sortable: true,
       sortFn: (a, b) => {
         const dormA = studentDormitories.get(a.id);
@@ -648,7 +645,7 @@ export default function AdminStudents() {
     {
       key: "transfer",
       label: "Трансфер",
-      width: "110px",
+      width: "14%",
       sortable: true,
       sortFn: (a, b) => {
         const transA = studentTransfers.get(a.id);
@@ -724,6 +721,7 @@ export default function AdminStudents() {
         comment: selectedStudent.comment,
         transfer_enabled: selectedStudent.transfer_enabled,
         dormitory_enabled: selectedStudent.dormitory_enabled,
+        responsible_admin_id: selectedStudent.responsible_admin_id || null,
       };
 
       if (!emailChanged) {
@@ -853,7 +851,8 @@ export default function AdminStudents() {
       selectedStudent.birth_date !== originalStudent.birth_date ||
       selectedStudent.comment !== originalStudent.comment ||
       selectedStudent.transfer_enabled !== originalStudent.transfer_enabled ||
-      selectedStudent.dormitory_enabled !== originalStudent.dormitory_enabled;
+      selectedStudent.dormitory_enabled !== originalStudent.dormitory_enabled ||
+      selectedStudent.responsible_admin_id !== originalStudent.responsible_admin_id;
 
     const visaChanged = visaRequest && (
       visaFormData.city !== visaRequest.city ||
@@ -1127,6 +1126,39 @@ export default function AdminStudents() {
                   </CardContent>
                 </Card>
 
+                {/* Responsible Admin Card */}
+                <Card className="shadow-sm">
+                  <CardContent className="pt-6">
+                    <div className="space-y-2">
+                      <Label className="text-sm font-medium flex items-center gap-2">
+                        <Users className="h-4 w-4 text-accent" />
+                        Ответственный администратор
+                      </Label>
+                      <Select
+                        value={selectedStudent.responsible_admin_id || "none"}
+                        onValueChange={(value) =>
+                          setSelectedStudent({
+                            ...selectedStudent,
+                            responsible_admin_id: value === "none" ? null : value,
+                          })
+                        }
+                      >
+                        <SelectTrigger className="bg-muted/50">
+                          <SelectValue placeholder="Не назначен" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="none">Не назначен</SelectItem>
+                          {adminsList.map((admin) => (
+                            <SelectItem key={admin.id} value={admin.id}>
+                              {admin.last_name} {admin.first_name} ({admin.email})
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  </CardContent>
+                </Card>
+
                 {/* Progress Card */}
                 <Card className="border-l-4 border-l-accent">
                   <CardContent className="p-4">
@@ -1178,9 +1210,10 @@ export default function AdminStudents() {
                       <>
                     <div className="grid grid-cols-2 gap-3">
                       {REQUIRED_DOCUMENTS.map((doc, index) => {
-                        const docsByType = studentDocuments.filter(
-                          (d) => d.document_type === doc.type
-                        );
+                        const knownTypes = REQUIRED_DOCUMENTS.map(d => d.type);
+                        const docsByType = doc.type === 'other'
+                          ? studentDocuments.filter(d => !knownTypes.includes(d.document_type as typeof knownTypes[number]) || d.document_type === 'other')
+                          : studentDocuments.filter(d => d.document_type === doc.type);
                         const hasDocuments = docsByType.length > 0;
 
                         return (
@@ -1251,18 +1284,45 @@ export default function AdminStudents() {
                                 )
                               )}
 
-                              <Button
-                                size="sm"
-                                variant="ghost"
-                                className="h-7 w-7 p-0"
-                                onClick={() => {
-                                  setPreselectedDocumentType(doc.type);
-                                  setIsUploadDialogOpen(true);
-                                }}
-                                title={`Загрузить ${doc.label}`}
-                              >
-                                <Upload className="h-3 w-3" />
-                              </Button>
+                              {doc.type === 'other' ? (
+                                <Button
+                                  size="sm"
+                                  variant="ghost"
+                                  className="h-7 w-7 p-0"
+                                  onClick={() => {
+                                    setPreselectedDocumentType(doc.type);
+                                    setIsUploadDialogOpen(true);
+                                  }}
+                                  title={`Загрузить ${doc.label}`}
+                                >
+                                  <Upload className="h-3 w-3" />
+                                </Button>
+                              ) : (
+                                <>
+                                  <input
+                                    type="file"
+                                    className="hidden"
+                                    ref={(el) => { fileInputRefs.current[doc.type] = el; }}
+                                    onChange={async (e) => {
+                                      const file = e.target.files?.[0];
+                                      if (file) {
+                                        await uploadDocument(file, doc.type, file.name);
+                                      }
+                                      e.target.value = '';
+                                    }}
+                                  />
+                                  <Button
+                                    size="sm"
+                                    variant="ghost"
+                                    className="h-7 w-7 p-0"
+                                    disabled={uploadingType === doc.type}
+                                    onClick={() => fileInputRefs.current[doc.type]?.click()}
+                                    title={`Загрузить ${doc.label}`}
+                                  >
+                                    {uploadingType === doc.type ? <Loader2 className="h-3 w-3 animate-spin" /> : <Upload className="h-3 w-3" />}
+                                  </Button>
+                                </>
+                              )}
 
                               {hasDocuments && doc.multiple && docsByType.length > 1 && (
                                 <Badge variant="secondary" className="text-xs px-1.5 py-0 mx-1">
@@ -1282,7 +1342,7 @@ export default function AdminStudents() {
                                           `Удалить документ "${docsByType[0].name}"?`
                                         )
                                       ) {
-                                        deleteDocument(docsByType[0].id);
+                                        deleteDocument(docsByType[0]);
                                       }
                                     }}
                                     title="Удалить документ"
@@ -1315,7 +1375,7 @@ export default function AdminStudents() {
                                             key={document.id}
                                             onClick={() => {
                                               if (confirm(`Удалить документ "${document.name}"?`)) {
-                                                deleteDocument(document.id);
+                                                deleteDocument(document);
                                               }
                                             }}
                                             className="w-full flex items-center px-2 py-1.5 text-xs rounded hover:bg-destructive/10 hover:text-destructive cursor-pointer"
@@ -1334,7 +1394,7 @@ export default function AdminStudents() {
                                             ) {
                                               Promise.all(
                                                 docsByType.map((document) =>
-                                                  deleteDocument(document.id)
+                                                  deleteDocument(document)
                                                 )
                                               );
                                             }
@@ -2173,7 +2233,7 @@ export default function AdminStudents() {
 
         {/* DataTable */}
         <DataTable
-          data={students}
+          data={showMyStudents ? students.filter(s => s.responsible_admin_id === currentAdminId) : students}
           columns={columns}
           onRowClick={(student) => {
             setSelectedStudent({ ...student });
@@ -2186,6 +2246,23 @@ export default function AdminStudents() {
           emptyDescription="Добавьте первого студента"
           loading={loading}
           customActions={
+            <div className="flex items-center gap-2">
+              <Badge variant="outline" className="text-sm px-3 py-1.5 whitespace-nowrap">
+                <Users className="h-3.5 w-3.5 mr-1.5" />
+                {showMyStudents
+                  ? `Мои: ${students.filter(s => s.responsible_admin_id === currentAdminId).length}`
+                  : `Всего: ${totalCount}`
+                }
+              </Badge>
+              <Button
+                variant={showMyStudents ? "default" : "outline"}
+                size="sm"
+                onClick={() => setShowMyStudents(!showMyStudents)}
+                className="whitespace-nowrap"
+              >
+                <Filter className="h-4 w-4 mr-1.5" />
+                Мои студенты
+              </Button>
             <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
               <DialogTrigger asChild>
                 <Button className="bg-primary hover:bg-primary/90 text-white">
@@ -2244,6 +2321,7 @@ export default function AdminStudents() {
                 </div>
               </DialogContent>
             </Dialog>
+            </div>
           }
           getRowKey={(student) => student.id}
         />

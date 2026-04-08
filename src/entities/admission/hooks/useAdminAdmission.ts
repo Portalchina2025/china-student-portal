@@ -13,7 +13,9 @@ import {
   deleteMaterial,
   deleteModule,
   fetchAllModules,
+  fetchSubmissionById,
   fetchAllSubmissions,
+  fetchHomeworkReviewHistory,
   fetchHomeworkStats,
   fetchLessonForAdmin,
   getMaterialFileUrl,
@@ -23,6 +25,7 @@ import {
   reorderMaterials,
   reorderModules,
   reviewSubmission,
+  sendHomeworkReviewEmail,
   updateHomeworkItem,
   updateLesson,
   updateMaterial,
@@ -41,7 +44,9 @@ export const ADMIN_ADMISSION_QUERY_KEYS = {
   modules: ['admin', 'admission', 'modules'] as const,
   lesson: (id: string) => ['admin', 'admission', 'lesson', id] as const,
   submissions: (status?: string) => ['admin', 'admission', 'submissions', status] as const,
+  submission: (id: string) => ['admin', 'admission', 'submission', id] as const,
   stats: ['admin', 'admission', 'stats'] as const,
+  reviewHistory: (submissionId: string) => ['admin', 'admission', 'review-history', submissionId] as const,
 };
 
 // ============ МОДУЛИ ============
@@ -141,15 +146,28 @@ export function useReorderModules() {
 
   return useMutation({
     mutationFn: (modules: Array<{ id: string; order_num: number }>) => reorderModules(modules),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ADMIN_ADMISSION_QUERY_KEYS.modules });
+    onMutate: async (newOrder) => {
+      await queryClient.cancelQueries({ queryKey: ADMIN_ADMISSION_QUERY_KEYS.modules });
+      const previous = queryClient.getQueryData(ADMIN_ADMISSION_QUERY_KEYS.modules);
+      queryClient.setQueryData(ADMIN_ADMISSION_QUERY_KEYS.modules, (old: AdmissionModule[] | undefined) => {
+        if (!old) return old;
+        const orderMap = new Map(newOrder.map((m) => [m.id, m.order_num]));
+        return [...old].sort((a, b) => (orderMap.get(a.id) ?? 0) - (orderMap.get(b.id) ?? 0));
+      });
+      return { previous };
     },
-    onError: (error) => {
+    onError: (error, _vars, context) => {
+      if (context?.previous) {
+        queryClient.setQueryData(ADMIN_ADMISSION_QUERY_KEYS.modules, context.previous);
+      }
       toast({
         title: 'Ошибка изменения порядка',
         description: getErrorMessage(error),
         variant: 'destructive',
       });
+    },
+    onSettled: () => {
+      queryClient.invalidateQueries({ queryKey: ADMIN_ADMISSION_QUERY_KEYS.modules });
     },
   });
 }
@@ -264,15 +282,36 @@ export function useReorderLessons() {
 
   return useMutation({
     mutationFn: (lessons: Array<{ id: string; order_num: number }>) => reorderLessons(lessons),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ADMIN_ADMISSION_QUERY_KEYS.modules });
+    onMutate: async (newOrder) => {
+      await queryClient.cancelQueries({ queryKey: ADMIN_ADMISSION_QUERY_KEYS.modules });
+      const previous = queryClient.getQueryData(ADMIN_ADMISSION_QUERY_KEYS.modules);
+      queryClient.setQueryData(ADMIN_ADMISSION_QUERY_KEYS.modules, (old: AdmissionModule[] | undefined) => {
+        if (!old) return old;
+        const orderMap = new Map(newOrder.map((l) => [l.id, l.order_num]));
+        return old.map((mod) => {
+          if (!mod.lessons?.some((l) => orderMap.has(l.id))) return mod;
+          return {
+            ...mod,
+            lessons: [...mod.lessons].sort(
+              (a, b) => (orderMap.get(a.id) ?? a.order_num) - (orderMap.get(b.id) ?? b.order_num)
+            ),
+          };
+        });
+      });
+      return { previous };
     },
-    onError: (error) => {
+    onError: (error, _vars, context) => {
+      if (context?.previous) {
+        queryClient.setQueryData(ADMIN_ADMISSION_QUERY_KEYS.modules, context.previous);
+      }
       toast({
         title: 'Ошибка изменения порядка',
         description: getErrorMessage(error),
         variant: 'destructive',
       });
+    },
+    onSettled: () => {
+      queryClient.invalidateQueries({ queryKey: ADMIN_ADMISSION_QUERY_KEYS.modules });
     },
   });
 }
@@ -385,7 +424,27 @@ export function useReorderMaterials() {
       materials: Array<{ id: string; order_num: number }>;
       lessonId: string;
     }) => reorderMaterials(materials),
-    onSuccess: (_, variables) => {
+    onMutate: async ({ materials: newOrder, lessonId }) => {
+      await queryClient.cancelQueries({ queryKey: ADMIN_ADMISSION_QUERY_KEYS.lesson(lessonId) });
+      const previous = queryClient.getQueryData(ADMIN_ADMISSION_QUERY_KEYS.lesson(lessonId));
+      queryClient.setQueryData(ADMIN_ADMISSION_QUERY_KEYS.lesson(lessonId), (old: AdmissionLesson | undefined) => {
+        if (!old?.materials) return old;
+        const orderMap = new Map(newOrder.map((m) => [m.id, m.order_num]));
+        return {
+          ...old,
+          materials: [...old.materials].sort(
+            (a, b) => (orderMap.get(a.id) ?? 0) - (orderMap.get(b.id) ?? 0)
+          ),
+        };
+      });
+      return { previous };
+    },
+    onError: (_error, variables, context) => {
+      if (context?.previous) {
+        queryClient.setQueryData(ADMIN_ADMISSION_QUERY_KEYS.lesson(variables.lessonId), context.previous);
+      }
+    },
+    onSettled: (_, _error, variables) => {
       queryClient.invalidateQueries({
         queryKey: ADMIN_ADMISSION_QUERY_KEYS.lesson(variables.lessonId),
       });
@@ -513,7 +572,27 @@ export function useReorderHomeworkItems() {
       items: Array<{ id: string; order_num: number }>;
       lessonId: string;
     }) => reorderHomeworkItems(items),
-    onSuccess: (_, variables) => {
+    onMutate: async ({ items: newOrder, lessonId }) => {
+      await queryClient.cancelQueries({ queryKey: ADMIN_ADMISSION_QUERY_KEYS.lesson(lessonId) });
+      const previous = queryClient.getQueryData(ADMIN_ADMISSION_QUERY_KEYS.lesson(lessonId));
+      queryClient.setQueryData(ADMIN_ADMISSION_QUERY_KEYS.lesson(lessonId), (old: AdmissionLesson | undefined) => {
+        if (!old?.homework_items) return old;
+        const orderMap = new Map(newOrder.map((item) => [item.id, item.order_num]));
+        return {
+          ...old,
+          homework_items: [...old.homework_items].sort(
+            (a, b) => (orderMap.get(a.id) ?? 0) - (orderMap.get(b.id) ?? 0)
+          ),
+        };
+      });
+      return { previous };
+    },
+    onError: (_error, variables, context) => {
+      if (context?.previous) {
+        queryClient.setQueryData(ADMIN_ADMISSION_QUERY_KEYS.lesson(variables.lessonId), context.previous);
+      }
+    },
+    onSettled: (_, _error, variables) => {
       queryClient.invalidateQueries({
         queryKey: ADMIN_ADMISSION_QUERY_KEYS.lesson(variables.lessonId),
       });
@@ -523,12 +602,30 @@ export function useReorderHomeworkItems() {
 
 // ============ SUBMISSIONS ============
 
+// История проверок ДЗ
+export function useHomeworkReviewHistory(submissionId: string | null) {
+  return useQuery({
+    queryKey: ADMIN_ADMISSION_QUERY_KEYS.reviewHistory(submissionId || ''),
+    queryFn: () => fetchHomeworkReviewHistory(submissionId!),
+    enabled: !!submissionId,
+  });
+}
+
 // Получение всех сабмитов для проверки
 export function useAdminSubmissions(status?: string) {
   return useQuery({
     queryKey: ADMIN_ADMISSION_QUERY_KEYS.submissions(status),
     queryFn: () => fetchAllSubmissions(status),
     staleTime: 30 * 1000, // 30 секунд
+  });
+}
+
+export function useAdminSubmission(submissionId: string | null) {
+  return useQuery({
+    queryKey: ADMIN_ADMISSION_QUERY_KEYS.submission(submissionId || ''),
+    queryFn: () => fetchSubmissionById(submissionId!),
+    enabled: !!submissionId,
+    staleTime: 30 * 1000,
   });
 }
 
@@ -547,19 +644,57 @@ export function useReviewSubmission() {
       id: string;
       status: 'approved' | 'needs_revision';
       admin_comment?: string;
+      emailContext?: {
+        studentId: string;
+        homeworkItemId: string;
+        lessonId: string;
+        lessonName: string;
+        moduleName?: string | null;
+      };
     }) =>
       reviewSubmission(id, {
         status,
         admin_comment,
         reviewed_by: user?.id || '',
       }),
-    onSuccess: () => {
+    onSuccess: async (_, variables) => {
       queryClient.invalidateQueries({
         queryKey: ['admin', 'admission', 'submissions'],
       });
       queryClient.invalidateQueries({
         queryKey: ADMIN_ADMISSION_QUERY_KEYS.stats,
       });
+      queryClient.invalidateQueries({
+        queryKey: ADMIN_ADMISSION_QUERY_KEYS.submission(variables.id),
+      });
+      queryClient.invalidateQueries({
+        queryKey: ADMIN_ADMISSION_QUERY_KEYS.reviewHistory(variables.id),
+      });
+      queryClient.invalidateQueries({
+        queryKey: ['admission', 'homework-timeline'],
+      });
+
+      if (variables.emailContext) {
+        try {
+          await sendHomeworkReviewEmail({
+            studentId: variables.emailContext.studentId,
+            homeworkItemId: variables.emailContext.homeworkItemId,
+            lessonId: variables.emailContext.lessonId,
+            lessonName: variables.emailContext.lessonName,
+            moduleName: variables.emailContext.moduleName,
+            status: variables.status,
+            adminComment: variables.admin_comment,
+          });
+        } catch (emailError) {
+          toast({
+            title: 'Статус обновлен',
+            description: `Письмо студенту не отправлено: ${getErrorMessage(emailError)}`,
+            variant: 'destructive',
+          });
+          return;
+        }
+      }
+
       toast({
         title: 'Успешно',
         description: 'Статус ДЗ обновлен',
@@ -582,7 +717,30 @@ export function useDownloadSubmissionFile() {
   return useMutation({
     mutationFn: async ({ bucket, key }: { bucket: string; key: string }) => {
       const url = await getSubmissionFileUrl(bucket, key);
-      window.open(url, '_blank');
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = key.split('/').pop() || 'submission';
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+    },
+    onError: (error) => {
+      toast({
+        title: 'Ошибка',
+        description: getErrorMessage(error),
+        variant: 'destructive',
+      });
+    },
+  });
+}
+
+export function useViewSubmissionFile() {
+  const { toast } = useToast();
+
+  return useMutation({
+    mutationFn: async ({ bucket, key }: { bucket: string; key: string }) => {
+      const url = await getSubmissionFileUrl(bucket, key);
+      window.open(url, '_blank', 'noopener,noreferrer');
     },
     onError: (error) => {
       toast({
@@ -606,10 +764,30 @@ export function useHomeworkStats() {
 // ============ ДОСТУП СТУДЕНТА К МОДУЛЯМ ============
 
 import {
+  adminUploadHomeworkForStudent,
   fetchModulesWithStudentAccess,
   setStudentModuleAccess,
   removeStudentModuleAccess,
 } from '../api/adminApi';
+
+export function useAdminUploadHomework() {
+  const queryClient = useQueryClient();
+  const { toast } = useToast();
+
+  return useMutation({
+    mutationFn: ({ studentId, homeworkItemId, file }: { studentId: string; homeworkItemId: string; file: File }) =>
+      adminUploadHomeworkForStudent(studentId, homeworkItemId, file),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ADMIN_ADMISSION_QUERY_KEYS.submissions });
+      queryClient.invalidateQueries({ queryKey: ['admission', 'homework-timeline'] });
+      queryClient.invalidateQueries({ queryKey: ADMIN_ADMISSION_QUERY_KEYS.stats });
+      toast({ title: 'Успешно', description: 'Файл загружен за студента' });
+    },
+    onError: (error) => {
+      toast({ title: 'Ошибка загрузки', description: getErrorMessage(error), variant: 'destructive' });
+    },
+  });
+}
 
 // Ключи для кэша
 export const STUDENT_ACCESS_QUERY_KEYS = {

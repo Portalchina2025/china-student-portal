@@ -147,16 +147,72 @@ export function getTransferNotification(status: string): NotificationTemplate {
 }
 
 /**
+ * Get notification for homework review (sent to student)
+ */
+export function getHomeworkReviewNotification(
+  status: 'approved' | 'needs_revision',
+  lessonName: string,
+  moduleName?: string,
+  adminComment?: string
+): NotificationTemplate {
+  const lessonContext = moduleName
+    ? `в уроке "${lessonName}" (${moduleName})`
+    : `в уроке "${lessonName}"`;
+
+  if (status === 'approved') {
+    return {
+      title: 'Домашнее задание утверждено',
+      message: `Ваше домашнее задание ${lessonContext} утверждено. Отличная работа!`,
+    };
+  }
+
+  const commentSuffix = adminComment ? ` Комментарий куратора: ${adminComment}` : '';
+
+  return {
+    title: 'Домашнее задание на доработке',
+    message: `Ваше домашнее задание ${lessonContext} отправлено на доработку.${commentSuffix}`,
+  };
+}
+
+/**
+ * Get notification for student document upload (sent to admin)
+ */
+export function getDocumentUploadNotification(
+  studentName: string,
+  documentName: string
+): NotificationTemplate {
+  return {
+    title: 'Студент загрузил документ',
+    message: `Студент ${studentName} загрузил документ: ${documentName}`,
+  };
+}
+
+/**
+ * Get notification for student activity (sent to admin)
+ */
+export function getStudentActivityNotification(
+  studentName: string,
+  action: string
+): NotificationTemplate {
+  return {
+    title: 'Действие студента',
+    message: `Студент ${studentName}: ${action}`,
+  };
+}
+
+/**
  * Get link for entity type
  */
 export function getEntityLink(
-  entityType: "application" | "visa" | "dormitory" | "transfer"
+  entityType: "application" | "visa" | "dormitory" | "transfer" | "admission" | "document"
 ): string {
   const links: Record<string, string> = {
     application: "/",
     visa: "/visa",
     dormitory: "/dormitory",
     transfer: "/transfer",
+    admission: "/admission",
+    document: "/profile",
   };
 
   return links[entityType] || "/";
