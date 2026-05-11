@@ -7,12 +7,20 @@
 
 name: supabase
 
+# Ограничение json-file логов контейнеров (иначе /var/lib/docker/containers/*-json.log разрастаются до десятков ГБ)
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "50m"
+    max-file: "5"
+
 services:
 
   studio:
     container_name: supabase-studio
     image: supabase/studio:2025.10.20-sha-5005fc6
     restart: unless-stopped
+    logging: *default-logging
     healthcheck:
       test:
         [
@@ -57,6 +65,7 @@ services:
     container_name: supabase-kong
     image: kong:2.8.1
     restart: unless-stopped
+    logging: *default-logging
     ports:
       - ${KONG_HTTP_PORT}:8000/tcp
       - ${KONG_HTTPS_PORT}:8443/tcp
@@ -85,6 +94,7 @@ services:
     container_name: supabase-auth
     image: supabase/gotrue:v2.180.0
     restart: unless-stopped
+    logging: *default-logging
     healthcheck:
       test:
         [
@@ -168,6 +178,7 @@ services:
     container_name: supabase-rest
     image: postgrest/postgrest:v13.0.7
     restart: unless-stopped
+    logging: *default-logging
     depends_on:
       db:
         # Disable this if you are using an external Postgres database
@@ -192,6 +203,7 @@ services:
     container_name: realtime-dev.supabase-realtime
     image: supabase/realtime:v2.56.0
     restart: unless-stopped
+    logging: *default-logging
     depends_on:
       db:
         # Disable this if you are using an external Postgres database
@@ -237,6 +249,7 @@ services:
     container_name: supabase-storage
     image: supabase/storage-api:v1.28.1
     restart: unless-stopped
+    logging: *default-logging
     volumes:
       - ./volumes/storage:/var/lib/storage:z
     healthcheck:
@@ -285,6 +298,7 @@ services:
     container_name: supabase-imgproxy
     image: darthsim/imgproxy:v3.8.0
     restart: unless-stopped
+    logging: *default-logging
     volumes:
       - ./volumes/storage:/var/lib/storage:z
     healthcheck:
@@ -307,6 +321,7 @@ services:
     container_name: supabase-meta
     image: supabase/postgres-meta:v0.93.0
     restart: unless-stopped
+    logging: *default-logging
     depends_on:
       db:
         # Disable this if you are using an external Postgres database
@@ -326,6 +341,7 @@ services:
     container_name: supabase-edge-functions
     image: supabase/edge-runtime:v1.69.14
     restart: unless-stopped
+    logging: *default-logging
     volumes:
       - ./volumes/functions:/home/deno/functions:Z
     depends_on:
@@ -354,6 +370,7 @@ services:
     container_name: supabase-analytics
     image: supabase/logflare:1.22.6
     restart: unless-stopped
+    logging: *default-logging
     ports:
       - 4000:4000
     # Uncomment to use Big Query backend for analytics
@@ -403,6 +420,7 @@ services:
     container_name: supabase-db
     image: supabase/postgres:15.8.1.085
     restart: unless-stopped
+    logging: *default-logging
     volumes:
       - ./volumes/db/realtime.sql:/docker-entrypoint-initdb.d/migrations/99-realtime.sql:Z
       # Must be superuser to create event trigger
@@ -460,6 +478,7 @@ services:
     container_name: supabase-vector
     image: timberio/vector:0.28.1-alpine
     restart: unless-stopped
+    logging: *default-logging
     volumes:
       - ./volumes/logs/vector.yml:/etc/vector/vector.yml:ro,z
       - ${DOCKER_SOCKET_LOCATION}:/var/run/docker.sock:ro,z
@@ -491,6 +510,7 @@ services:
     container_name: supabase-pooler
     image: supabase/supavisor:2.7.3
     restart: unless-stopped
+    logging: *default-logging
     ports:
       - ${POSTGRES_PORT}:5432
       - ${POOLER_PROXY_PORT_TRANSACTION}:6543

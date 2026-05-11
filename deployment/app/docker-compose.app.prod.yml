@@ -1,3 +1,9 @@
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "50m"
+    max-file: "5"
+
 services:
   app:
     build:
@@ -13,3 +19,4 @@ services:
     volumes:
       - static-files:/srv
     restart: "no"
+    logging: *default-logging

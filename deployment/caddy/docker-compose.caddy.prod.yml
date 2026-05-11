@@ -1,8 +1,15 @@
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "50m"
+    max-file: "5"
+
 services:
   caddy:
     image: caddy:2-alpine
     container_name: china-student-portal-caddy
     restart: unless-stopped
+    logging: *default-logging
     network_mode: host
     volumes:
       - ./Caddyfile.prod:/etc/caddy/Caddyfile:ro

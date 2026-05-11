@@ -1,3 +1,9 @@
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "50m"
+    max-file: "5"
+
 services:
   app:
     build:
@@ -6,6 +12,7 @@ services:
       target: dev
     container_name: china-student-portal-dev
     restart: unless-stopped
+    logging: *default-logging
     ports:
       - "8080:8080"
     volumes:

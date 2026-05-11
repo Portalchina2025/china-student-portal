@@ -1,8 +1,15 @@
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "50m"
+    max-file: "5"
+
 services:
   prometheus:
     image: prom/prometheus:latest
     container_name: china-student-portal-prometheus
     restart: unless-stopped
+    logging: *default-logging
     volumes:
       - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
       - prometheus-data:/prometheus
@@ -15,6 +22,7 @@ services:
     image: prom/node-exporter:latest
     container_name: china-student-portal-node-exporter
     restart: unless-stopped
+    logging: *default-logging
     volumes:
       - /proc:/host/proc:ro
       - /sys:/host/sys:ro
@@ -30,6 +38,7 @@ services:
     image: gcr.io/cadvisor/cadvisor:latest
     container_name: china-student-portal-cadvisor
     restart: unless-stopped
+    logging: *default-logging
     volumes:
       - /:/rootfs:ro
       - /var/run:/var/run:rw
@@ -42,6 +51,7 @@ services:
     image: grafana/grafana:latest
     container_name: china-student-portal-grafana
     restart: unless-stopped
+    logging: *default-logging
     environment:
       - GF_SECURITY_ADMIN_PASSWORD=${GRAFANA_ADMIN_PASSWORD:-admin}
       - GF_SERVER_ROOT_URL=https://${GRAFANA_HOSTNAME}
@@ -61,6 +71,7 @@ services:
     image: rostislavdugin/postgresus:latest
     container_name: china-student-portal-postgresus
     restart: unless-stopped
+    logging: *default-logging
     volumes:
       - postgresus-data:/postgresus-data
     ports:
