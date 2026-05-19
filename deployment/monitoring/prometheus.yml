@@ -15,6 +15,10 @@ scrape_configs:
     static_configs:
       - targets: ['cadvisor:8080']
 
+  - job_name: 'caddy'
+    static_configs:
+      - targets: ['host.docker.internal:2019']
+
   # PostgreSQL monitoring disabled - requires postgres_exporter
   # - job_name: 'supabase-postgres'
   #   static_configs:

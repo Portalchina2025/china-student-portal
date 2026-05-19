@@ -6,7 +6,10 @@ x-logging: &default-logging
 
 services:
   caddy:
-    image: caddy:2-alpine
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: china-student-portal-caddy:custom
     container_name: china-student-portal-caddy
     restart: unless-stopped
     logging: *default-logging
@@ -22,6 +25,7 @@ services:
       - LETSENCRYPT_EMAIL=${LETSENCRYPT_EMAIL}
       - GRAFANA_HOSTNAME=${GRAFANA_HOSTNAME}
       - POSTGRESUS_HOSTNAME=${POSTGRESUS_HOSTNAME}
+      - TIMEWEB_API_TOKEN=${TIMEWEB_API_TOKEN}
 
 volumes:
   caddy-data:

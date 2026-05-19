@@ -153,6 +153,11 @@ Two distinct user flows with role-based access:
 - `SUPABASE_SERVICE_ROLE_KEY` - Admin key for privileged operations
 - `SUPABASE_DB_URL` - Database connection string
 
+**Required Environment Variables for Caddy (SSL/DNS):**
+- `TIMEWEB_API_TOKEN` - Timeweb Cloud API token for DNS-challenge (wildcard certificates)
+- `LETSENCRYPT_EMAIL` - Email for Let's Encrypt notifications
+- `APP_HOSTNAME`, `SUPABASE_HOSTNAME`, `GRAFANA_HOSTNAME`, `POSTGRESUS_HOSTNAME` - domain names
+
 ### Supabase Client Configuration
 
 File: [src/integrations/supabase/client.ts](src/integrations/supabase/client.ts)

@@ -1,9 +1,41 @@
 {
     email {$LETSENCRYPT_EMAIL}
+    servers {
+        metrics
+    }
+}
+
+(tls_compat) {
+    tls {
+        key_type rsa4096
+    }
+}
+
+(tls_wildcard) {
+    tls {
+        dns timeweb {
+            api_token {$TIMEWEB_API_TOKEN}
+        }
+        key_type rsa4096
+    }
+}
+
+(access_log) {
+    log {
+        output file /data/access.log {
+            roll_size 50MiB
+            roll_keep 5
+        }
+        format json
+        level INFO
+    }
 }
 
 # China Campus Guide Application
 {$APP_HOSTNAME} {
+    import tls_compat
+    import access_log
+
     # Supabase Auth endpoints
     handle /auth/* {
         reverse_proxy localhost:8000
@@ -25,6 +57,9 @@
 
 # Supabase API (Kong Gateway)
 {$SUPABASE_HOSTNAME} {
+    import tls_compat
+    import access_log
+
     reverse_proxy localhost:8000 {
         header_up Upgrade {http.request.header.Upgrade}
         header_up Connection {http.request.header.Connection}
@@ -33,10 +68,28 @@
 
 # Grafana
 {$GRAFANA_HOSTNAME} {
+    import tls_compat
+    import access_log
+
     reverse_proxy localhost:3000
 }
 
 # Postgresus (PostgreSQL Backups UI)
 {$POSTGRESUS_HOSTNAME} {
+    import tls_compat
+    import access_log
+
     reverse_proxy localhost:4005
 }
+
+# Wildcard catch-all for *.app.portalchina.ru (handles mistyped domains)
+*.{$APP_HOSTNAME} {
+    tls {
+        dns timeweb {
+            api_token {$TIMEWEB_API_TOKEN}
+        }
+        key_type rsa4096
+    }
+    redir https://{$APP_HOSTNAME}{uri} permanent
+}
+

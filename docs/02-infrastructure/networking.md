@@ -41,6 +41,7 @@
 | 9100 | Node Exporter | Метрики хоста |
 | 4000 | Analytics | Логи |
 | 4005 | Postgresus | Бэкапы UI |
+| 2019 | Caddy Admin | Prometheus-метрики |
 
 ## Схема сети
 
@@ -55,10 +56,10 @@
                          │
                          ▼
               ┌─────────────────────┐
-              │       CADDY         │
+              │   CADDY (custom)    │
               │    (порты 80, 443)  │
-              │   Автоматический    │
-              │   SSL через         │
+              │   RSA-4096 SSL      │
+              │   DNS-challenge     │
               │   Let's Encrypt     │
               └──────────┬──────────┘
                          │
@@ -122,64 +123,119 @@ send.app-dev.portalchina.ru MX   10 feedback-smtp.us-east-1.amazonses.com
 resend._domainkey.app.portalchina.ru TXT p=MIGfMA0GCSqGSIb3D...
 ```
 
+## Caddy — кастомный образ с DNS-плагином
+
+Caddy собирается из кастомного Docker-образа с модулем `caddy-dns/timeweb` для поддержки wildcard-сертификатов через DNS-challenge (Timeweb Cloud API).
+
+**Файлы:**
+- `deployment/caddy/Dockerfile` — сборка Caddy с модулем `github.com/caddy-dns/timeweb`
+- `deployment/caddy/docker-compose.caddy.prod.yml` — `build: .` + `image: china-student-portal-caddy:custom`
+
+**Сборка:**
+```bash
+cd deployment/caddy
+docker compose -f docker-compose.caddy.prod.yml build caddy
+```
+
+**Зависимости:**
+- Переменная `TIMEWEB_API_TOKEN` — API-токен Timeweb Cloud для DNS-challenge (добавляется в `.env`)
+
+---
+
 ## SSL сертификаты
 
-### Автоматическое получение (Caddy)
+### RSA-4096 (совместимость с ТСПУ)
 
-Caddy автоматически получает SSL сертификаты от Let's Encrypt:
+Все сертификаты выпускаются с `key_type rsa4096` вместо ECDSA для лучшей совместимости с российским DPI-оборудованием (ТСПУ). Цепочка: **Let's Encrypt R12 (RSA)**.
+
+Caddy использует сниппет:
+```
+(tls_compat) {
+    tls {
+        key_type rsa4096
+    }
+}
+```
+
+### Автоматическое получение (Let's Encrypt)
 
 1. При первом запуске Caddy проверяет домены
 2. Если сертификата нет — запрашивает у Let's Encrypt
 3. Сертификаты хранятся в volume `caddy-data`
 4. Автоматическое обновление за 30 дней до истечения
 
-### Конфигурация Caddy
+### Wildcard-сертификат (`*.app.portalchina.ru`)
 
-**Production Caddyfile:**
+Для wildcard-сертификата используется **DNS-challenge** через Timeweb Cloud API (модуль `caddy-dns/timeweb`). Это позволяет:
+- Получить единый сертификат на `*.app.portalchina.ru`
+- Обеспечить редирект с любых ошибочных поддоменов (например `app.app.portalchina.ru`) на основной `app.portalchina.ru`
+
 ```
-app.portalchina.ru {
-    # Supabase endpoints (API + Auth + Functions)
-    handle /auth/* {
-        reverse_proxy localhost:8000
+*.{$APP_HOSTNAME} {
+    tls {
+        dns timeweb {
+            api_token {$TIMEWEB_API_TOKEN}
+        }
+        key_type rsa4096
     }
-    handle /functions/* {
-        reverse_proxy localhost:8000
-    }
-    handle /rest/* {
-        reverse_proxy localhost:8000
-    }
-    handle /storage/* {
-        reverse_proxy localhost:8000
-    }
-    
-    # Frontend - статика из /srv
-    handle {
-        root * /srv
-        encode gzip zstd
-        try_files {path} /index.html
-        file_server
-    }
-}
-
-api.app.portalchina.ru {
-    reverse_proxy localhost:8000 {
-        header_up Upgrade {http.request.header.Upgrade}
-        header_up Connection {http.request.header.Connection}
-    }
-}
-
-grafana.app.portalchina.ru {
-    reverse_proxy grafana:3000
-}
-
-postgresus.app.portalchina.ru {
-    reverse_proxy postgresus:4005
+    redir https://{$APP_HOSTNAME}{uri} permanent
 }
 ```
 
-### Wildcard SSL
+DNS-записи `*.app.portalchina.ru` и `*.app-dev.portalchina.ru` позволяют добавлять новые поддомены без дополнительной настройки DNS.
 
-Используются wildcard записи `*.app.portalchina.ru` и `*.app-dev.portalchina.ru`, что позволяет добавлять новые поддомены без дополнительной настройки DNS.
+---
+
+## Access-логирование
+
+Caddy пишет JSON access-логи в `/data/access.log` (внутри volume `caddy-data`).
+
+**Параметры:**
+- Формат: JSON (IP, User-Agent, TLS-версия, статус-код, длительность)
+- Ротация: 50 MiB на файл, хранить 5 файлов
+- Уровень: INFO
+
+Сниппет:
+```
+(access_log) {
+    log {
+        output file /data/access.log {
+            roll_size 50MiB
+            roll_keep 5
+        }
+        format json
+        level INFO
+    }
+}
+```
+
+Каждый site-block импортирует `import access_log`.
+
+---
+
+## Prometheus-метрики из Caddy
+
+Caddy экспортирует метрики на endpoint `:2019/metrics` (включено через `servers { metrics }` в глобальном блоке Caddyfile).
+
+Scrape-job в `deployment/monitoring/prometheus.yml`:
+```yaml
+- job_name: 'caddy'
+  static_configs:
+    - targets: ['host.docker.internal:2019']
+```
+
+---
+
+### Конфигурация Caddy (Production Caddyfile)
+
+Полный файл: `deployment/caddy/Caddyfile.prod`
+
+Основные site-блоки:
+- `{$APP_HOSTNAME}` — фронтенд (статика из /srv) + проксирование Supabase endpoints
+- `{$SUPABASE_HOSTNAME}` — Kong API Gateway с поддержкой WebSocket
+- `{$GRAFANA_HOSTNAME}` — Grafana
+- `{$POSTGRESUS_HOSTNAME}` — Postgresus (бэкапы UI)
+- `*.{$APP_HOSTNAME}` — wildcard catch-all → редирект на основной домен
 
 ## Docker Networks
 
