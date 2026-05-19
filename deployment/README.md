@@ -15,13 +15,14 @@ deployment/
 │   ├── docker-compose.app.dev.yml     # App: Vite dev server с hot reload
 │   └── docker-compose.app.prod.yml    # App: сборка статики в volume
 ├── caddy/
+│   ├── Dockerfile                     # Кастомный образ Caddy с caddy-dns/timeweb
 │   ├── Caddyfile.dev                  # Проксирование на Vite (HMR/WebSocket)
-│   ├── Caddyfile.prod                 # Раздача статики из /srv (SPA)
+│   ├── Caddyfile.prod                 # Раздача статики, RSA-4096 SSL, access-логи
 │   ├── docker-compose.caddy.dev.yml   # Caddy для dev
-│   └── docker-compose.caddy.prod.yml  # Caddy для prod (+ static volume)
+│   └── docker-compose.caddy.prod.yml  # Caddy для prod (custom build + static volume)
 ├── monitoring/
 │   ├── docker-compose.monitoring.yml  # Prometheus, Grafana, cAdvisor, Node Exporter
-│   ├── prometheus.yml
+│   ├── prometheus.yml                 # Включает scrape caddy:2019/metrics
 │   └── ...
 └── supabase/                          # Supabase (отдельный стек)
     ├── docker-compose.yml
@@ -69,6 +70,29 @@ docker compose -f docker-compose.prod.yml run --rm app
 docker compose -f docker-compose.prod.yml restart caddy
 ```
 
+## Caddy (кастомный образ)
+
+Caddy собирается из кастомного Docker-образа с DNS-плагином `caddy-dns/timeweb` для поддержки wildcard-сертификатов через DNS-challenge.
+
+**Зачем:** wildcard-сертификат `*.app.portalchina.ru` нельзя получить через HTTP-challenge — нужен DNS-challenge. Плагин `caddy-dns/timeweb` автоматически создаёт TXT-записи в Timeweb Cloud DNS.
+
+**Сборка образа:**
+```bash
+cd deployment/caddy
+docker compose -f docker-compose.caddy.prod.yml build caddy
+```
+
+**Особенности:**
+- Образ: `china-student-portal-caddy:custom` (собирается из `deployment/caddy/Dockerfile`)
+- SSL: RSA-4096 (для совместимости с ТСПУ) вместо ECDSA
+- Access-логи: JSON в `/data/access.log` (ротация 50MiB × 5 файлов)
+- Prometheus-метрики: `:2019/metrics`
+- Wildcard catch-all: `*.app.portalchina.ru` → редирект на `app.portalchina.ru`
+
+**Обязательная переменная:** `TIMEWEB_API_TOKEN` (API-токен Timeweb Cloud)
+
+---
+
 ## Переменные окружения
 
 `.env` должен быть в **корне проекта**. Симлинк `deployment/.env` → `../.env`.
@@ -87,6 +111,7 @@ cp .env.production.example .env
 | `SUPABASE_HOSTNAME` | Домен Supabase API | `api.app.portalchina.ru` |
 | `ANON_KEY` | Supabase Anonymous Key | `eyJ...` |
 | `LETSENCRYPT_EMAIL` | Email для SSL сертификатов | `tech@portalchina.ru` |
+| `TIMEWEB_API_TOKEN` | API-токен Timeweb Cloud (DNS-challenge для wildcard SSL) | `eyJ...` |
 
 Docker Compose конфиги используют `ANON_KEY` напрямую из `.env` — не нужно дублировать в `VITE_SUPABASE_ANON_KEY`.
 
